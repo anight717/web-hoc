@@ -19,9 +19,9 @@
 |---|---|---|---|---|
 | T01 | Soạn `SPEC.md` | Claude | Xong | — |
 | T02 | Soạn `TASKS.md`, `HANDOFF.md` | Claude | Xong | T01 |
-| T03 | Soạn máy chủ `apps-script/` | Claude | Đang làm | T02 |
+| T03 | Soạn máy chủ `apps-script/` | Claude | Xong | T02 |
 | T04 | Soạn `frontend/api.js`, `frontend/config.js` | Claude | Chờ | T03 |
-| T05 | Soạn `frontend/thuat-toan.js` kèm bộ kiểm thử | Claude | Chờ | T02 |
+| T05 | Soạn `frontend/thuat-toan.js` kèm bộ kiểm thử | Claude | Đang làm | T02 |
 | T06 | Soạn `frontend/index.html` thô để thử chức năng | Claude | Chờ | T04, T05 |
 | T07 | Viết lại `README.md` (giới thiệu, cài đặt) | Claude | Chờ | T06 |
 | T08 | Dán code vào Apps Script, đặt Script Properties, triển khai, gửi link máy chủ | Người dùng | Chờ | T03 |

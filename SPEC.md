@@ -326,7 +326,8 @@ Trình kích hoạt tự chạy: `saoLuuHangNgay` khoảng 03:00 — chép `webh
 
 ### 5.4 Bí mật
 
-- Script Properties giữ: `MA_BI_MAT`, `GEMINI_API_KEY`, `ID_FILE_DU_LIEU`, `ID_FILE_HOP_THU`, `ID_THU_MUC_SAO_LUU`, `ID_THU_MUC_THAM_CHIEU`.
+- Script Properties giữ: `MA_BI_MAT`, `GEMINI_API_KEY`, `MO_HINH_SAU`, `MO_HINH_NHANH` (tên mô hình Gemini suy nghĩ sâu và nhẹ), `ID_FILE_DU_LIEU`, `ID_FILE_HOP_THU`, `ID_THU_MUC_SAO_LUU`, `ID_THU_MUC_THAM_CHIEU`. Máy chủ tự thêm `ID_FILE_SHEET` khi tạo Sheet lần đầu.
+- `luuLuot` nhận thêm `lichMongMuon`: danh sách sự kiện [Ôn] 7 ngày tới do `thuat-toan.js` tính (mục 7); máy chủ chỉ so và đồng bộ, không tự tính lịch.
 - Không đưa các giá trị này vào repo, Sheet, log hay câu trả lời gửi về web.
 
 ---
