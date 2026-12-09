@@ -530,6 +530,22 @@
     });
   }
 
+  /* ===================== Bối cảnh tính một lượt ===================== */
+
+  /**
+   * ctx cho capNhatSauLuot của một môn: hôm nay, ngân sách, phút đã xếp theo ngày
+   * (tính từ các mục của môn, bỏ qua mục boQuaId đang được chấm).
+   */
+  function boiCanhLuot(duLieu, monId, boQuaId, thoiDiem) {
+    var tai = {};
+    Object.keys(duLieu.muc || {}).forEach(function (id) {
+      var m = duLieu.muc[id];
+      if (id === boQuaId || m.monId !== monId || !m.ngayOnKe) return;
+      tai[m.ngayOnKe] = (tai[m.ngayOnKe] || 0) + uocLuongPhut(m);
+    });
+    return { t: bayGio(thoiDiem).ngay, phutTheoNgay: tai, nganSach: (duLieu.cauHinh || {}).nganSach || 60 };
+  }
+
   /* ===================== Xuất ===================== */
 
   var ThuatToan = {
@@ -543,7 +559,7 @@
     soNgayQuaHan: soNgayQuaHan, thongTinMuc: thongTinMuc,
     denHanHomNay: denHanHomNay, danhSachDenHan: danhSachDenHan,
     capNhatHeSoMon: capNhatHeSoMon, xepTheoNhom: xepTheoNhom,
-    tinhLichMongMuon: tinhLichMongMuon
+    tinhLichMongMuon: tinhLichMongMuon, boiCanhLuot: boiCanhLuot
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = ThuatToan;

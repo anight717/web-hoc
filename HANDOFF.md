@@ -17,6 +17,18 @@
 
 ## Nhật ký
 
+### 2026-12-09 19:15 · Claude · T03–T07
+**Đã làm:**
+- `apps-script/` máy chủ: cổng, dữ liệu, Calendar, Gemini, hộp thư, cài đặt + sao lưu, Sheet.
+- `frontend/thuat-toan.js` + `frontend/tests/thuat-toan.test.js` (20 kiểm thử đạt).
+- `frontend/api.js`, `frontend/config.js` (link máy chủ còn trống).
+- `frontend/index.html` trang thô để thử chức năng.
+- `README.md`.
+
+**Chưa xong / còn lỗi:** chưa chạy thật với Apps Script (chờ T08).
+**Cần người dùng:** T08 — dán code, đặt Script Properties, chạy `caiDat()`, triển khai, gửi link máy chủ.
+**Bên kia làm tiếp:** Gemini chưa nhận việc; chờ T10.
+
 ### 2026-12-09 19:00 · Claude · T01, T02
 **Đã làm:**
 - `SPEC.md` bản 0.2 (người dùng đã duyệt).

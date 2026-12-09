@@ -22,9 +22,9 @@
 | T03 | Soạn máy chủ `apps-script/` | Claude | Xong | T02 |
 | T04 | Soạn `frontend/api.js`, `frontend/config.js` | Claude | Xong | T03 |
 | T05 | Soạn `frontend/thuat-toan.js` kèm bộ kiểm thử | Claude | Xong | T02 |
-| T06 | Soạn `frontend/index.html` thô để thử chức năng | Claude | Đang làm | T04, T05 |
-| T07 | Viết lại `README.md` (giới thiệu, cài đặt) | Claude | Chờ | T06 |
-| T08 | Dán code vào Apps Script, đặt Script Properties, triển khai, gửi link máy chủ | Người dùng | Chờ | T03 |
+| T06 | Soạn `frontend/index.html` thô để thử chức năng | Claude | Xong | T04, T05 |
+| T07 | Viết lại `README.md` (giới thiệu, cài đặt) | Claude | Xong | T06 |
+| T08 | Dán code vào Apps Script, đặt Script Properties, triển khai, gửi link máy chủ | Người dùng | Đang làm | T03 |
 | T09 | Điền link máy chủ vào `config.js`, thử kết nối | Claude | Chờ | T08 |
 | T10 | Bật GitHub Pages | Người dùng | Chờ | T06 |
 
