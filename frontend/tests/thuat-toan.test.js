@@ -1,0 +1,179 @@
+/* Bộ kiểm thử thuat-toan.js — chạy: node frontend/tests/thuat-toan.test.js */
+const assert = require('assert');
+const T = require('../thuat-toan.js');
+let dem = 0;
+function kt(ten, fn) { fn(); dem++; console.log('✓ ' + ten); }
+
+const t = '2026-12-20';
+const monTL = { ten: 'Kinh tế', hinhThuc: 'Tự luận', heSo: 1 };
+const monTN = { ten: 'LSĐ', hinhThuc: 'Trắc nghiệm', heSo: 1 };
+const ctx = { t, phutTheoNgay: {}, nganSach: 60 };
+const luot = (o) => Object.assign({ hinhThuc: 'nho-lai', chacChan: 'chac', gio: '20:15' }, o);
+
+kt('4.1 màu từ kết quả', () => {
+  assert.equal(T.mauTuKetQua({ phanTram: 90 }), 'xanh');
+  assert.equal(T.mauTuKetQua({ phanTram: 90, dungGoiY: true }), 'vang');
+  assert.equal(T.mauTuKetQua({ phanTram: 95, saiBanChat: true }), 'do');
+  assert.equal(T.mauTuKetQua({ phanTram: 60 }), 'vang');
+  assert.equal(T.mauTuKetQua({ phanTram: 40 }), 'do');
+  assert.equal(T.mauTuKetQua({ phanTram: 100, xemDapAn: true }), 'do');
+  assert.equal(T.mauTracNghiem(true, 'doan'), 'vang');
+});
+
+kt('4.2 lượt đầu Xanh: bậc 1, khoảng 1, giữ cấp 1, hệ số không đổi', () => {
+  const r = T.capNhatSauLuot(T.mucMoi({ monId: 'kt' }), monTL, luot({ mau: 'xanh' }), ctx).muc;
+  assert.deepEqual([r.bac, r.khoang, r.cap, r.heSo, r.ngayOnKe, r.trangThai], [1, 1, 1, 1, '2026-12-21', 'dang-on']);
+  assert.deepEqual(r.soXanh, [t]);
+  assert.equal(r.lichSu[0].loai, 'moi');
+});
+
+kt('4.2 lượt sau Xanh chắc: bậc 2, hệ số 1,1, khoảng round(3×1,1)=3, lên cấp 2', () => {
+  const m = T.mucMoi({ bac: 1, cap: 1, lanCuoi: '2026-12-19', soXanh: ['2026-12-19'], trangThai: 'dang-on' });
+  const r = T.capNhatSauLuot(m, monTL, luot({ mau: 'xanh' }), ctx).muc;
+  assert.deepEqual([r.bac, r.heSo, r.khoang, r.cap], [2, 1.1, 3, 2]);
+});
+
+kt('4.2 Vàng: giữ bậc và cấp, hệ số −0,1, khoảng 3 (không có ngày thi)', () => {
+  const m = T.mucMoi({ bac: 3, cap: 2, heSo: 1, lanCuoi: '2026-12-10', trangThai: 'dang-on' });
+  const r = T.capNhatSauLuot(m, monTL, luot({ mau: 'vang', chacChan: 'khong-chac' }), ctx);
+  assert.deepEqual([r.muc.bac, r.muc.cap, r.muc.heSo, r.muc.khoang], [3, 2, 0.9, 3]);
+  assert.equal(r.loi.ngayLamLai, '2026-12-22');
+});
+
+kt('4.2 Đỏ ở Cấp 3 cần câu Cấp 1 trước; Cấp 1 Vàng → về Cấp 2', () => {
+  const m = T.mucMoi({ bac: 4, cap: 3, heSo: 1.2, lanCuoi: '2026-12-10', trangThai: 'dang-on' });
+  assert.deepEqual(T.capNhatSauLuot(m, monTL, luot({ mau: 'do' }), ctx), { canHoiCap1: true });
+  const r = T.capNhatSauLuot(m, monTL, luot({ mau: 'do', mauCap1: 'vang' }), ctx);
+  assert.deepEqual([r.muc.bac, r.muc.cap, r.muc.heSo, r.muc.khoang, r.muc.khoaNhoLai], [1, 2, 1, 1, true]);
+  assert.equal(r.loi.uuTien, true);
+  assert.equal(r.loi.ngayLamLai, '2026-12-21');
+});
+
+kt('4.3 Trắc nghiệm ở môn tự luận, Xanh: giữ bậc/cấp/hệ số, không tính soXanh', () => {
+  const m = T.mucMoi({ bac: 2, cap: 2, heSo: 1, lanCuoi: '2026-12-17', soXanh: ['2026-12-17'], trangThai: 'dang-on' });
+  const r = T.capNhatSauLuot(m, monTL, luot({ hinhThuc: 'trac-nghiem', mau: 'xanh' }), ctx).muc;
+  assert.deepEqual([r.bac, r.cap, r.heSo, r.khoang, r.soXanh.length, r.luotTN], [2, 2, 1, 3, 1, 1]);
+});
+
+kt('4.4 đủ 3 ngày Xanh → chắc', () => {
+  const m = T.mucMoi({ bac: 2, cap: 2, lanCuoi: '2026-12-17', soXanh: ['2026-12-10', '2026-12-14'], trangThai: 'dang-on' });
+  assert.equal(T.capNhatSauLuot(m, monTL, luot({ mau: 'xanh' }), ctx).muc.trangThai, 'chac');
+});
+
+kt('4.4 Xanh ở bậc 5 cấp 4 → rời vòng, ôn lại sau 30 ngày', () => {
+  const m = T.mucMoi({ bac: 5, cap: 4, lanCuoi: '2026-11-20', soXanh: ['a', 'b', 'c'], trangThai: 'chac' });
+  const r = T.capNhatSauLuot(m, monTL, luot({ mau: 'xanh' }), ctx).muc;
+  assert.deepEqual([r.trangThai, r.ngayOnKe], ['roi-vong', '2027-01-19']);
+});
+
+kt('4.4 neo ngày thi: không vượt ngày trước thi; bậc thang nén khi còn ≤ 7 ngày', () => {
+  const mon = Object.assign({}, monTL, { ngayThi: '2026-12-23' });
+  const m = T.mucMoi({ bac: 3, cap: 2, lanCuoi: '2026-12-13', trangThai: 'dang-on' });
+  const r = T.capNhatSauLuot(m, mon, luot({ mau: 'xanh' }), ctx).muc;
+  assert.equal(r.ngayOnKe, '2026-12-22');
+});
+
+kt('4.4 cân tải: Xanh rơi vào ngày đầy thì dời sớm 1 ngày', () => {
+  const m = T.mucMoi({ bac: 1, cap: 1, lanCuoi: '2026-12-19', trangThai: 'dang-on' });
+  const c = { t, nganSach: 60, phutTheoNgay: { '2026-12-23': 59 } };
+  assert.equal(T.capNhatSauLuot(m, monTL, luot({ mau: 'xanh' }), c).muc.ngayOnKe, '2026-12-22');
+});
+
+kt('4.11–4.12 Học: câu sai lần đầu thành mục Đỏ, khoảng 1 ngày; tự luận 70% vẫn tính học xong', () => {
+  assert.equal(T.cauHocDung({ phanTram: 70 }), true);
+  assert.equal(T.cauHocDung({ phanTram: 90, saiBanChat: true }), false);
+  const cau = { id: 'kt-q-1', monId: 'kt', chuDe: 'A', cauHoi: 'Q?', dapAn: 'Đáp', nguon: 'de-thi' };
+  const m = T.taoMucTuCauHoc(cau, { tracNghiem: false, phanTram: 60 }, monTL, ctx, '21:00');
+  assert.deepEqual([m.mau, m.cap, m.ngayOnKe, m.cauHoiId, m.lichSu[0].hinhThuc], ['vang', 1, '2026-12-21', 'kt-q-1', 'hoc']);
+});
+
+kt('4.5 được ôn trắc nghiệm', () => {
+  const m = T.mucMoi({ bac: 2, cap: 2, lanCuoi: '2026-12-17', trangThai: 'dang-on', luotTN: 1,
+    lichSu: [{ phanTram: 90 }, { phanTram: 90 }, { phanTram: 90 }] });
+  assert.equal(T.duocOnTracNghiem(m, monTL, t), true);
+  assert.equal(T.duocOnTracNghiem(Object.assign({}, m, { luotTN: 3 }), monTL, t), false);
+  assert.equal(T.duocOnTracNghiem(Object.assign({}, m, { cap: 3 }), monTN, t), false);
+  assert.equal(T.duocOnTracNghiem(Object.assign({}, m, { khoaNhoLai: true }), monTN, t), false);
+});
+
+kt('4.7 đường quên: khoảng 7 → Vàng từ ngày 12, dưới 50% sau 90 ngày', () => {
+  const m = { mau: 'xanh', khoang: 7, lanCuoi: '2026-12-01' };
+  assert.equal(T.mauHienTai(m, '2026-12-12'), 'xanh');
+  assert.equal(T.mauHienTai(m, '2026-12-13'), 'vang');
+  assert.equal(T.soNgayDenDuoi50(m, '2026-12-01'), 90);
+  assert.equal(T.mauHienTai(m, T.congNgay('2026-12-01', 90)), 'do');
+  assert.equal(T.mauHienTai({ mau: 'do', khoang: 7, lanCuoi: '2026-12-01' }, '2026-12-02'), 'do');
+});
+
+kt('4.6 đến hạn và thứ tự ưu tiên', () => {
+  const ds = [
+    T.mucMoi({ id: 'x', mau: 'xanh', khoang: 3, lanCuoi: '2026-12-17', ngayOnKe: t, trangThai: 'dang-on' }),
+    T.mucMoi({ id: 'd', mau: 'do', khoang: 1, lanCuoi: '2026-12-19', ngayOnKe: t, trangThai: 'dang-on' }),
+    T.mucMoi({ id: 'm', trangThai: 'moi' }),
+    T.mucMoi({ id: 'h', mau: 'xanh', khoang: 1, lanCuoi: t, ngayOnKe: t, trangThai: 'dang-on' })
+  ];
+  assert.deepEqual(T.danhSachDenHan(ds, monTL, t, 60).homNay.map((m) => m.id), ['d', 'x']);
+  const monThi = Object.assign({}, monTL, { ngayThi: '2026-12-21' });
+  const xa = T.mucMoi({ mau: 'xanh', khoang: 30, lanCuoi: '2026-12-10', ngayOnKe: '2027-01-09', trangThai: 'dang-on' });
+  assert.equal(T.denHanHomNay(xa, monThi, t), true);
+});
+
+kt('4.8 hệ số môn', () => {
+  const ls = Array.from({ length: 10 }, () => ({ loai: 'on', ngay: '2026-12-15', mau: 'xanh' }));
+  assert.deepEqual(T.capNhatHeSoMon({ heSo: 1 }, [{ lichSu: ls }], t), { heSo: 1.1, heSoNgay: t, tiLeNho: 100 });
+  assert.equal(T.capNhatHeSoMon({ heSo: 1, heSoNgay: t }, [{ lichSu: ls }], t), null);
+});
+
+kt('4.13 xáo theo nhóm, giữ thứ tự trong cụm', () => {
+  const cau = [
+    { id: 1, nhom: 'R1', thuTuNhom: 2 }, { id: 2, nhom: 'R1', thuTuNhom: 1 },
+    { id: 3, chuDe: 'A' }, { id: 4, nhom: 'R2', thuTuNhom: 1 }, { id: 5, chuDe: 'A' }
+  ];
+  const kq = T.xepTheoNhom(cau, () => 0.3).map((c) => c.id);
+  const viTri = (id) => kq.indexOf(id);
+  assert.equal(viTri(1) - viTri(2), 1);
+  assert.equal(Math.abs(viTri(3) - viTri(5)), 1);
+  assert.equal(kq.length, 5);
+});
+
+kt('7 lịch [Ôn]: mỗi môn một sự kiện, tránh giờ lớp, sau 22:30 sang ngày sau sau ca cuối', () => {
+  const duLieu = {
+    cauHinh: { nganSach: 60, gioNgung: '22:30', lop: { '1': [['07:00', '11:30'], ['13:00', '17:00']], '7': [] } },
+    mon: { a: { ten: 'A' }, b: { ten: 'B' } },
+    muc: {
+      a1: T.mucMoi({ monId: 'a', tieuDe: 'A1', ngayOnKe: '2026-12-21', gioHen: '10:20', cap: 1, trangThai: 'dang-on', lanCuoi: '2026-12-18' }),
+      b1: T.mucMoi({ monId: 'b', tieuDe: 'B1', ngayOnKe: '2026-12-21', gioHen: '10:40', cap: 1, trangThai: 'dang-on', lanCuoi: '2026-12-18' }),
+      a2: T.mucMoi({ monId: 'a', tieuDe: 'A2', ngayOnKe: '2026-12-22', gioHen: '22:25', cap: 1, trangThai: 'dang-on', lanCuoi: '2026-12-18' })
+    }
+  };
+  // 2026-12-20 12:00 giờ VN (Chủ Nhật)
+  const ds = T.tinhLichMongMuon(duLieu, Date.UTC(2026, 11, 20, 5, 0));
+  const theoKhoa = Object.fromEntries(ds.map((x) => [x.khoa, x]));
+  assert.ok(theoKhoa['a_2026-12-21_1130'], 'A dời ra sau ca sáng thứ Hai');
+  assert.ok(theoKhoa['b_2026-12-21_1130'], 'B là sự kiện riêng');
+  assert.equal(theoKhoa['a_2026-12-21_1130'].phut, 10);
+  assert.equal(theoKhoa['a_2026-12-21_1130'].tieuDe, '[Ôn] A · 1 mục');
+  assert.ok(theoKhoa['a_2026-12-22_2200'], 'A2 22:00 + 10 phút vẫn trước 22:30');
+});
+
+kt('7 lịch [Ôn]: kết thúc sau 22:30 thì sang ngày sau', () => {
+  const duLieu = {
+    cauHinh: { gioNgung: '22:30', lop: { '2': [['07:00', '11:30']] } },
+    mon: { a: { ten: 'A' } },
+    muc: { x: T.mucMoi({ monId: 'a', tieuDe: 'X', ngayOnKe: '2026-12-21', gioHen: '22:40', tgTB: 1500, trangThai: 'dang-on', lanCuoi: '2026-12-18' }) }
+  };
+  const ds = T.tinhLichMongMuon(duLieu, Date.UTC(2026, 11, 20, 5, 0));
+  assert.equal(ds[0].khoa, 'a_2026-12-22_1130');
+});
+
+kt('Đếm ngược thi', () => {
+  const d = T.demNguocThi({ ngayThi: '2026-12-21', gioThi: '07:30' }, Date.UTC(2026, 11, 20, 0, 0));
+  assert.deepEqual(d, { ngay: 1, gio: 0, phut: 30, daQua: false });
+});
+
+kt('Lượt đầu không đổi hệ số với mọi màu', () => {
+  const r = T.capNhatSauLuot(T.mucMoi({ monId: 'kt' }), monTL, luot({ mau: 'do' }), ctx).muc;
+  assert.deepEqual([r.heSo, r.bac, r.cap, r.khoang], [1, 1, 1, 1]);
+});
+
+console.log('\nĐạt ' + dem + ' kiểm thử.');

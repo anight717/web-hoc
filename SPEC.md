@@ -215,6 +215,7 @@ Chạy trong `frontend/thuat-toan.js`. Claude trong chat tính **giống hệt**
 - `luotTN` +1 nếu trắc nghiệm, về 0 nếu nhớ lại.
 - `khoaNhoLai` = true khi: trắc nghiệm Đỏ, sai bản chất, hoặc Chắc mà Đỏ. Lượt Nhớ lại xong → false.
 - `tgTB` = 0,7 × cũ + 0,3 × số giây lượt này (tối đa 600).
+- **Lượt đầu tiên không đổi hệ số mục, với mọi màu** (Phương pháp ôn tập mục 9).
 - Hệ số mục 0,6–2,5; hệ số môn 0,6–2,0.
 
 ### 4.5 Được ôn trắc nghiệm

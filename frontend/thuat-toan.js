@@ -1,0 +1,551 @@
+/**
+ * Web học — Thuật toán lịch ôn (SPEC.md mục 4 và 7).
+ * Claude giữ file này. Giao diện (Gemini) chỉ GỌI các hàm trong ThuatToan, không sửa.
+ * Mọi ngày là chuỗi "YYYY-MM-DD", giờ là "HH:MM", theo giờ Việt Nam.
+ */
+(function (goc) {
+  'use strict';
+
+  var MUI_GIO = 'Asia/Ho_Chi_Minh';
+  var BAC_THANG = [0, 1, 3, 7, 14, 30];
+  var BAC_THANG_NEN = [0, 1, 2, 4, 4, 4];
+  var PHUT_THEO_CAP = { 1: 1.5, 2: 2.5, 3: 4, 4: 5 };
+  var THU_TU_MAU = { do: 0, vang: 1, xanh: 2 };
+
+  /* ===================== Ngày giờ ===================== */
+
+  function ngayTuChuoi(s) {
+    var p = s.split('-');
+    return Date.UTC(+p[0], +p[1] - 1, +p[2]);
+  }
+  function chuoiTuNgay(ms) {
+    return new Date(ms).toISOString().slice(0, 10);
+  }
+  function congNgay(s, n) {
+    return chuoiTuNgay(ngayTuChuoi(s) + n * 86400000);
+  }
+  function soNgay(tu, den) {
+    return Math.round((ngayTuChuoi(den) - ngayTuChuoi(tu)) / 86400000);
+  }
+  function phutTuGio(g) {
+    var p = g.split(':');
+    return +p[0] * 60 + +p[1];
+  }
+  function gioTuPhut(m) {
+    var h = Math.floor(m / 60), p = m % 60;
+    return (h < 10 ? '0' : '') + h + ':' + (p < 10 ? '0' : '') + p;
+  }
+
+  /** Ngày và giờ hiện tại theo giờ Việt Nam. */
+  function bayGio(thoiDiem) {
+    var d = thoiDiem ? new Date(thoiDiem) : new Date();
+    var f = new Intl.DateTimeFormat('en-CA', {
+      timeZone: MUI_GIO, year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+    }).formatToParts(d);
+    var o = {};
+    f.forEach(function (x) { o[x.type] = x.value; });
+    return { ngay: o.year + '-' + o.month + '-' + o.day, gio: o.hour + ':' + o.minute };
+  }
+
+  /** Thứ theo quy ước cauHinh.lop: 1 = Thứ Hai … 7 = Chủ Nhật. */
+  function thuTrongTuan(ngay) {
+    var w = new Date(ngayTuChuoi(ngay)).getUTCDay();
+    return w === 0 ? 7 : w;
+  }
+
+  function kep(x, a, b) { return Math.min(b, Math.max(a, x)); }
+  function lamTron2(x) { return Math.round(x * 100) / 100; }
+
+  /* ===================== Thông tin môn ===================== */
+
+  function soNgayDenThi(mon, t) {
+    return mon && mon.ngayThi ? soNgay(t, mon.ngayThi) : null;
+  }
+  function laMonTracNghiem(mon) {
+    return !!mon && mon.hinhThuc === 'Trắc nghiệm';
+  }
+
+  /** Đếm ngược đến giờ thi. Trả { ngay, gio, phut, daQua } hoặc null. */
+  function demNguocThi(mon, thoiDiem) {
+    if (!mon || !mon.ngayThi) return null;
+    var hien = thoiDiem ? new Date(thoiDiem).getTime() : Date.now();
+    var gioThi = mon.gioThi || '00:00';
+    var thi = ngayTuChuoi(mon.ngayThi) + phutTuGio(gioThi) * 60000 - 7 * 3600000; // UTC+7
+    var con = Math.floor((thi - hien) / 60000);
+    if (con <= 0) return { ngay: 0, gio: 0, phut: 0, daQua: true };
+    return { ngay: Math.floor(con / 1440), gio: Math.floor((con % 1440) / 60), phut: con % 60, daQua: false };
+  }
+
+  /* ===================== 4.1 Chấm màu ===================== */
+
+  /**
+   * Màu từ kết quả chấm tự luận / nhớ lại.
+   * kq = { phanTram, saiBanChat, dungGoiY, xemDapAn }
+   */
+  function mauTuKetQua(kq) {
+    if (kq.xemDapAn || kq.saiBanChat) return 'do';
+    var p = Number(kq.phanTram) || 0;
+    var mau = p >= 85 ? 'xanh' : p >= 50 ? 'vang' : 'do';
+    if (kq.dungGoiY && mau === 'xanh') mau = 'vang';
+    return mau;
+  }
+
+  /** Màu lượt trắc nghiệm. chacChan: "chac" | "khong-chac" | "doan". */
+  function mauTracNghiem(dung, chacChan, kq) {
+    if (kq && kq.xemDapAn) return 'do';
+    if (!dung) return 'do';
+    var mau = chacChan === 'chac' ? 'xanh' : 'vang';
+    if (kq && kq.dungGoiY && mau === 'xanh') mau = 'vang';
+    return mau;
+  }
+
+  /* ===================== 4.9 Ước lượng phút ===================== */
+
+  function uocLuongPhut(muc) {
+    var co = muc.tgTB ? muc.tgTB / 60 : PHUT_THEO_CAP[muc.cap || 1];
+    return co * 1.5;
+  }
+
+  /* ===================== 4.2 – 4.4 Cập nhật sau một lượt ===================== */
+
+  /**
+   * Tính mục sau một lượt. Không sửa đối tượng đầu vào.
+   *
+   * luot = {
+   *   hinhThuc: "nho-lai" | "trac-nghiem" | "hoc",
+   *   mau, chacChan, phanTram, saiBanChat, dungGoiY, giay,
+   *   cauHoi, traLoi, gio, nguoiCham, choClaude, saiGi, loaiLoi,
+   *   mauCap1   // bắt buộc khi Đỏ ở Cấp 3–4: màu của câu Cấp 1 hỏi ngay
+   * }
+   * ctx = { t, phutTheoNgay: { "YYYY-MM-DD": phút đã xếp của môn (không tính mục này) }, nganSach }
+   *
+   * Trả về { canHoiCap1: true } nếu Đỏ ở Cấp 3–4 mà chưa có mauCap1,
+   * còn lại { muc, loi } (loi = bản ghi sổ lỗi hoặc null).
+   */
+  function capNhatSauLuot(mucGoc, mon, luot, ctx) {
+    var t = ctx.t;
+    var muc = JSON.parse(JSON.stringify(mucGoc));
+    var mau = luot.mau;
+    var laLuotDau = !muc.bac || !muc.lanCuoi;
+    var capLuot = laLuotDau ? 1 : (muc.cap || 1);
+    var capCu = capLuot, bacCu = muc.bac || 0;
+
+    if (mau === 'do' && capCu >= 3 && !luot.mauCap1) return { canHoiCap1: true };
+
+    var con = soNgayDenThi(mon, t);
+    var L = con !== null && con <= 7 ? BAC_THANG_NEN : BAC_THANG;
+    var hm = muc.heSo || 1;
+    var hn = (mon && mon.heSo) || 1;
+    var tracNghiemMonKhac = luot.hinhThuc === 'trac-nghiem' && !laMonTracNghiem(mon);
+    var khoang;
+
+    if (tracNghiemMonKhac && mau === 'xanh') {
+      // 4.3: giữ bậc, cấp, hệ số; không tính vào soXanh.
+      khoang = Math.max(1, Math.round(L[Math.max(bacCu, 1)] * hm * hn));
+    } else if (mau === 'xanh') {
+      muc.bac = Math.min(bacCu + 1, 5);
+      khoang = Math.max(1, Math.round(L[muc.bac] * hm * hn));
+      muc.cap = laLuotDau ? 1 : Math.min(capCu + 1, 4);
+      if (!laLuotDau) hm += luot.chacChan === 'chac' ? 0.1 : 0.05;
+      muc.soXanh = (muc.soXanh || []).slice();
+      if (muc.soXanh.indexOf(t) < 0) muc.soXanh.push(t);
+    } else if (mau === 'vang') {
+      muc.bac = bacCu;
+      muc.cap = capCu;
+      hm -= 0.1;
+      khoang = con !== null && con <= 14 ? 2 : 3;
+    } else {
+      muc.bac = 1;
+      khoang = 1;
+      hm -= 0.2;
+      muc.cap = capCu <= 2 ? 1 : (luot.mauCap1 === 'do' ? 1 : 2);
+    }
+
+    if (luot.hinhThuc === 'hoc') {
+      // 4.12: lượt Học tạo mục như lượt đầu, Cấp 1, khoảng 1 ngày.
+      muc.cap = 1;
+      khoang = 1;
+    }
+
+    // Phương pháp ôn tập mục 9: lượt đầu tiên (mốc 0) không đổi hệ số, với mọi màu.
+    if (laLuotDau) hm = muc.heSo || 1;
+    muc.heSo = lamTron2(kep(hm, 0.6, 2.5));
+
+    // Ngày ôn kế, cân tải, neo ngày thi.
+    var ngayOnKe = congNgay(t, khoang);
+    if (mau === 'xanh' && ctx.nganSach) {
+      var tai = ctx.phutTheoNgay || {};
+      var phut = uocLuongPhut(muc);
+      var truoc = congNgay(ngayOnKe, -1);
+      if ((tai[ngayOnKe] || 0) + phut > ctx.nganSach && truoc > t && (tai[truoc] || 0) + phut <= ctx.nganSach) {
+        ngayOnKe = truoc;
+      }
+    }
+
+    var truocThi = mon && mon.ngayThi ? congNgay(mon.ngayThi, -1) : null;
+    var dangOn = (muc.trangThai === 'moi' || !muc.trangThai) ? 'dang-on' : muc.trangThai;
+    muc.trangThai = dangOn;
+    if (mau === 'xanh' && !tracNghiemMonKhac && muc.soXanh.length >= 3 && muc.trangThai === 'dang-on') {
+      muc.trangThai = 'chac';
+    }
+    if (mau === 'xanh' && !tracNghiemMonKhac && bacCu === 5 && capCu === 4) {
+      muc.trangThai = 'roi-vong';
+      ngayOnKe = truocThi || congNgay(t, 30);
+    }
+    if (truocThi) {
+      if (truocThi < t) ngayOnKe = null;
+      else if (ngayOnKe > truocThi) ngayOnKe = truocThi;
+    }
+    if (ngayOnKe && ngayOnKe <= t) ngayOnKe = truocThi === t ? null : congNgay(t, 1);
+    if (truocThi && ngayOnKe && ngayOnKe > truocThi) ngayOnKe = null;
+
+    muc.ngayOnKe = ngayOnKe;
+    muc.khoang = ngayOnKe ? soNgay(t, ngayOnKe) : khoang;
+    muc.mau = mau;
+    muc.gioHen = luot.gio || null;
+    muc.lanCuoi = t;
+    muc.luotTN = luot.hinhThuc === 'trac-nghiem' ? (muc.luotTN || 0) + 1 : 0;
+    muc.khoaNhoLai = (luot.hinhThuc === 'trac-nghiem' && mau === 'do') || !!luot.saiBanChat ||
+      (luot.chacChan === 'chac' && mau === 'do');
+    if (luot.giay) {
+      var g = Math.min(luot.giay, 600);
+      muc.tgTB = muc.tgTB ? Math.round(0.7 * muc.tgTB + 0.3 * g) : g;
+    }
+
+    muc.lichSu = (muc.lichSu || []).slice();
+    muc.lichSu.push({
+      ngay: t, gio: luot.gio || null, cap: capLuot, loai: laLuotDau ? 'moi' : 'on',
+      hinhThuc: luot.hinhThuc, cauHoi: luot.cauHoi || null, traLoi: luot.traLoi || null,
+      chacChan: luot.chacChan || null, phanTram: luot.phanTram === undefined ? null : luot.phanTram,
+      saiBanChat: !!luot.saiBanChat, mau: mau, giay: luot.giay || null, dungGoiY: !!luot.dungGoiY,
+      nguoiCham: luot.nguoiCham || null, choClaude: !!luot.choClaude
+    });
+
+    var loi = null;
+    if (mau !== 'xanh' && luot.hinhThuc !== 'hoc') {
+      loi = {
+        mucId: muc.id || null, cauHoiId: null, monId: muc.monId, tieuDe: muc.tieuDe, ngay: t,
+        cauHoi: luot.cauHoi || null, traLoi: luot.traLoi || null, saiGi: luot.saiGi || '',
+        chacChan: luot.chacChan || null, uuTien: luot.chacChan === 'chac',
+        loaiLoi: luot.loaiLoi || null, cachDung: muc.dapAnGoc || '',
+        ngayLamLai: congNgay(t, mau === 'do' ? 1 : 2), daLamLai: false, taskId: null
+      };
+    }
+    return { muc: muc, loi: loi };
+  }
+
+  /** Mục mới theo SPEC 3.1. */
+  function mucMoi(thongTin) {
+    var m = {
+      cap: 1, bac: 0, khoang: null, heSo: 1, mau: null, ngayOnKe: null, lanCuoi: null, gioHen: null,
+      soXanh: [], trangThai: 'moi', luotTN: 0, khoaNhoLai: false, tgTB: null, lichSu: [], giaiThich: null
+    };
+    Object.keys(thongTin || {}).forEach(function (k) { m[k] = thongTin[k]; });
+    return m;
+  }
+
+  /* ===================== 4.11 – 4.12 Học ===================== */
+
+  /** Câu Học được tính đúng chưa. kq = { tracNghiem, dung, phanTram, saiBanChat, xemDapAn } */
+  function cauHocDung(kq) {
+    if (kq.xemDapAn) return false;
+    if (kq.tracNghiem) return !!kq.dung;
+    return (Number(kq.phanTram) || 0) >= 70 && !kq.saiBanChat;
+  }
+
+  /** Màu của mục ôn sinh ra, theo LẦN LÀM ĐẦU TIÊN của câu trong lượt. */
+  function mauLanDauCauHoc(kq) {
+    if (kq.xemDapAn) return 'do';
+    if (kq.tracNghiem) return kq.dung ? 'xanh' : 'do';
+    if (kq.saiBanChat) return 'do';
+    var p = Number(kq.phanTram) || 0;
+    return p >= 85 ? 'xanh' : p >= 50 ? 'vang' : 'do';
+  }
+
+  /**
+   * Tạo mục ôn khi học xong một câu.
+   * cauHoi = bản ghi cauHoi (có id); lanDau = kết quả lần làm đầu tiên; ctx như capNhatSauLuot.
+   */
+  function taoMucTuCauHoc(cauHoi, lanDau, mon, ctx, gio) {
+    var dapAn = cauHoi.luaChon && cauHoi.luaChon.length && typeof cauHoi.dapAn === 'number'
+      ? cauHoi.luaChon[cauHoi.dapAn] : cauHoi.dapAn;
+    var muc = mucMoi({
+      monId: cauHoi.monId, chuDe: cauHoi.chuDe, nhom: cauHoi.nhom || null, thuTuNhom: cauHoi.thuTuNhom || null,
+      tieuDe: cauHoi.cauHoi, dapAnGoc: String(dapAn) + (cauHoi.giaiThich ? '\n\n' + cauHoi.giaiThich : ''),
+      nguonGoc: cauHoi.nguonGoc || null, loai: 'on-thi', cauHoiId: cauHoi.id, nguonHoc: cauHoi.nguon || 'tu-them',
+      taoLuc: ctx.t
+    });
+    return capNhatSauLuot(muc, mon, {
+      hinhThuc: 'hoc', mau: mauLanDauCauHoc(lanDau), phanTram: lanDau.phanTram,
+      saiBanChat: lanDau.saiBanChat, chacChan: lanDau.chacChan, cauHoi: cauHoi.cauHoi,
+      traLoi: lanDau.traLoi, gio: gio, giay: lanDau.giay, nguoiCham: lanDau.nguoiCham
+    }, ctx).muc;
+  }
+
+  /* ===================== 4.5 Được ôn trắc nghiệm ===================== */
+
+  function duocOnTracNghiem(muc, mon, t) {
+    if (!muc.lanCuoi || muc.trangThai === 'moi' || muc.khoaNhoLai || (muc.cap || 1) > 2) return false;
+    if (laMonTracNghiem(mon)) return true;
+    var con = soNgayDenThi(mon, t);
+    if (con !== null && con <= 7) return false;
+    var ba = (muc.lichSu || []).filter(function (l) { return l.phanTram !== null && l.phanTram !== undefined; })
+      .slice(-3).map(function (l) { return l.phanTram; });
+    var tb = ba.length ? ba.reduce(function (a, b) { return a + b; }, 0) / ba.length : 0;
+    var gioiHan = tb >= 85 ? 3 : tb >= 50 ? 2 : 1;
+    return (muc.luotTN || 0) < gioiHan;
+  }
+
+  /* ===================== 4.7 Đường quên FSRS ===================== */
+
+  /** Khả năng nhớ ước tính (0–1) hôm nay, hoặc null nếu chưa đủ dữ liệu. */
+  function khaNangNho(muc, t) {
+    if (!muc.lanCuoi || !muc.khoang) return null;
+    var d = Math.max(0, soNgay(muc.lanCuoi, t));
+    return Math.pow(1 + (19 / 81) * d / muc.khoang, -0.5);
+  }
+
+  function mauTuR(R) {
+    if (R === null) return null;
+    return R >= 0.85 ? 'xanh' : R >= 0.5 ? 'vang' : 'do';
+  }
+
+  /** Màu hiện tại = màu thấp hơn giữa màu đã chấm và màu từ R. Không ghi vào dữ liệu. */
+  function mauHienTai(muc, t) {
+    var a = muc.mau || null, b = mauTuR(khaNangNho(muc, t));
+    if (!a) return b;
+    if (!b) return a;
+    return THU_TU_MAU[a] <= THU_TU_MAU[b] ? a : b;
+  }
+
+  /** Số ngày nữa (tính từ t) đến khi R rơi dưới 50%. 0 nếu đã dưới. null nếu chưa tính được. */
+  function soNgayDenDuoi50(muc, t) {
+    if (!muc.lanCuoi || !muc.khoang) return null;
+    var dNguong = Math.ceil(((1 / 0.25) - 1) * muc.khoang * 81 / 19);
+    return Math.max(0, dNguong - soNgay(muc.lanCuoi, t));
+  }
+
+  function soNgayQuaHan(muc, t) {
+    return muc.ngayOnKe && muc.ngayOnKe < t ? soNgay(muc.ngayOnKe, t) : 0;
+  }
+
+  /** Gói thông tin hiển thị một mục. */
+  function thongTinMuc(muc, t) {
+    var R = khaNangNho(muc, t);
+    return {
+      mauHienTai: mauHienTai(muc, t),
+      R: R === null ? null : Math.round(R * 100),
+      soNgayDenDuoi50: soNgayDenDuoi50(muc, t),
+      quaHan: soNgayQuaHan(muc, t)
+    };
+  }
+
+  /* ===================== 4.6 Đến hạn hôm nay ===================== */
+
+  function denHanHomNay(muc, mon, t) {
+    if (!muc.lanCuoi || muc.trangThai === 'moi' || muc.lanCuoi === t) return false;
+    if (mon && mon.ngayThi && t >= mon.ngayThi) return false;
+    if (muc.ngayOnKe && muc.ngayOnKe <= t) return true;
+    if (mon && mon.ngayThi) {
+      var con = soNgay(t, mon.ngayThi);
+      if (con === 1) return true;
+      if (con >= 2 && con <= 3) {
+        var mau = mauHienTai(muc, t);
+        var batDauCuaSo = congNgay(mon.ngayThi, -3);
+        if ((mau === 'do' || mau === 'vang') && muc.lanCuoi < batDauCuaSo) return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Danh sách đến hạn của MỘT môn, đã xếp ưu tiên và chia theo ngân sách.
+   * Trả { homNay: [muc], doiSau: [muc] } — Đỏ không bao giờ bị dời.
+   */
+  function danhSachDenHan(cacMuc, mon, t, nganSach) {
+    var ds = cacMuc.filter(function (m) { return denHanHomNay(m, mon, t); });
+    ds.sort(function (a, b) {
+      var ma = THU_TU_MAU[mauHienTai(a, t)] || 0, mb = THU_TU_MAU[mauHienTai(b, t)] || 0;
+      if (ma !== mb) return ma - mb;
+      var ra = khaNangNho(a, t), rb = khaNangNho(b, t);
+      return (ra === null ? 1 : ra) - (rb === null ? 1 : rb);
+    });
+    var homNay = [], doiSau = [], tong = 0;
+    ds.forEach(function (m) {
+      var p = uocLuongPhut(m);
+      if (!nganSach || mauHienTai(m, t) === 'do' || tong + p <= nganSach) {
+        homNay.push(m);
+        tong += p;
+      } else {
+        doiSau.push(m);
+      }
+    });
+    return { homNay: homNay, doiSau: doiSau, phut: Math.round(tong) };
+  }
+
+  /* ===================== 4.8 Hệ số môn ===================== */
+
+  /** Trả các trường mới cho mon, hoặc null nếu không đổi. */
+  function capNhatHeSoMon(mon, cacMucCuaMon, t) {
+    if (mon.heSoNgay === t) return null;
+    var tu = congNgay(t, -13);
+    var luot = [];
+    cacMucCuaMon.forEach(function (m) {
+      (m.lichSu || []).forEach(function (l) {
+        if (l.loai === 'on' && l.ngay >= tu && l.ngay <= t) luot.push(l);
+      });
+    });
+    if (luot.length < 10) return null;
+    var tiLe = luot.filter(function (l) { return l.mau === 'xanh'; }).length / luot.length;
+    var hn = mon.heSo || 1;
+    if (tiLe > 0.9) hn *= 1.1;
+    else if (tiLe < 0.8) hn *= 0.85;
+    return { heSo: lamTron2(kep(hn, 0.6, 2.0)), heSoNgay: t, tiLeNho: Math.round(tiLe * 100) };
+  }
+
+  /* ===================== 4.13 Thứ tự câu theo nhóm ===================== */
+
+  /**
+   * Xáo theo nhóm: mỗi nhóm (trường nhom, không có thì chuDe) đi liền nhau,
+   * trong nhóm giữ thứ tự thuTuNhom. ngauNhien: hàm trả số trong [0,1), mặc định Math.random.
+   */
+  function xepTheoNhom(cacCau, ngauNhien) {
+    var r = ngauNhien || Math.random;
+    var nhom = {}, thuTuGap = [];
+    cacCau.forEach(function (c) {
+      var k = c.nhom || ('chu-de:' + (c.chuDe || ''));
+      if (!nhom[k]) { nhom[k] = []; thuTuGap.push(k); }
+      nhom[k].push(c);
+    });
+    for (var i = thuTuGap.length - 1; i > 0; i--) {
+      var j = Math.floor(r() * (i + 1));
+      var tmp = thuTuGap[i]; thuTuGap[i] = thuTuGap[j]; thuTuGap[j] = tmp;
+    }
+    var kq = [];
+    thuTuGap.forEach(function (k) {
+      nhom[k].sort(function (a, b) { return (a.thuTuNhom || 0) - (b.thuTuNhom || 0); });
+      kq = kq.concat(nhom[k]);
+    });
+    return kq;
+  }
+
+  /* ===================== 7. Lịch [Ôn] mong muốn ===================== */
+
+  function cacCaLop(cauHinh, ngay) {
+    var lop = (cauHinh && cauHinh.lop) || {};
+    var ca = lop[String(thuTrongTuan(ngay))] || [];
+    if (ca.length && typeof ca[0] === 'string') ca = [ca];
+    return ca.map(function (c) { return [phutTuGio(c[0]), phutTuGio(c[1])]; })
+      .sort(function (a, b) { return a[0] - b[0]; });
+  }
+
+  /** Dời giờ bắt đầu ra khỏi giờ lớp (kể cả 30 phút trước giờ vào). */
+  function tranhGioLop(cauHinh, ngay, batDau, phut) {
+    var ca = cacCaLop(cauHinh, ngay);
+    var doi = true;
+    while (doi) {
+      doi = false;
+      for (var i = 0; i < ca.length; i++) {
+        if (batDau < ca[i][1] && batDau + phut > ca[i][0] - 30) { batDau = ca[i][1]; doi = true; }
+      }
+    }
+    return batDau;
+  }
+
+  /**
+   * Danh sách sự kiện [Ôn] 7 ngày tới, mỗi môn một sự kiện mỗi khung. Gửi lên máy chủ qua luuLuot.
+   * duLieu: toàn bộ webhoc-data. thoiDiem: để kiểm thử, mặc định bây giờ.
+   */
+  function tinhLichMongMuon(duLieu, thoiDiem) {
+    var hien = bayGio(thoiDiem);
+    var t = hien.ngay, gioNay = phutTuGio(hien.gio);
+    var cauHinh = duLieu.cauHinh || {};
+    var gioNgung = phutTuGio(cauHinh.gioNgung || '22:30');
+    var khung = {};
+
+    function them(monId, ngay, gioHen, muc) {
+      var g = gioHen ? Math.floor(phutTuGio(gioHen) / 60) * 60 : 20 * 60;
+      var k = monId + '|' + ngay + '|' + g;
+      if (!khung[k]) khung[k] = { monId: monId, ngay: ngay, batDau: g, cacMuc: [] };
+      khung[k].cacMuc.push(muc);
+    }
+
+    Object.keys(duLieu.mon || {}).forEach(function (monId) {
+      var mon = duLieu.mon[monId];
+      var cacMuc = Object.keys(duLieu.muc || {}).map(function (id) {
+        return Object.assign({ id: id }, duLieu.muc[id]);
+      }).filter(function (m) { return m.monId === monId; });
+
+      danhSachDenHan(cacMuc, mon, t, cauHinh.nganSach).homNay.forEach(function (m) { them(monId, t, m.gioHen, m); });
+      for (var i = 1; i <= 7; i++) {
+        var ngay = congNgay(t, i);
+        cacMuc.forEach(function (m) {
+          if (m.ngayOnKe === ngay && m.trangThai !== 'moi') them(monId, ngay, m.gioHen, m);
+        });
+      }
+    });
+
+    var ketQua = {};
+    Object.keys(khung).forEach(function (k) {
+      var kh = khung[k];
+      var mon = duLieu.mon[kh.monId];
+      var phut = Math.max(10, Math.ceil(kh.cacMuc.reduce(function (s, m) { return s + uocLuongPhut(m); }, 0) / 5) * 5);
+      var ngay = kh.ngay;
+      var batDau = tranhGioLop(cauHinh, ngay, kh.batDau, phut);
+
+      if (ngay === t && batDau < gioNay + 5) {
+        batDau = Math.ceil((gioNay + 5) / 15) * 15;
+        batDau = tranhGioLop(cauHinh, ngay, batDau, phut);
+      }
+      if (batDau + phut > gioNgung) {
+        ngay = congNgay(ngay, 1);
+        var ca = cacCaLop(cauHinh, ngay);
+        if (ca.length) batDau = ca[ca.length - 1][1];
+        else batDau = kh.batDau + phut <= gioNgung ? kh.batDau : 20 * 60;
+        batDau = tranhGioLop(cauHinh, ngay, batDau, phut);
+      }
+
+      var gio = gioTuPhut(batDau);
+      var khoa = kh.monId + '_' + ngay + '_' + gio.replace(':', '');
+      var cu = ketQua[khoa];
+      var ids = kh.cacMuc.map(function (m) { return m.id; });
+      if (cu) {
+        cu.ids = cu.ids.concat(ids);
+        cu.phut = Math.max(10, Math.ceil((cu.phut + phut) / 5) * 5);
+        cu._tieuDe = cu._tieuDe.concat(kh.cacMuc.map(function (m) { return m.tieuDe; }));
+      } else {
+        ketQua[khoa] = { khoa: khoa, monId: kh.monId, ngay: ngay, gio: gio, phut: phut, ids: ids,
+          _ten: (mon && mon.ten) || kh.monId, _tieuDe: kh.cacMuc.map(function (m) { return m.tieuDe; }) };
+      }
+    });
+
+    return Object.keys(ketQua).sort().map(function (k) {
+      var x = ketQua[k];
+      return {
+        khoa: x.khoa, monId: x.monId, ngay: x.ngay, gio: x.gio, phut: x.phut, ids: x.ids,
+        tieuDe: '[Ôn] ' + x._ten + ' · ' + x.ids.length + ' mục',
+        moTa: x._tieuDe.map(function (s) { return '• ' + s; }).join('\n')
+      };
+    });
+  }
+
+  /* ===================== Xuất ===================== */
+
+  var ThuatToan = {
+    bayGio: bayGio, congNgay: congNgay, soNgay: soNgay, thuTrongTuan: thuTrongTuan,
+    soNgayDenThi: soNgayDenThi, demNguocThi: demNguocThi, laMonTracNghiem: laMonTracNghiem,
+    mauTuKetQua: mauTuKetQua, mauTracNghiem: mauTracNghiem, uocLuongPhut: uocLuongPhut,
+    capNhatSauLuot: capNhatSauLuot, mucMoi: mucMoi,
+    cauHocDung: cauHocDung, mauLanDauCauHoc: mauLanDauCauHoc, taoMucTuCauHoc: taoMucTuCauHoc,
+    duocOnTracNghiem: duocOnTracNghiem,
+    khaNangNho: khaNangNho, mauHienTai: mauHienTai, soNgayDenDuoi50: soNgayDenDuoi50,
+    soNgayQuaHan: soNgayQuaHan, thongTinMuc: thongTinMuc,
+    denHanHomNay: denHanHomNay, danhSachDenHan: danhSachDenHan,
+    capNhatHeSoMon: capNhatHeSoMon, xepTheoNhom: xepTheoNhom,
+    tinhLichMongMuon: tinhLichMongMuon
+  };
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = ThuatToan;
+  else goc.ThuatToan = ThuatToan;
+})(typeof window !== 'undefined' ? window : this);
