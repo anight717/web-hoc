@@ -1,0 +1,499 @@
+# SPEC — Web học
+
+> Bản nháp 0.2 · 09/12/2026 · Claude soạn, chờ người dùng duyệt.
+> Đây là luật chung của repo. Khi code, TASKS.md, HANDOFF.md hay lời dặn trong chat mâu thuẫn với file này thì **file này đúng**. Muốn đổi logic thì sửa SPEC.md trước, người dùng duyệt, rồi mới sửa code.
+
+---
+
+## 0. Thứ bậc luật
+
+1. **Plugin Cố vấn học tập** đặt ra luật học: nhánh *Phương pháp ôn tập* (cách ôn, chấm, lịch) và nhánh *Quy chuẩn rep* (rep, nghỉ, trần tập trung).
+2. **SPEC.md** chuyển các luật đó thành quy tắc dữ liệu, thuật toán và giao diện cho web.
+3. **Code** làm đúng SPEC.md.
+
+Khi plugin đổi luật → Claude cập nhật SPEC.md → người dùng duyệt → sửa code. Các điểm SPEC đang đi trước plugin được liệt kê ở mục 14.
+
+**Người dùng quyết định cuối cùng** ở mọi điểm.
+
+---
+
+## 1. Kiến trúc
+
+| Phần | Nơi chạy | Ai giữ |
+|---|---|---|
+| Giao diện | GitHub Pages, repo public `anight717/web-hoc`, thư mục `frontend/` | Gemini (trừ các file Claude giữ ở mục 2) |
+| Máy chủ | Google Apps Script, dự án "Máy chủ" trong `Web học/04 Máy chủ/`, triển khai dạng Ứng dụng web | Claude |
+| Dữ liệu gốc | `Web học/01 Dữ liệu/webhoc-data.json` | Chỉ máy chủ ghi |
+| Hộp thư Claude | `Web học/01 Dữ liệu/hop-thu-claude.json` | Máy chủ ghi thư; Claude ghi trả lời |
+| Sao lưu | `Web học/01 Dữ liệu/Sao lưu/` | Máy chủ tự chạy |
+| Bản xem | Google Sheet trong `Web học/03 Tham chiếu/` | Máy chủ tự sinh, **không sửa tay** |
+| Lịch | Google Calendar (lịch chính) | Máy chủ |
+| Việc | Google Tasks, danh sách "Web học" | Máy chủ (giai đoạn 2, mục 9) |
+| AI trên web | Gemini API **gói miễn phí**, gọi qua máy chủ | — |
+| AI chuyên sâu | Claude (Opus 5.5, mức suy nghĩ trung bình) qua hộp thư | — |
+
+**Một nguồn dữ liệu duy nhất:** `webhoc-data.json`. Sheet chỉ là bản xem sinh lại. Trình duyệt chỉ giữ bản tạm trong lúc học.
+
+### Luồng một buổi
+
+1. Mở web → máy chưa có mã bí mật thì hỏi một lần, lưu trong trình duyệt.
+2. Web gọi `taiDuLieu` → nhận toàn bộ dữ liệu và số `banSua`.
+3. Người dùng **chọn một môn**, rồi chọn Học hoặc Ôn. Không trộn môn trong một lượt.
+4. Web tính mục đến hạn của môn đó bằng `thuat-toan.js`.
+5. Kết quả lưu tạm trong trình duyệt sau **mỗi câu**.
+6. Kết thúc lượt → `luuLuot` → máy chủ ghi Drive, đồng bộ Calendar, sinh lại Sheet.
+
+---
+
+## 2. Phân vai và quyền sửa file
+
+| File / thư mục | Ai sửa |
+|---|---|
+| `SPEC.md` | Claude soạn, người dùng duyệt |
+| `TASKS.md`, `HANDOFF.md` | Cả hai, theo mẫu trong file |
+| `README.md` | Claude |
+| `apps-script/` | Claude. Người dùng dán vào Apps Script |
+| `frontend/api.js` | Claude. Gemini chỉ **gọi** |
+| `frontend/config.js` | Claude. Chỉ chứa link máy chủ |
+| `frontend/thuat-toan.js` | Claude. Gemini chỉ **gọi** |
+| `frontend/` phần còn lại | Gemini |
+
+- Làm lần lượt, không song song. Xong lượt thì ghi HANDOFF.md.
+- Không sửa file của bên kia. Cần đổi → ghi yêu cầu vào TASKS.md.
+- Claude rà soát mọi thay đổi của Gemini trước khi người dùng dùng thật.
+- File hoặc dòng có tác động trực tiếp (đổi cách web, GitHub, Apps Script, Drive hoạt động, hoặc là chỉ dẫn AI khác làm theo) phải báo người dùng duyệt trước khi dùng.
+
+---
+
+## 3. Dữ liệu
+
+Ngày `YYYY-MM-DD`, giờ `HH:MM`, giờ Việt Nam (`Asia/Ho_Chi_Minh`). Thời điểm chính xác (rep) ghi bằng mili giây.
+
+**Web bắt đầu trống.** Không chuyển dữ liệu từ Web học cũ (mục 11).
+
+### 3.1 `webhoc-data.json`
+
+```json
+{
+  "phienBan": 1,
+  "banSua": 0,
+  "capNhatLuc": "2026-12-09T17:00:00+07:00",
+  "cauHinh": { },
+  "mon":    { "<monId>": { } },
+  "muc":    { "<mucId>": { } },
+  "cauHoi": { "<cauHoiId>": { } },
+  "kho":    { "<khoId>": { } },
+  "soLoi":  { "<loiId>": { } },
+  "ngay":   { "<YYYY-MM-DD>": { } },
+  "lich":   { "<monId>_<YYYY-MM-DD>_<HHMM>": { } },
+  "rep":    { "<repId>": { } }
+}
+```
+
+- `phienBan`: phiên bản cấu trúc. Đổi cấu trúc → tăng số và viết hàm chuyển đổi.
+- `banSua`: tăng 1 mỗi lần máy chủ ghi.
+- Mỗi bản ghi có `_v` (số lần sửa bản ghi đó) do máy chủ quản lý.
+
+**`cauHinh`**: `{ nganSach: 60, tran: 240, gioNgung: "22:30", lop: { } }`.
+- `nganSach`: phút ôn lặp tối đa mỗi ngày.
+- `tran`: phút tập trung sâu tối đa mỗi ngày.
+- `gioNgung`: sau giờ này không xếp ôn, chuyển sang ngày hôm sau (mục 7).
+- `lop`: giờ học trên lớp theo thứ, `"1".."7"` → mảng `["HH:MM", "HH:MM"]` (vào, ra; một ngày có thể nhiều ca). Người dùng nhập sau trên web.
+
+**`mon`**: `ten · ngayThi · gioThi · hinhThuc ("Tự luận" · "Trắc nghiệm" · "Tính toán" · "Kết hợp" · null) · nguon ("nhanh-phu" · "tu-them") · skill · heSo (bắt đầu 1) · heSoNgay · tiLeNho · taoLuc`. `monId` = tên môn bỏ dấu, chữ thường, nối gạch ngang.
+
+**`muc`** (mục ôn):
+
+| Trường | Ghi chú |
+|---|---|
+| `monId, chuDe, nhom, thuTuNhom` | `nhom`: cụm câu đi cùng nhau (mục 4.13) |
+| `tieuDe, dapAnGoc, nguonGoc` | Đáp án gốc bắt buộc. `nguonGoc`: trích nguyên văn tài liệu (tầng 1 giải thích) |
+| `giaiThich` | Giải thích hai tầng đã soạn (mục 6.4), null nếu chưa |
+| `loai` | "chuong-dai" · "lap-luan" · "dinh-nghia" · "truu-tuong" · "so-do" · "tinh-toan" · "on-thi" |
+| `cap` | 1–4, cấp của lượt kế |
+| `bac` | 0–5, vị trí trên bậc thang 0 → 1 → 3 → 7 → 14 → 30 |
+| `khoang` | Khoảng ôn vừa xếp (ngày). Dùng làm độ bền ở mục 4.7 |
+| `heSo` | Hệ số mục 0,6–2,5 |
+| `mau` | Màu **đã chấm** ở lượt gần nhất: "xanh" · "vang" · "do" · null |
+| `ngayOnKe, gioHen, lanCuoi` | |
+| `soXanh` | Mảng ngày khác nhau được Xanh |
+| `trangThai` | "moi" · "dang-on" · "chac" · "roi-vong" |
+| `luotTN, khoaNhoLai, tgTB` | |
+| `cauHoiId, nguonHoc` | Nếu mục sinh từ câu Học; nguồn "de-thi" · "topic" · "tu-them" · "claude" · "nhanh-phu" |
+| `lichSu` | **Giữ toàn bộ**: `{ngay, gio, cap, loai ("moi"·"on"), hinhThuc ("nho-lai"·"trac-nghiem"·"hoc"), cauHoi, traLoi, chacChan, phanTram, saiBanChat, mau, giay, dungGoiY, nguoiCham ("gemini"·"gemini-nhanh"·"claude"·"tu-cham"), choClaude}` |
+
+Mục mới: `cap 1, bac 0, khoang null, heSo 1, mau null, ngayOnKe null, lanCuoi null, gioHen null, soXanh [], trangThai "moi", luotTN 0, khoaNhoLai false, tgTB null, lichSu [], giaiThich null`.
+
+**`cauHoi`** (kho Học, chỉ câu người dùng cung cấp): `monId, chuDe, nhom, thuTuNhom, cauHoi, luaChon, dapAn, giaiThich, boiCanh, nguonGoc, nguon, lanLam (toàn bộ), soLam, soDung, lanCuoi, dungLanCuoi, taoLuc, daHoc, ngayHoc, mucId`.
+
+**`kho`** (trung chuyển từ nhánh phụ): mục chờ `{monId}-kho-{kieu}-{n}` và đoạn đọc chung `{monId}-doan-{nn}`, trường như skill `web-hoc`, thêm `nhom, thuTuNhom`. Trạng thái "cho" · "da-them" · "bo-qua".
+
+**`soLoi`**: `mucId, cauHoiId, monId, tieuDe, ngay, cauHoi, traLoi, saiGi, chacChan, uuTien, loaiLoi, cachDung, ngayLamLai, daLamLai, taskId`.
+
+**`ngay`**: `{ngay, luot, xanh, vang, do}`.
+
+**`lich`**: một sự kiện [Ôn] của **một môn** `{monId, ngay, gio, phut, ids, sig, eventId}`.
+
+**`rep`**: `{ngay, monId, tenMon, mucTieu, trangThai, batDau, ketThucDuKien, phutNghi, pha ("hoc"·"dong"·"nghi"·"xong"), giaHan, ketThuc, phutHoc, dungSom, diemDung, buocSau, dat, batDauNghi, ketThucNghi, eventId, taskId}`.
+
+**Cỡ file:** vượt 5 MB thì tách `lichSu`, `lanLam` ra file riêng theo năm (sửa SPEC trước).
+
+### 3.2 `hop-thu-claude.json`
+
+```json
+{
+  "phienBan": 1,
+  "capNhatLuc": "...",
+  "thu": [
+    {
+      "id": "thu-<chuỗi>",
+      "loai": "hoi",
+      "taoLuc": "2026-12-09T20:15:00+07:00",
+      "monId": "...",
+      "mucId": null,
+      "cauHoi": "Câu người dùng hỏi, hoặc lượt cần chấm lại",
+      "boiCanh": "Mục đang xem, câu trả lời, đoạn trao đổi với Gemini (nếu có)",
+      "lyDo": null,
+      "trangThai": "cho",
+      "traLoi": null,
+      "ketQuaCham": null,
+      "traLoiLuc": null,
+      "daXem": false,
+      "taskId": null
+    }
+  ]
+}
+```
+
+- `loai`: "hoi" (người dùng gửi câu hỏi) · "cham-lai" (lượt cần Claude chấm, mục 6.3).
+- `lyDo` (với "cham-lai"): "khong-dong-y" · "sai-ban-chat" · "kho" · "het-luot-gemini".
+- `trangThai`: "cho" → "da-tra-loi". Không xóa thư; người dùng bấm "đã xem" thì `daXem: true`.
+- Claude xử lý hộp thư khi người dùng mở chat và nhờ đọc, dùng **Opus 5.5, mức suy nghĩ trung bình**.
+
+---
+
+## 4. Thuật toán lịch ôn
+
+Chạy trong `frontend/thuat-toan.js`. Claude trong chat tính **giống hệt**. Gốc ở *Phương pháp ôn tập* mục 6, 8, 9, 10, 11.
+
+**Mọi tính toán theo từng môn.** Ngân sách, cân tải, thứ tự ưu tiên, giờ hẹn đều tính riêng trong môn đang chọn; tổng phút các môn trong ngày chỉ dùng để cảnh báo vượt ngân sách chung.
+
+**Ký hiệu:** `t` = hôm nay. `con` = số ngày đến `ngayThi`. Bậc thang `L = [0,1,3,7,14,30]`; khi `con ≤ 7` dùng `[0,1,2,4,4,4]`. `hm` = hệ số mục, `hn` = hệ số môn.
+
+### 4.1 Chấm màu
+
+| Màu | Tiêu chí | % tham chiếu |
+|---|---|---|
+| Xanh | Đủ ý, đúng bản chất, không dùng gợi ý | ≥ 85% |
+| Vàng | Đúng một phần, chậm, hoặc dùng gợi ý | 50–84% |
+| Đỏ | Phần lớn sai/thiếu, sai bản chất, hoặc xem đáp án | < 50% |
+
+- `phanTram` là mức đúng **về nội dung** (ý, cơ chế, lập luận), không phải tỉ lệ từ trùng đáp án gốc.
+- Sai bản chất luôn Đỏ.
+- Dùng gợi ý, hoặc hỏi Gemini trong lúc đang làm câu → tối đa Vàng.
+- Xem đáp án, hoặc Gemini trả lời thẳng đáp án câu đang làm → Đỏ.
+
+### 4.2 Lượt Nhớ lại, hoặc lượt Trắc nghiệm ở môn thi trắc nghiệm
+
+- **Xanh:** `bac = min(bac+1, 5)`; `khoang = max(1, round(L[bac] × hm × hn))`; `cap + 1` (tối đa 4, trừ lượt đầu); `hm` +0,1 nếu Chắc, +0,05 nếu không (lượt đầu không đổi); thêm `t` vào `soXanh`.
+- **Vàng:** giữ `bac`, `cap`; `hm` −0,1; `khoang` = 2 nếu `con ≤ 14`, còn lại 3.
+- **Đỏ:** `bac = 1`; `khoang = 1`; `hm` −0,2. `cap` 1–2 → 1. `cap` 3–4 → hỏi ngay một câu Cấp 1: Đỏ → 1, còn lại → 2.
+
+### 4.3 Lượt Trắc nghiệm ở môn thi khác
+
+- Đúng và Chắc → Xanh nhưng giữ `bac`, `cap`, `hm`; `khoang = max(1, round(L[max(bac,1)] × hm × hn))`; không thêm vào `soXanh`.
+- Đúng nhưng Không chắc/Đoán → Vàng. Sai → Đỏ.
+
+### 4.4 Mọi lượt
+
+- `ngayOnKe = t + khoang`, sau đó áp cân tải và neo ngày thi.
+- Mục mới (`bac` 0 hoặc chưa có `lanCuoi`) luôn Cấp 1.
+- `soXanh` đủ 3 ngày → "chac". Xanh khi `bac` cũ 5 và `cap` cũ 4 → "roi-vong", `ngayOnKe` = ngày trước thi (không có ngày thi thì `t + 30`).
+- **Cân tải:** Xanh rơi vào ngày vượt `nganSach` của môn → dời sớm 1 ngày nếu ngày đó còn chỗ. Đỏ không dời.
+- **Neo ngày thi:** `ngayOnKe` không vượt ngày trước thi; ngày trước thi đã qua → null. Không đặt lượt vào ngày thi.
+- `gioHen` = giờ của lượt này. `lanCuoi` = `t`.
+- `luotTN` +1 nếu trắc nghiệm, về 0 nếu nhớ lại.
+- `khoaNhoLai` = true khi: trắc nghiệm Đỏ, sai bản chất, hoặc Chắc mà Đỏ. Lượt Nhớ lại xong → false.
+- `tgTB` = 0,7 × cũ + 0,3 × số giây lượt này (tối đa 600).
+- Hệ số mục 0,6–2,5; hệ số môn 0,6–2,0.
+
+### 4.5 Được ôn trắc nghiệm
+
+Mục không mới, không `khoaNhoLai`, `cap ≤ 2`, và: môn thi trắc nghiệm; hoặc `con > 7` và `luotTN` nhỏ hơn giới hạn (trung bình % 3 lượt gần nhất: ≥ 85 → 3; 50–84 → 2; < 50 → 1).
+
+### 4.6 Đến hạn hôm nay
+
+Mục không "moi", chưa ôn hôm nay, chưa tới ngày thi, và thỏa một trong ba: `ngayOnKe ≤ t`; hôm nay là ngày trước thi; còn 2–3 ngày đến thi, mục Đỏ hoặc Vàng (theo **màu hiện tại**, mục 4.7) và chưa ôn trong 3 ngày trước thi.
+
+**Thứ tự trong môn:** Đỏ → Vàng → Xanh (theo màu hiện tại); cùng màu thì `R` thấp hơn lên trước. Quá ngân sách thì phần dư dời 1 ngày, Đỏ không dời.
+
+### 4.7 Tụt màu theo đường quên (FSRS)
+
+Căn cứ: thuật toán FSRS (dùng trong Anki). Độ bền `S` là số ngày để khả năng nhớ giảm từ 100% xuống 90%; lịch ôn đặt vào lúc còn khoảng 90%. Ôn trễ mà vẫn nhớ ra thì trí nhớ bền thêm nhiều hơn, nên **không phạt bậc, cấp, hệ số khi lỡ mốc**.
+
+- `S = khoang` của mục (khoảng ôn vừa xếp). Mục chưa có `khoang` thì không tính.
+- `d` = số ngày từ `lanCuoi` đến hôm nay.
+- **Khả năng nhớ ước tính:** `R = (1 + 19/81 × d / S) ^ −0,5` (đường quên FSRS‑4.5; `R = 90%` khi `d = S`).
+- **Màu từ R:** `R ≥ 85%` → Xanh; `50–84%` → Vàng; `< 50%` → Đỏ.
+- **Màu hiện tại** = màu thấp hơn giữa `mau` (đã chấm) và màu từ R. Ví dụ mục Xanh khoảng 7 ngày: thành Vàng từ khoảng ngày thứ 12, thành Đỏ từ khoảng ngày thứ 90 sau lần ôn trước.
+- Màu hiện tại chỉ dùng để **hiển thị** và **xếp ưu tiên**. Bậc, cấp, hệ số chỉ đổi theo kết quả lượt ôn thật (mục 4.2–4.4).
+- Mỗi mục hiện thêm: `Ước còn nhớ R%` và `Rơi dưới 50% sau N ngày` (N = ngày đến khi R < 50%). Mục quá hạn hiện `Quá hạn N ngày`.
+- `mau` trong dữ liệu luôn là màu đã chấm; màu hiện tại được tính lại mỗi lần mở web, không ghi đè.
+
+### 4.8 Hệ số môn
+
+Sau mỗi lượt, xét các lượt `loai "on"` của môn trong 14 ngày (cần ≥ 10, tối đa một lần mỗi ngày): tỉ lệ Xanh > 90% → `hn × 1,1`; < 80% → `hn × 0,85`. Ghi `heSo`, `heSoNgay`, `tiLeNho` vào `mon`.
+
+### 4.9 Ước lượng phút mỗi mục
+
+`tgTB/60` nếu có, không thì theo cấp 1,5 · 2,5 · 4 · 5 phút; nhân 1,5.
+
+### 4.10 Sổ lỗi
+
+Mục không Xanh → ghi lỗi; `ngayLamLai` = `t + 1` nếu Đỏ, `t + 2` nếu Vàng; `uuTien` = Chắc mà sai. Lỗi của mục làm lại theo cách hỏi khác; lỗi của câu Học làm lại đúng câu đó.
+
+### 4.11 Hỏi lại trong lượt — chỉ một lần
+
+Áp dụng cho cả **Học** và **Ôn**.
+
+- Câu sai → hiện đáp án và giải thích, câu xuống cuối lượt, **hỏi lại đúng một lần**.
+- Câu đã bỏ (xem đáp án mà không trả lời) → lần hỏi lại kèm **gợi ý nhỏ**: 1–2 từ khóa, không lộ đáp án.
+- Màu luôn chấm theo **lần làm đầu tiên**; lần hỏi lại không đổi màu.
+- Hỏi lại mà vẫn sai:
+  - **Học:** câu giữ trạng thái chưa học xong (`daHoc false`), lượt Học sau hỏi lại.
+  - **Ôn:** ghi sổ lỗi rồi đóng mục trong lượt này.
+
+### 4.12 Học và Ôn tách nhau
+
+- **Học** = câu người dùng cung cấp. Hỏi **nguyên văn**. Trắc nghiệm đúng khi chọn đúng; tự luận đúng khi ≥ 70% và không sai bản chất; xem đáp án trước = sai. Không ghi sổ lỗi trong Học. Mỗi lượt: câu học dở trước, rồi câu chưa học, tối đa 15 câu.
+- **Học xong một câu** (đúng ở lần đầu hoặc lần hỏi lại) → tạo mục ôn: `tieuDe` = câu hỏi, `dapAnGoc` = đáp án, `nguonGoc` giữ nguyên, `loai "on-thi"`. Màu theo **lần làm đầu tiên**: trắc nghiệm đúng → Xanh, sai → Đỏ; tự luận ≥ 85% → Xanh, 50–84% → Vàng, còn lại → Đỏ. Áp thuật toán như lượt đầu (Cấp 1, khoảng 1 ngày). `lichSu` ghi một lượt `hinhThuc "hoc"`, `loai "moi"`.
+- **Ôn** = mục Claude tối ưu: mục từ Học, mục Claude tách từ tài liệu, câu Claude đặt góc nhìn khác.
+
+### 4.13 Thứ tự câu trong lượt
+
+*(Ghi chú chờ, chi tiết sẽ chốt khi dựng tab Học và Ôn.)*
+
+- Câu được xáo **theo nhóm**, không theo từng câu lẻ.
+- Một nhóm (`nhom`) luôn đi liền nhau: cụm đọc hiểu (thường 5 câu cùng một đoạn), các câu cùng chủ đề.
+- Trong cụm đọc hiểu giữ thứ tự gốc (`thuTuNhom`).
+
+### 4.14 Tiến độ hiển thị
+
+- **% một lượt** = `phanTram`.
+- **Tỉ lệ nhớ của môn** = `tiLeNho`.
+- **Ước còn nhớ của môn / chủ đề** = trung bình `R` các mục đã ôn.
+- **Thanh tiến độ** = số mục "chac" + "roi-vong" trên tổng số mục.
+
+---
+
+## 5. Máy chủ (Apps Script)
+
+### 5.1 Cách gọi
+
+- Một địa chỉ (link triển khai Ứng dụng web), chế độ "Bất kỳ ai", chạy bằng tài khoản người dùng.
+- Mọi yêu cầu là `POST`, nội dung `text/plain` chứa JSON:
+  `{ "maBiMat": "...", "lenh": "<tên lệnh>", "duLieu": { ... } }`
+- Sai hoặc thiếu mã bí mật → trả lỗi, không làm gì.
+- Trả về `{ "ok": true, "ketQua": ... }` hoặc `{ "ok": false, "loi": "<mã>", "thongBao": "..." }`.
+
+### 5.2 Danh sách lệnh
+
+| Lệnh | Làm gì |
+|---|---|
+| `ping` | Kiểm tra kết nối và mã bí mật |
+| `taiDuLieu` | Trả toàn bộ dữ liệu kèm `banSua` |
+| `luuLuot` | Ghi thay đổi của một lượt (5.3), rồi đồng bộ Calendar, sinh lại Sheet |
+| `moRep` / `giaHanRep` / `dongRep` | Ghi rep, tạo/sửa sự kiện [Set] |
+| `xinGoiY` | Gợi ý cho câu đang làm (6.1) |
+| `hoiGemini` | Góc hỏi tự do (6.2) |
+| `chamGemini` | Chấm tự luận (6.3) |
+| `raCauGemini` | Soạn câu theo cấp hoặc câu trắc nghiệm (6.5) |
+| `soanGiaiThich` | Soạn giải thích hai tầng (6.4) |
+| `guiClaude` | Thêm thư "hoi" vào hộp thư |
+| `guiChamLai` | Thêm thư "cham-lai" vào hộp thư |
+| `docHopThu` / `danhDauDaXem` | Đọc thư, đánh dấu đã xem |
+
+Trình kích hoạt tự chạy: `saoLuuHangNgay` khoảng 03:00 — chép `webhoc-data.json` vào `Sao lưu/` tên `webhoc-data_YYYY-MM-DD.json`, giữ 14 bản mới nhất, xóa bản cũ hơn **chỉ trong thư mục Sao lưu**.
+
+### 5.3 Ghi dữ liệu an toàn
+
+- Mọi lệnh ghi chạy trong khóa (`LockService`), một lúc chỉ một lệnh ghi.
+- `luuLuot` nhận `banSuaGoc` và thao tác `{ loai: "set" | "update" | "merge" | "xoa", duongDan: "muc/<id>", duLieu, vGoc }`.
+- `update` cần `vGoc` khớp `_v` hiện tại; lệch → lỗi `XUNG_DOT` kèm bản ghi mới nhất, web hỏi người dùng giữ bản nào.
+- `xoa` chỉ khi người dùng bấm xóa và đã xác nhận.
+- Ghi xong: tăng `banSua`, cập nhật `capNhatLuc`.
+- Ghi thất bại: web **giữ nguyên bản tạm** và cho thử lại; không xóa bản tạm khi chưa có `ok: true`.
+
+### 5.4 Bí mật
+
+- Script Properties giữ: `MA_BI_MAT`, `GEMINI_API_KEY`, `ID_FILE_DU_LIEU`, `ID_FILE_HOP_THU`, `ID_THU_MUC_SAO_LUU`, `ID_THU_MUC_THAM_CHIEU`.
+- Không đưa các giá trị này vào repo, Sheet, log hay câu trả lời gửi về web.
+
+---
+
+## 6. AI trên web
+
+Gemini API **gói miễn phí**, chỉ gọi qua máy chủ. Được bật chế độ suy nghĩ sâu cho chấm tự luận và soạn giải thích. Hết lượt miễn phí của mô hình suy nghĩ sâu → tự chuyển mô hình nhẹ hơn và gắn nhãn "chấm nhanh".
+
+### 6.1 Gợi ý (nút "Xin gợi ý")
+
+- Lượt có gợi ý tối đa Vàng (`dungGoiY: true`).
+- Gemini chỉ được trả một gợi ý ngắn, không nêu đáp án.
+- **Kiểm tra lần hai ở máy chủ:** so gợi ý với đáp án gốc; trùng quá nhiều → bắt viết lại một lần; vẫn trùng → trả gợi ý chung (chữ cái đầu, số ý cần nêu).
+- Nút "Xem đáp án" là nút riêng: lượt Đỏ, hiện đáp án và giải thích.
+
+### 6.2 Góc hỏi — như một phiên mới
+
+- Gemini trả lời **mọi câu hỏi**, không giới hạn trong mục đang học; được dùng kiến thức chung. Mục/câu đang xem được nạp sẵn làm bối cảnh.
+- **Khi đang làm một câu:** trước khi trả lời, Gemini phân loại câu hỏi có phải đang xin đáp án câu đang làm không.
+  - Phải → web hiện cảnh báo "Câu này sẽ lộ đáp án, lượt chấm Đỏ. Tiếp tục?". Người dùng đồng ý thì mới trả lời, lượt Đỏ.
+  - Không → trả lời bình thường, lượt tối đa Vàng.
+- Câu sâu → nút "Gửi Claude" → thư "hoi" (kèm đoạn trao đổi). Claude cũng trả lời như một phiên mới, không giới hạn dữ liệu liên quan.
+- Không khóa được Gemini tuyệt đối; bước phân loại và cảnh báo là lớp chặn chính.
+
+### 6.3 Chấm tự luận
+
+- Gemini nhận: câu hỏi, cấp, đáp án gốc, nguồn gốc, câu trả lời, có dùng gợi ý không.
+- Chấm **theo nội dung**: ý đúng, cơ chế, lập luận, mức hiểu; không đếm từ trùng.
+- Gemini trả JSON: `{ phanTram, saiBanChat, doKho ("thuong"·"kho"), doTinCay (0–1), dung: [...], thieu: [...], sai: [...], nhanXet }`.
+- **Màu do `thuat-toan.js` quyết** từ `phanTram`, `saiBanChat`, gợi ý (mục 4.1). Gemini không tự chọn màu.
+- **Chuyển cho Claude** (thư "cham-lai", `choClaude: true` trong lượt) khi một trong các điều sau:
+  - Người dùng bấm "Không đồng ý điểm".
+  - `saiBanChat: true` (hiểu sai).
+  - `doKho "kho"` hoặc `doTinCay < 0,6`.
+  - Gemini lỗi hoặc hết lượt hoàn toàn.
+- Trong lúc chờ Claude: dùng điểm Gemini tạm (nếu có) để xếp lịch, gắn nhãn "Chờ Claude rà". Gemini không chấm được thì người dùng tự đối chiếu và chọn mức (`nguoiCham "tu-cham"`).
+- Claude chấm lại: nếu lượt đó vẫn là lượt mới nhất của mục → tính lại lượt theo thuật toán với kết quả của Claude (`nguoiCham "claude"`). Nếu mục đã có lượt mới hơn → chỉ ghi nhận xét vào sổ lỗi, không đổi lịch.
+
+### 6.4 Giải thích hai tầng
+
+Soạn khi người dùng mở giải thích lần đầu; lưu vào `giaiThich` để lần sau không soạn lại. Claude rà lại khi người dùng nhờ.
+
+**Cấu trúc:**
+1. **Câu hỏi** — chép lại nguyên văn.
+2. **Đáp án.**
+3. **Tầng 1 · Từ tài liệu gốc** — trích nguyên văn đoạn liên quan trong tài liệu người dùng cung cấp (`nguonGoc`).
+4. **Tầng 2 · Mở rộng** — Gemini suy luận, tra Google, tổng hợp nhiều nguồn rồi đúc kết; ghi rõ nguồn.
+5. **Lưu ý quan trọng** (nếu có).
+
+**Trình bày:** ngắt dòng hợp lý, chọn lọc ý, cân đối độ dài giữa các phần; không dồn hết chữ vào một khối.
+
+**Tiếng Anh chuyên ngành:** đáp án ghi bằng tiếng Anh (kèm định nghĩa chính bằng tiếng Anh với bài matching); bên dưới giải thích chi tiết bằng tiếng Việt; kèm lưu ý quan trọng.
+
+### 6.5 Ra câu hỏi
+
+- Cấp 1–4 theo *Phương pháp ôn tập* mục 8. Hai lượt liền nhau của một mục không dùng nguyên văn một câu.
+- Trắc nghiệm: 4 phương án, đúng 1, bám đáp án gốc; nhiễu dựa trên khái niệm dễ nhầm; không "tất cả đều đúng/sai".
+- Câu Học luôn hỏi nguyên văn, không qua Gemini.
+
+---
+
+## 7. Google Calendar
+
+**[Ôn] — mỗi môn một sự kiện riêng, không gộp môn.**
+- Gom các mục đến hạn trong 7 ngày tới **của từng môn** theo ngày và giờ hẹn (làm tròn xuống đầu giờ).
+- Tên: `[Ôn] {Môn} · N mục`. Mô tả liệt kê các mục.
+- Giờ theo `gioHen`, rồi áp lần lượt:
+  1. Rơi vào giờ học trên lớp (kể cả 30 phút trước giờ vào) → dời ra ngay sau giờ lớp.
+  2. Hôm nay mà giờ đã qua → sau hiện tại, làm tròn 15 phút.
+  3. Không có `gioHen` → 20:00.
+  4. **Kết thúc sau `gioNgung` (22:30)** → chuyển sang ngày hôm sau, đặt **ngay sau ca học cuối cùng** của ngày đó; ngày đó không có lớp → giữ `gioHen` nếu trước 22:30, không thì 20:00.
+- Độ dài = tổng phút ước lượng, làm tròn lên 5, tối thiểu 10.
+- Nhắc popup trước **5 phút**.
+
+**[Set]**: mở rep → tạo `[Set] {Môn} · {mục tiêu}` từ lúc mở đến giờ kết thúc dự kiến, **không nhắc**. Gia hạn → kéo dài. Dừng → cắt về đúng lúc dừng. Giờ nghỉ không ghi.
+
+**An toàn:** mỗi sự kiện Web học tạo có đánh dấu riêng (`webhoc=1` trong thuộc tính ẩn). Máy chủ **chỉ sửa và xóa sự kiện có đánh dấu này**. Đặt chồng lên lịch khác được.
+
+---
+
+## 8. Google Sheet tham chiếu
+
+- Một file `Web học – Tham chiếu` trong `03 Tham chiếu/`, sinh lại sau mỗi `luuLuot`.
+- Các trang: Tổng quát · Mục ôn · Câu hỏi · Sổ lỗi · Rep · Nhật ký ngày.
+- Dòng đầu mỗi trang: "Bản xem tự sinh lúc HH:MM DD/MM. Sửa ở đây sẽ bị ghi đè."
+- Sheet không bao giờ được đọc ngược vào dữ liệu.
+
+---
+
+## 9. Google Tasks — giai đoạn 2
+
+Giai đoạn 1 chỉ giữ chỗ trường `taskId`.
+
+**Danh sách riêng:** mọi việc nằm trong danh sách "Web học". Máy chủ chỉ tạo, sửa, đánh dấu xong việc trong danh sách này; **không xóa việc**, không đụng danh sách khác.
+
+| Nguồn | Tên việc | Hạn | Mô tả | Tự đánh dấu xong khi |
+|---|---|---|---|---|
+| Sổ lỗi | `Làm lại · {Môn} · {tiêu đề lỗi}` | `ngayLamLai` | Câu hỏi, chỗ sai, link tới lỗi trên web | Lỗi được làm lại trên web |
+| Đóng rep | `Rep sau · {Môn} · {bước đầu tiên}` | Không | Điểm dừng, mục tiêu / đạt | Mở rep kế của môn đó |
+| Hộp thư | `Claude đã trả lời · {câu hỏi rút gọn}` | Không | — | Bấm "đã xem" trên web |
+
+**Chiều ngược lại:** tick xong trong Google Tasks **không** được tính là đã làm trên web.
+
+---
+
+## 10. Giao diện
+
+### 10.1 Các tab
+
+Tổng quát · Học · Ôn tập · Rep · Môn học · Sổ lỗi · Góc hỏi.
+
+- **Tổng quát:** đầu trang là **lịch thi các môn**: tên môn, ngày và giờ thi, hình thức thi, **đếm ngược ngày + giờ**. Tiếp theo: đến hạn hôm nay theo từng môn, lỗi cần làm lại, giờ tập trung hôm nay so với trần, lịch [Ôn] hôm nay, nhịp ôn 14 ngày.
+- **Học / Ôn tập:** chọn môn trước; một lượt chỉ một môn. Ôn có hai chế độ mỗi lượt: *Ở nhà · Nhớ lại* / *Ở ngoài · Trắc nghiệm* (chỉ lấy mục được ôn trắc nghiệm, 4.5). Chọn mức chắc chắn trước khi xem kết quả. Có hai nút riêng "Xin gợi ý" và "Xem đáp án".
+- **Rep:** theo *Quy chuẩn rep*: chọn trạng thái Cao / Bình thường / Yếu / Cạn → gợi ý độ dài và nghỉ; đếm ngược; chuông; gia hạn ở phút 50 khi Cao (một lần, tối đa 90); phép thử 2 phút; đóng rep ghi điểm dừng, bước sau, mục tiêu / đạt; tổng giờ tập trung hôm nay so với `tran`. Cạn → không mở rep tập trung.
+- **Môn học:** danh sách môn, hồ sơ từng môn theo chủ đề (mục, câu hỏi, lịch sử, `R`), kho trung chuyển, nhập ngày/giờ/hình thức thi.
+- **Sổ lỗi:** theo môn, "chắc mà sai" lên đầu.
+- **Góc hỏi:** mục 6.2; xem thư Claude đã trả lời.
+
+### 10.2 Phong cách (mô tả ngắn — Gemini tự thiết kế phần còn lại)
+
+Cổ điển, tối giản, sang. Nền sáng ấm, nhấn vàng mật ong; có chế độ tối. Màu nhẹ; không dùng xanh lá làm màu chủ đạo. Chữ dễ đọc, giãn dòng thoáng. Hiệu ứng nhẹ, tắt khi máy bật giảm chuyển động. Giao diện tiếng Việt.
+
+### 10.3 Quy tắc cho Gemini khi dựng giao diện
+
+- Chỉ lấy và ghi dữ liệu qua hàm trong `api.js`; chỉ tính lịch, màu, R qua hàm trong `thuat-toan.js`.
+- Không gọi thẳng Gemini API, Drive, Calendar từ trình duyệt.
+- Không đưa khóa, mã bí mật hay link Drive vào code.
+- Không tự thêm luật học (màu, lịch, cấp) trong giao diện.
+
+---
+
+## 11. Web học cũ
+
+- Web học cũ trên claude.ai chỉ dùng làm **tham khảo quy tắc và cách làm việc**. **Không chuyển dữ liệu**; web mới bắt đầu trống.
+- Người dùng ôn Tiếng Anh chuyên ngành trên web cũ đến hết ngày thi 11/12/2026.
+- Web cũ giữ nguyên, không xóa.
+- Khi web mới chạy thật: cập nhật skill `web-hoc` của plugin để đọc/ghi qua Drive thay cho web cũ (mục 14).
+
+---
+
+## 12. Ghi chú chờ (chưa làm; nhắc khi dựng đến phần liên quan)
+
+1. Mô tả, dựng lại phần giải thích.
+2. Cơ chế giải thích kèm theo từng phần bài học.
+3. Giao diện: mục lớn, mục nhỏ, khung trong mục, thanh tiến độ; liên kết Calendar + Tasks.
+4. Tiếng Anh chuyên ngành, bài matching: định nghĩa chính bằng tiếng Anh, tiếng Việt là giải thích chi tiết.
+5. Bài đọc: không hỏi lẻ tẻ mà gộp theo cụm (mỗi bài đọc là một cụm 5 câu hỏi).
+6. Thứ tự câu ngẫu nhiên nhưng có quy chuẩn: xáo theo nhóm, cụm đọc hiểu và câu cùng chủ đề đi liền nhau (mục 4.13). Áp cho mọi môn.
+
+---
+
+## 13. Ngoài phạm vi giai đoạn 1
+
+- Google Tasks (mục 9).
+- Tách tài liệu thành mục ôn ngay trên web (giai đoạn 1 do Claude làm trong chat).
+- Nhập đề bằng ảnh trên web.
+- Nhiều người dùng.
+
+---
+
+## 14. Điểm SPEC đi trước plugin — cần cập nhật plugin
+
+Các luật sau đã được người dùng chốt ngày 09/12/2026 nhưng plugin chưa có. Claude soạn bản sửa plugin, người dùng duyệt.
+
+| Nhánh | Điểm cần sửa |
+|---|---|
+| Phương pháp ôn tập, mục 9 | Thêm tụt màu theo đường quên FSRS (4.7); lỡ mốc không phạt bậc/cấp/hệ số |
+| Phương pháp ôn tập, mục 5 bước 3 | "Học lại đến tiêu chí" đổi thành hỏi lại một lần, câu bỏ có gợi ý nhỏ (4.11) |
+| Phương pháp ôn tập, mục 6 | Chấm theo nội dung; gợi ý tối đa Vàng, xem đáp án Đỏ (4.1) |
+| Web học | Đọc/ghi Drive qua máy chủ thay cho web cũ; [Ôn] mỗi môn một sự kiện; giới hạn 22:30; hộp thư Claude |
