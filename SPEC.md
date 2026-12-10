@@ -348,6 +348,8 @@ Mục không Xanh → ghi lỗi; `ngayLamLai` = `t + 1` nếu Đỏ, `t + 2` n�
 | `guiClaude` | Thêm thư "hoi" vào hộp thư |
 | `guiChamLai` | Thêm thư "cham-lai" vào hộp thư |
 | `docHopThu` / `danhDauDaXem` | Đọc thư, đánh dấu đã xem |
+| `thuVienLietKe` | **Chỉ đọc.** Liệt kê cây thư mục `02 Tài liệu gốc` (tên, loại, cỡ, ngày sửa, đường dẫn); tối đa 1000 mục, 6 tầng |
+| `thuVienDocFile` | **Chỉ đọc.** Đọc chữ của một file trong 02 (file chữ, .md, .json, .csv, Google Tài liệu); file khác chỉ trả thông tin; từ chối file nằm ngoài 02 |
 
 Trình kích hoạt tự chạy: `saoLuuHangNgay` khoảng 03:00 — chép `webhoc-data.json` vào `Sao lưu/` tên `webhoc-data_YYYY-MM-DD.json`, giữ 14 bản mới nhất, xóa bản cũ hơn **chỉ trong thư mục Sao lưu**.
 

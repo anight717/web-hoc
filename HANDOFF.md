@@ -17,6 +17,16 @@
 
 ## Nhật ký
 
+### 2026-12-11 01:00 · Claude · T22 bước 1 (máy chủ đọc thư mục 02)
+**Đã làm:**
+- `apps-script/ThuVien.gs` (mới, CHỈ ĐỌC): lệnh `thuVienLietKe` (cây thư mục `02 Tài liệu gốc`) và `thuVienDocFile` (đọc chữ một file trong 02: file chữ, .md, .json, .csv, Google Tài liệu; ảnh/PDF chỉ trả thông tin). Từ chối mọi file ngoài 02. Không tạo/sửa/xóa gì trên Drive.
+- `Code.gs`: đăng ký 2 lệnh. `api.js`: `thuVienLietKe`, `thuVienDocFile`. SPEC 5.2: thêm 2 lệnh.
+- Kiểm thử `frontend/tests/thu-vien-may-chu.test.js` 10/10.
+
+**Chưa xong / còn lỗi:** đường đọc ảnh và PDF trong 02 — người dùng quyết ở bước sau.
+**Cần người dùng:** dán `ThuVien.gs` + `Code.gs` vào Apps Script, triển khai phiên bản mới.
+**Bên kia làm tiếp:** không.
+
 ### 2026-12-10 21:40 · Claude · Rà T15
 **Đã làm:**
 - Rà T15 (Gemini): file của Claude không đổi; `tab-hoc.js` chỉ gọi `WebHocDuLieu` và bộ điều khiển, không fetch/innerHTML/hộp thoại trình duyệt, không tự tính luật học.

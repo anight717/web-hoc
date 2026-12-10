@@ -26,7 +26,9 @@ function bangLenh_() {
     guiClaude: lenhGuiClaude,
     guiChamLai: lenhGuiChamLai,
     docHopThu: lenhDocHopThu,
-    danhDauDaXem: lenhDanhDauDaXem
+    danhDauDaXem: lenhDanhDauDaXem,
+    thuVienLietKe: lenhThuVienLietKe,
+    thuVienDocFile: lenhThuVienDocFile
   };
 }
 

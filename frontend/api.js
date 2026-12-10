@@ -225,6 +225,10 @@
     guiClaude: function (o) { return goi('guiClaude', o); },
     guiChamLai: function (o) { return goi('guiChamLai', o); },
     docHopThu: function (chiChuaXem) { return goi('docHopThu', { chiChuaXem: !!chiChuaXem }); },
-    danhDauDaXem: function (id) { return goi('danhDauDaXem', { id: id }); }
+    danhDauDaXem: function (id) { return goi('danhDauDaXem', { id: id }); },
+
+    // Thư viện 02 Tài liệu gốc — chỉ đọc (SPEC 3.3, 5.2)
+    thuVienLietKe: function (thuMucId) { return goi('thuVienLietKe', thuMucId ? { thuMucId: thuMucId } : {}); },
+    thuVienDocFile: function (fileId) { return goi('thuVienDocFile', { fileId: fileId }); }
   };
 })(window);
