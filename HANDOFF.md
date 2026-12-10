@@ -17,6 +17,17 @@
 
 ## Nhật ký
 
+### 2026-12-10 18:50 · Claude · T12
+**Đã làm:**
+- Rà T11 của Gemini: đạt (không đụng file được bảo vệ, không gọi fetch, chạy thử máy tính và điện thoại không lỗi). Người dùng đã duyệt, đã đẩy lên.
+- Tạo `frontend/du-lieu.js` (`WebHocDuLieu`): tải dữ liệu, sự kiện `cap-nhat`, hàm đọc (danhSachMon, lichThi, cacMucCuaMon, denHanCuaMon, cauHocCuaMon, loiCanLamLai, soLoi, tapTrungHomNay, repDangMo, nhipOn, lichOn, cauHinh) và hàm ghi (luuMon, xoaMon + demKhiXoaMon, luuCauHinh, themCauHoc, luuKetQuaLuot).
+- `frontend/tests/du-lieu.test.js`: 11 kiểm thử đạt.
+- SPEC mục 2, 10.3: thêm `du-lieu.js`.
+
+**Chưa xong / còn lỗi:** —
+**Cần người dùng:** duyệt lời giao việc T13.
+**Bên kia làm tiếp:** Gemini làm T13 (tab Môn học). Đọc mục "Yêu cầu giữa hai bên" trong TASKS.md: thêm `<script src="du-lieu.js">` vào `index.html`. `xoaMon` chỉ gọi sau khi người dùng xác nhận, hộp xác nhận hiện số liệu từ `demKhiXoaMon`.
+
 ### 2026-12-10 17:55 · Gemini · T11
 **Đã làm:**
 - Tạo `frontend/index.html`: khung giao diện chung nạp đúng thứ tự `config.js`, `thuat-toan.js`, `api.js`, `giao-dien/khung.js`; màn hình nhập mã bí mật lần đầu, đầu trang có nút đổi chế độ sáng/tối và nút đăng xuất mã (kèm hộp xác nhận), thanh trạng thái kết nối & lượt chờ gửi, thanh 7 tab (Tổng quát · Học · Ôn tập · Rep · Môn học · Sổ lỗi · Góc hỏi) với khung trống có tiêu đề và vùng gắn nội dung `data-vung-tab` cho từng tab.

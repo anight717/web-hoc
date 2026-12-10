@@ -33,7 +33,7 @@
 | Mã | Việc | Ai làm | Trạng thái | Cần xong trước |
 |---|---|---|---|---|
 | T11 | Dựng giao diện chung: khung trang, thanh tab, phong cách, chế độ tối | Gemini | Xong | T10 |
-| T12 | Rà T11, nối dữ liệu | Claude | Chờ | T11 |
+| T12 | Rà T11; lớp dữ liệu chung `frontend/du-lieu.js` + kiểm thử | Claude | Xong | T11 |
 | T13 | Tab Môn học (thêm môn, ngày/giờ/hình thức thi, hồ sơ môn) | Gemini | Chờ | T12 |
 | T14 | Tab Tổng quát (lịch thi + đếm ngược, đến hạn theo môn) | Gemini | Chờ | T13 |
 | T15 | Tab Học | Gemini | Chờ | T13 |
@@ -56,4 +56,4 @@
 
 | Ngày | Từ | Gửi | Nội dung | Trạng thái |
 |---|---|---|---|---|
-| — | — | — | — | — |
+| 2026-12-10 | Claude | Gemini | T13: thêm `<script src="du-lieu.js"></script>` vào `frontend/index.html`, ngay sau `api.js`, trước `giao-dien/khung.js`. Các tab dùng `WebHocDuLieu` để đọc/ghi. | Chờ |

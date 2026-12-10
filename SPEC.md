@@ -56,6 +56,7 @@ Khi plugin đổi luật → Claude cập nhật SPEC.md → người dùng duy�
 | `frontend/api.js` | Claude. Gemini chỉ **gọi** |
 | `frontend/config.js` | Claude. Chỉ chứa link máy chủ |
 | `frontend/thuat-toan.js` | Claude. Gemini chỉ **gọi** |
+| `frontend/du-lieu.js` | Claude. Lớp dữ liệu chung cho các tab; Gemini chỉ **gọi** |
 | `frontend/thu-nghiem.html` | Claude. Trang thử chức năng, Gemini không sửa |
 | `frontend/` phần còn lại | Gemini |
 
@@ -454,7 +455,7 @@ Cổ điển, tối giản, sang. Nền sáng ấm, nhấn vàng mật ong; có 
 
 ### 10.3 Quy tắc cho Gemini khi dựng giao diện
 
-- Chỉ lấy và ghi dữ liệu qua hàm trong `api.js`; chỉ tính lịch, màu, R qua hàm trong `thuat-toan.js`.
+- Lấy và ghi dữ liệu qua `du-lieu.js` (`WebHocDuLieu`), hoặc `api.js` khi `du-lieu.js` chưa có hàm cần dùng; chỉ tính lịch, màu, R qua hàm trong `thuat-toan.js`.
 - Không gọi thẳng Gemini API, Drive, Calendar từ trình duyệt.
 - Không đưa khóa, mã bí mật hay link Drive vào code.
 - Không tự thêm luật học (màu, lịch, cấp) trong giao diện.
