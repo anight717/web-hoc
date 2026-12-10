@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="vi" data-chu-de="sang">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#FAF6EF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#151311" media="(prefers-color-scheme: dark)">
+  <title>Web học</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Lora:wght@500;600&display=swap" rel="stylesheet">
+
+  <script>
+    (function () {
+      try {
+        var c = localStorage.getItem('webhoc.giaoDien.chuDe');
+        if (!c && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) c = 'toi';
+        document.documentElement.setAttribute('data-chu-de', c === 'toi' ? 'toi' : 'sang');
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="giao-dien/nen.css">
+</head>
+<body>
+
+  <!-- ===================== Màn hình nhập mã bí mật lần đầu ===================== -->
+  <section id="congXacThuc" class="cong-xac-thuc" aria-labelledby="tieuDeCong" hidden>
+    <div class="cong-thanh-tren">
+      <button type="button" class="nut nut-phu nut-bieu-tuong" data-nut-chu-de aria-pressed="false" aria-label="Chuyển sang chế độ tối">
+        <svg class="bieu-tuong" viewBox="0 0 24 24" aria-hidden="true" data-bieu-tuong-sang hidden>
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2.2M12 19.8V22M4.93 4.93l1.56 1.56M17.51 17.51l1.56 1.56M2 12h2.2M19.8 12H22M4.93 19.07l1.56-1.56M17.51 6.49l1.56-1.56"></path>
+        </svg>
+        <svg class="bieu-tuong" viewBox="0 0 24 24" aria-hidden="true" data-bieu-tuong-toi>
+          <path d="M20.35 15.35A8.5 8.5 0 0 1 8.65 3.65a8.5 8.5 0 1 0 11.7 11.7Z"></path>
+        </svg>
+        <span data-nhan-chu-de>Tối</span>
+      </button>
+    </div>
+
+    <div class="the-xac-thuc">
+      <div class="dau-an-thuong-hieu">
+        <span class="bieu-trung-sach" aria-hidden="true">
+          <svg class="bieu-tuong" viewBox="0 0 24 24">
+            <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16.5H6.5A2.5 2.5 0 0 0 4 22V5.5Z"></path>
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+          </svg>
+        </span>
+        <span class="ten-thuong-hieu-cong">Web học</span>
+      </div>
+
+      <h1 id="tieuDeCong" class="tieu-de-cong">Nhập mã bí mật</h1>
+      <p class="mo-ta-cong">
+        Nhập mã bí mật của máy chủ cá nhân để kết nối dữ liệu học tập trên trình duyệt này.
+      </p>
+
+      <form id="formMaBiMat" novalidate>
+        <div class="nhom-truong">
+          <label for="oMaBiMat" class="nhan-truong">Mã bí mật</label>
+          <div class="boc-mat-khau">
+            <input
+              id="oMaBiMat"
+              name="maBiMat"
+              type="password"
+              class="o-nhap"
+              placeholder="Nhập mã bí mật…"
+              autocomplete="current-password"
+              spellcheck="false"
+              required
+            >
+            <button type="button" id="nutAnHienMa" class="nut-an-hien-ma" aria-pressed="false" aria-label="Hiện mã bí mật">
+              <svg class="bieu-tuong" viewBox="0 0 24 24" aria-hidden="true" data-mat-mo>
+                <path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12Z"></path>
+                <circle cx="12" cy="12" r="2.8"></circle>
+              </svg>
+              <svg class="bieu-tuong" viewBox="0 0 24 24" aria-hidden="true" data-mat-dong hidden>
+                <path d="M3 3l18 18"></path>
+                <path d="M10.6 10.6a2.8 2.8 0 0 0 3.8 3.8"></path>
+                <path d="M9.9 5.7A10.7 10.7 0 0 1 12 5.5c6.2 0 10 6.5 10 6.5a17.7 17.7 0 0 1-3.1 3.9"></path>
+                <path d="M6.2 6.8C3.7 8.6 2 12 2 12s3.8 6.5 10 6.5c1.5 0 2.8-.3 4-.9"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="thongBaoCong" class="thong-bao-form" role="alert" hidden></div>
+
+        <div class="hang-nut-cong">
+          <button type="submit" id="nutVaoWeb" class="nut nut-chinh">Vào Web học</button>
+          <button type="button" id="nutVaoChoKetNoi" class="nut nut-phu" hidden>Vào khung chờ kết nối</button>
+        </div>
+      </form>
+
+      <p class="ghi-chu-cong">
+        Mã chỉ được lưu cục bộ trên trình duyệt này và có thể xóa bất cứ lúc nào bằng nút <strong>Đăng xuất mã</strong>.
+      </p>
+    </div>
+  </section>
+
+  <!-- ===================== Khung ứng dụng chính ===================== -->
+  <div id="ungDung" class="ung-dung" hidden>
+
+    <header class="khung-dau">
+      <div class="khung-chua">
+        <div class="dau-trang">
+          <div class="thuong-hieu">
+            <span class="bieu-trung-sach" aria-hidden="true">
+              <svg class="bieu-tuong" viewBox="0 0 24 24">
+                <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16.5H6.5A2.5 2.5 0 0 0 4 22V5.5Z"></path>
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+              </svg>
+            </span>
+            <div class="thuong-hieu-chu">
+              <span class="ten-trang">Web học</span>
+              <span class="phu-de-trang">Ghi nhớ bền vững &amp; tập trung theo nhịp</span>
+            </div>
+          </div>
+
+          <div class="hanh-dong-dau">
+            <button type="button" class="nut nut-phu nut-bieu-tuong" data-nut-chu-de aria-pressed="false" aria-label="Chuyển sang chế độ tối">
+              <svg class="bieu-tuong" viewBox="0 0 24 24" aria-hidden="true" data-bieu-tuong-sang hidden>
+                <circle cx="12" cy="12" r="4"></circle>
+                <path d="M12 2v2.2M12 19.8V22M4.93 4.93l1.56 1.56M17.51 17.51l1.56 1.56M2 12h2.2M19.8 12H22M4.93 19.07l1.56-1.56M17.51 6.49l1.56-1.56"></path>
+              </svg>
+              <svg class="bieu-tuong" viewBox="0 0 24 24" aria-hidden="true" data-bieu-tuong-toi>
+                <path d="M20.35 15.35A8.5 8.5 0 0 1 8.65 3.65a8.5 8.5 0 1 0 11.7 11.7Z"></path>
+              </svg>
+              <span class="nhan-nut-an-mobile" data-nhan-chu-de>Tối</span>
+            </button>
+
+            <button type="button" id="nutDangXuat" class="nut nut-phu nut-bieu-tuong" aria-label="Đăng xuất mã bí mật" title="Đăng xuất mã bí mật">
+              <svg class="bieu-tuong" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M10 17l5-5-5-5"></path>
+                <path d="M15 12H3"></path>
+                <path d="M15 4h3a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3h-3"></path>
+              </svg>
+              <span class="nhan-nut-an-mobile">Đăng xuất mã</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Thanh 7 tab -->
+      <nav class="boc-thanh-tab" aria-label="Điều hướng chính">
+        <div class="khung-chua">
+          <div id="thanhTab" class="thanh-tab" role="tablist" aria-label="Các mục của Web học">
+            <button type="button" id="tab-tong-quat" class="nut-tab" role="tab" data-tab="tong-quat" aria-selected="true" aria-controls="bang-tong-quat" tabindex="0">
+              <svg class="bieu-tuong" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3.5" y="3.5" width="7" height="7" rx="1.5"></rect>
+                <rect x="13.5" y="3.5" width="7" height="7" rx="1.5"></rect>
+                <rect x="3.5" y="13.5" width="7" height="7" rx="1.5"></rect>
+                <rect x="13.5" y="13.5" width="7" height="7" rx="1.5"></rect>
+              </svg>
+              <span>Tổng quát</span>
+            </button>
+
+            <button type="button" id="tab-hoc" class="nut-tab" role="tab" data-tab="hoc" aria-selected="false" aria-controls="bang-hoc" tabindex="-1">
+              <svg class="bieu-tuong" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3.5 6.5c2.2-1 5.3-1 8.5 1 3.2-2 6.3-2 8.5-1v12c-2.2-1-5.3-1-8.5 1-3.2-2-6.3-2-8.5-1v-12Z"></path>
+                <path d="M12 7.5v12"></path>
+              </svg>
+              <span>Học</span>
+            </button>
+
+            <button type="button" id="tab-on-tap" class="nut-tab" role="tab" data-tab="on-tap" aria-selected="false" aria-controls="bang-on-tap" tabindex="-1">
+              <svg class="bieu-tuong" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M20 12a8 8 0 1 1-2.34-5.66"></path>
+                <path d="M20 4v4.5h-4.5"></path>
+              </svg>
+              <span>Ôn tập</span>
+            </button>
+
+            <button type="button" id="tab-rep" class="nut-tab" role="tab" data-tab="rep" aria-selected="false" aria-controls="bang-rep" tabindex="-1">
+              <svg class="bieu-tuong" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="13" r="8"></circle>
+                <path d="M12 9v4l2.5 2"></path>
+                <path d="M9.5 2.5h5"></path>
+              </svg>
+              <span>Rep</span>
+            </button>
+
+            <button type="button" id="tab-mon-hoc" class="nut-tab" role="tab" data-tab="mon-hoc" aria-selected="false" aria-controls="bang-mon-hoc" tabindex="-1">
+              <svg class="bieu-tuong" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 6.5h16M4 12h16M4 17.5h11"></path>
+              </svg>
+              <span>Môn học</span>
+            </button>
+
+            <button type="button" id="tab-so-loi" class="nut-tab" role="tab" data-tab="so-loi" aria-selected="false" aria-controls="bang-so-loi" tabindex="-1">
+              <svg class="bieu-tuong" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6 3.5h9.5L19.5 7.5V20.5H6a1.5 1.5 0 0 1-1.5-1.5V5A1.5 1.5 0 0 1 6 3.5Z"></path>
+                <path d="M12 9.5v4"></path>
+                <circle cx="12" cy="16.5" r="0.6" fill="currentColor"></circle>
+              </svg>
+              <span>Sổ lỗi</span>
+            </button>
+
+            <button type="button" id="tab-goc-hoi" class="nut-tab" role="tab" data-tab="goc-hoi" aria-selected="false" aria-controls="bang-goc-hoi" tabindex="-1">
+              <svg class="bieu-tuong" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5 7.8 7.8 0 0 1-3.4-.8L4 20l1.4-4.5a7.5 7.5 0 1 1 14.6-4Z"></path>
+              </svg>
+              <span>Góc hỏi</span>
+            </button>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <!-- Thanh trạng thái -->
+    <div class="khung-trang-thai" role="status" aria-live="polite">
+      <div class="khung-chua">
+        <div class="thanh-trang-thai">
+          <div class="nhom-trang-thai">
+            <span id="vienKetNoi" class="vien-trang-thai" data-trang-thai="chua-kiem-tra">
+              <span class="cham-trang-thai" aria-hidden="true"></span>
+              <span id="chuKetNoi">Đang khởi tạo…</span>
+            </span>
+            <span id="chiTietKetNoi" class="chi-tiet-trang-thai" hidden></span>
+            <button type="button" id="nutKiemTraKetNoi" class="nut-link-nho" aria-label="Kiểm tra lại kết nối máy chủ">
+              <svg class="bieu-tuong" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M20 12a8 8 0 1 1-2.34-5.66"></path>
+                <path d="M20 4v4.5h-4.5"></path>
+              </svg>
+              <span>Kiểm tra</span>
+            </button>
+          </div>
+
+          <div class="trang-thai-luot-cho">
+            <span id="nhanLuotCho" class="nhan-luot-cho">Không có lượt chờ gửi</span>
+            <button type="button" id="nutGuiLaiLuotCho" class="nut nut-chinh nut-nho" hidden>
+              <svg class="bieu-tuong" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 19V5"></path>
+                <path d="M6.5 10.5 12 5l5.5 5.5"></path>
+              </svg>
+              <span id="chuNutGuiLai">Gửi lại lượt chờ</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Nội dung chính (khung 7 tab) -->
+    <main class="noi-dung-chinh">
+      <div class="khung-chua">
+
+        <!-- 1. Tổng quát -->
+        <section id="bang-tong-quat" class="bang-tab" role="tabpanel" aria-labelledby="tab-tong-quat" data-bang-tab="tong-quat">
+          <header class="dau-tab">
+            <span class="nhan-muc-nho">Toàn cảnh hôm nay</span>
+            <h2 class="tieu-de-tab">Tổng quát</h2>
+            <p class="mo-ta-tab">Lịch thi các môn kèm đếm ngược, mục đến hạn hôm nay, lỗi cần làm lại và nhịp tập trung.</p>
+          </header>
+          <div data-vung-tab="tong-quat">
+            <div class="khung-cho">
+              <span class="bieu-tuong-cho" aria-hidden="true">
+                <svg class="bieu-tuong" viewBox="0 0 24 24">
+                  <rect x="3.5" y="3.5" width="7" height="7" rx="1.5"></rect>
+                  <rect x="13.5" y="3.5" width="7" height="7" rx="1.5"></rect>
+                  <rect x="3.5" y="13.5" width="7" height="7" rx="1.5"></rect>
+                  <rect x="13.5" y="13.5" width="7" height="7" rx="1.5"></rect>
+                </svg>
+              </span>
+              <h3 class="tieu-de-cho">Khung Tổng quát đã sẵn sàng</h3>
+              <p class="chu-cho">Lịch thi đếm ngược, mục đến hạn theo môn và nhịp ôn 14 ngày sẽ được dựng ở bước tiếp theo.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Học -->
+        <section id="bang-hoc" class="bang-tab" role="tabpanel" aria-labelledby="tab-hoc" data-bang-tab="hoc" hidden>
+          <header class="dau-tab">
+            <span class="nhan-muc-nho">Tiếp thu câu mới</span>
+            <h2 class="tieu-de-tab">Học</h2>
+            <p class="mo-ta-tab">Chọn một môn để học câu mới theo nhóm, giữ nguyên văn câu hỏi trước khi đưa vào vòng ôn.</p>
+          </header>
+          <div data-vung-tab="hoc">
+            <div class="khung-cho">
+              <span class="bieu-tuong-cho" aria-hidden="true">
+                <svg class="bieu-tuong" viewBox="0 0 24 24">
+                  <path d="M3.5 6.5c2.2-1 5.3-1 8.5 1 3.2-2 6.3-2 8.5-1v12c-2.2-1-5.3-1-8.5 1-3.2-2-6.3-2-8.5-1v-12Z"></path>
+                  <path d="M12 7.5v12"></path>
+                </svg>
+              </span>
+              <h3 class="tieu-de-cho">Khung Học đã sẵn sàng</h3>
+              <p class="chu-cho">Luồng chọn môn, làm câu mới và hỏi lại trong lượt sẽ được dựng ở bước tiếp theo.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. Ôn tập -->
+        <section id="bang-on-tap" class="bang-tab" role="tabpanel" aria-labelledby="tab-on-tap" data-bang-tab="on-tap" hidden>
+          <header class="dau-tab">
+            <span class="nhan-muc-nho">Củng cố trí nhớ</span>
+            <h2 class="tieu-de-tab">Ôn tập</h2>
+            <p class="mo-ta-tab">Ôn từng môn theo chế độ Ở nhà · Nhớ lại hoặc Ở ngoài · Trắc nghiệm, có gợi ý và đáp án riêng.</p>
+          </header>
+          <div data-vung-tab="on-tap">
+            <div class="khung-cho">
+              <span class="bieu-tuong-cho" aria-hidden="true">
+                <svg class="bieu-tuong" viewBox="0 0 24 24">
+                  <path d="M20 12a8 8 0 1 1-2.34-5.66"></path>
+                  <path d="M20 4v4.5h-4.5"></path>
+                </svg>
+              </span>
+              <h3 class="tieu-de-cho">Khung Ôn tập đã sẵn sàng</h3>
+              <p class="chu-cho">Phiên ôn tập theo mức chắc chắn, chấm tự luận và giải thích hai tầng sẽ được dựng ở bước tiếp theo.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. Rep -->
+        <section id="bang-rep" class="bang-tab" role="tabpanel" aria-labelledby="tab-rep" data-bang-tab="rep" hidden>
+          <header class="dau-tab">
+            <span class="nhan-muc-nho">Nhịp tập trung sâu</span>
+            <h2 class="tieu-de-tab">Rep</h2>
+            <p class="mo-ta-tab">Mở phiên học theo trạng thái năng lượng, đếm ngược, gia hạn và ghi điểm dừng khi đóng rep.</p>
+          </header>
+          <div data-vung-tab="rep">
+            <div class="khung-cho">
+              <span class="bieu-tuong-cho" aria-hidden="true">
+                <svg class="bieu-tuong" viewBox="0 0 24 24">
+                  <circle cx="12" cy="13" r="8"></circle>
+                  <path d="M12 9v4l2.5 2"></path>
+                  <path d="M9.5 2.5h5"></path>
+                </svg>
+              </span>
+              <h3 class="tieu-de-cho">Khung Rep đã sẵn sàng</h3>
+              <p class="chu-cho">Đồng hồ tập trung, phép thử 2 phút và ghi nhận giờ học so với trần ngày sẽ được dựng ở bước tiếp theo.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. Môn học -->
+        <section id="bang-mon-hoc" class="bang-tab" role="tabpanel" aria-labelledby="tab-mon-hoc" data-bang-tab="mon-hoc" hidden>
+          <header class="dau-tab">
+            <span class="nhan-muc-nho">Hồ sơ &amp; lịch thi</span>
+            <h2 class="tieu-de-tab">Môn học</h2>
+            <p class="mo-ta-tab">Quản lý danh sách môn, ngày giờ và hình thức thi, hồ sơ theo chủ đề và kho trung chuyển.</p>
+          </header>
+          <div data-vung-tab="mon-hoc">
+            <div class="khung-cho">
+              <span class="bieu-tuong-cho" aria-hidden="true">
+                <svg class="bieu-tuong" viewBox="0 0 24 24">
+                  <path d="M4 6.5h16M4 12h16M4 17.5h11"></path>
+                </svg>
+              </span>
+              <h3 class="tieu-de-cho">Khung Môn học đã sẵn sàng</h3>
+              <p class="chu-cho">Danh sách môn, cài đặt lịch thi và chi tiết từng mục theo chủ đề sẽ được dựng ở bước tiếp theo.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. Sổ lỗi -->
+        <section id="bang-so-loi" class="bang-tab" role="tabpanel" aria-labelledby="tab-so-loi" data-bang-tab="so-loi" hidden>
+          <header class="dau-tab">
+            <span class="nhan-muc-nho">Khắc phục điểm yếu</span>
+            <h2 class="tieu-de-tab">Sổ lỗi</h2>
+            <p class="mo-ta-tab">Tổng hợp lỗi theo từng môn, ưu tiên các câu chắc mà sai và lịch làm lại.</p>
+          </header>
+          <div data-vung-tab="so-loi">
+            <div class="khung-cho">
+              <span class="bieu-tuong-cho" aria-hidden="true">
+                <svg class="bieu-tuong" viewBox="0 0 24 24">
+                  <path d="M6 3.5h9.5L19.5 7.5V20.5H6a1.5 1.5 0 0 1-1.5-1.5V5A1.5 1.5 0 0 1 6 3.5Z"></path>
+                  <path d="M12 9.5v4"></path>
+                  <circle cx="12" cy="16.5" r="0.6" fill="currentColor"></circle>
+                </svg>
+              </span>
+              <h3 class="tieu-de-cho">Khung Sổ lỗi đã sẵn sàng</h3>
+              <p class="chu-cho">Danh sách lỗi theo môn và luồng làm lại lỗi sẽ được dựng ở bước tiếp theo.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. Góc hỏi -->
+        <section id="bang-goc-hoi" class="bang-tab" role="tabpanel" aria-labelledby="tab-goc-hoi" data-bang-tab="goc-hoi" hidden>
+          <header class="dau-tab">
+            <span class="nhan-muc-nho">Trao đổi &amp; hộp thư</span>
+            <h2 class="tieu-de-tab">Góc hỏi</h2>
+            <p class="mo-ta-tab">Hỏi nhanh với Gemini trong bối cảnh bài học hoặc gửi câu hỏi sâu sang hộp thư Claude.</p>
+          </header>
+          <div data-vung-tab="goc-hoi">
+            <div class="khung-cho">
+              <span class="bieu-tuong-cho" aria-hidden="true">
+                <svg class="bieu-tuong" viewBox="0 0 24 24">
+                  <path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5 7.8 7.8 0 0 1-3.4-.8L4 20l1.4-4.5a7.5 7.5 0 1 1 14.6-4Z"></path>
+                </svg>
+              </span>
+              <h3 class="tieu-de-cho">Khung Góc hỏi đã sẵn sàng</h3>
+              <p class="chu-cho">Khung hỏi đáp Gemini và hộp thư phản hồi từ Claude sẽ được dựng ở bước tiếp theo.</p>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <footer class="chan-trang">
+      <div class="khung-chua">
+        <div class="noi-dung-chan">
+          <span>Web học · Không gian học tập cá nhân</span>
+          <span>Dữ liệu đồng bộ qua máy chủ riêng</span>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+  <!-- ===================== Hộp thoại xác nhận đăng xuất mã ===================== -->
+  <div id="hopThoaiDangXuat" class="hop-thoai-nen" role="dialog" aria-modal="true" aria-labelledby="tieuDeHopThoaiDangXuat" hidden>
+    <div class="hop-thoai">
+      <h2 id="tieuDeHopThoaiDangXuat" class="hop-thoai-tieu-de">Đăng xuất mã bí mật?</h2>
+      <div class="hop-thoai-noi-dung">
+        <p>Mã bí mật sẽ bị xóa khỏi trình duyệt này. Lần sau mở Web học, bạn cần nhập lại mã để kết nối máy chủ.</p>
+        <p id="canhBaoDangXuatCho" class="hop-thoai-canh-bao" hidden>
+          Hiện vẫn còn lượt chưa gửi lên máy chủ. Lượt chờ vẫn được giữ lại, nhưng bạn sẽ cần nhập lại mã để gửi đi.
+        </p>
+      </div>
+      <div class="hop-thoai-nut">
+        <button type="button" id="nutHuyDangXuat" class="nut nut-phu">Hủy</button>
+        <button type="button" id="nutXacNhanDangXuat" class="nut nut-nguy">Đăng xuất mã</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== Vùng thông báo nổi ===================== -->
+  <div id="vungThongBao" class="vung-thong-bao" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Nạp đúng thứ tự bắt buộc: config.js → thuat-toan.js → api.js -->
+  <script src="config.js"></script>
+  <script src="thuat-toan.js"></script>
+  <script src="api.js"></script>
+  <script src="giao-dien/khung.js"></script>
+</body>
+</html>
