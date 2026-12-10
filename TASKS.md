@@ -46,7 +46,7 @@
 | T19 | Góc hỏi và hộp thư Claude | Gemini | Chờ | T16 |
 | T20 | Rà và nối từng tab sau mỗi lượt Gemini | Claude | Chờ | mỗi tab |
 | T21 | Lịch [Ôn] trùng giờ: chia phiên nối tiếp theo luật người dùng (SPEC 7) + kiểm thử | Claude | Xong | T14 |
-| T22 | Thư viện 02 (SPEC 3.3): định dạng file có cấu trúc (theo mẫu `02-Du-lieu-web`), máy chủ liệt kê/đọc thư mục 02, lớp dữ liệu nhập câu vào Học/Ôn có `nguonNhap`, chống nhập trùng + kiểm thử. Gửi thiết kế cho người dùng duyệt trước khi viết code | Claude | Đang làm | T15 |
+| T22 | Thư viện 02 (SPEC 3.3): định dạng file có cấu trúc (theo mẫu `02-Du-lieu-web`), máy chủ liệt kê/đọc thư mục 02, lớp dữ liệu nhập câu vào Học/Ôn có `nguonNhap`, chống nhập trùng + kiểm thử. Gửi thiết kế cho người dùng duyệt trước khi viết code | Claude | Tạm dừng · xong bước 1 (máy chủ đọc 02) | T15 |
 | T23 | Giao diện thư viện 02: duyệt môn → file → câu, "Vào Học" / "Vào Ôn", hiện "Đã nhập" | Gemini | Chờ | T22 |
 | T24 | Lớp dữ liệu tab Học: bộ điều khiển lượt Học, sửa/xóa/nhập nhiều câu, giải thích chi tiết + kiểm thử | Claude | Xong | T14 |
 | T25 | Tải file lên web (SPEC 3.3): kiểm tra file, nhập thẳng vào web hoặc máy chủ lưu vào 02 + kiểm thử. Gửi thiết kế cho người dùng duyệt trước | Claude | Chờ | T23 |
