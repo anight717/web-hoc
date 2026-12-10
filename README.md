@@ -19,7 +19,7 @@ Khóa Gemini API và mã bí mật **chỉ** nằm trong Script Properties của
 
 1. **Máy chủ:** dán các file trong `apps-script/` vào dự án Apps Script "Máy chủ", đặt Script Properties (`SPEC.md` mục 5.4), chạy hàm `caiDat()` một lần, rồi triển khai dạng Ứng dụng web (thực thi với: Tôi; ai có quyền truy cập: Bất kỳ ai).
 2. **Cấu hình:** dán link triển khai (`.../exec`) vào `frontend/config.js` → `mayChu`.
-3. **Giao diện:** bật GitHub Pages cho repo, nguồn là nhánh `main`. Trang nằm ở `https://anight717.github.io/web-hoc/frontend/`.
+3. **Giao diện:** bật GitHub Pages cho repo, nguồn là nhánh `main`. Trang nằm ở `https://anight717.github.io/web-hoc/frontend/`; trang thử chức năng ở `frontend/thu-nghiem.html`.
 4. Mở trang, nhập mã bí mật một lần.
 
 ## Kiểm thử thuật toán

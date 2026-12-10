@@ -56,6 +56,7 @@ Khi plugin đổi luật → Claude cập nhật SPEC.md → người dùng duy�
 | `frontend/api.js` | Claude. Gemini chỉ **gọi** |
 | `frontend/config.js` | Claude. Chỉ chứa link máy chủ |
 | `frontend/thuat-toan.js` | Claude. Gemini chỉ **gọi** |
+| `frontend/thu-nghiem.html` | Claude. Trang thử chức năng, Gemini không sửa |
 | `frontend/` phần còn lại | Gemini |
 
 - Làm lần lượt, không song song. Xong lượt thì ghi HANDOFF.md.
