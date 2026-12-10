@@ -17,6 +17,18 @@
 
 ## Nhật ký
 
+### 2026-12-11 06:05 · Claude · Lưu tiến độ T22
+**Đã làm:**
+- Máy chủ đã chạy `ThuVien.gs` (Apps Script phiên bản 2, 00:57 11/12/2026, ID triển khai không đổi `…HVTbCel6`). Không xin thêm quyền.
+- Kiểm tra trên web thật: `thuVienLietKe` trả 93 mục, không cắt; `thuVienDocFile` đọc được `README.md`; ảnh trả "không đọc nội dung"; file ngoài 02 (`webhoc-data.json`) bị chặn (`NGOAI_THU_VIEN`).
+- Thư mục 02 hiện có: `Anh chuyên ngành/Tieng Anh chuyen nganh - ESP Finance/` gồm `01-Nguon-nguyen-van/` (10 file .md), `02-Du-lieu-web/` (`esp-finance-day-du.json`, `kho-tieng-anh-chuyen-nganh.json` 382 mục chờ + 13 đoạn đọc chung), `03-Anh-goc/` (74 ảnh + `muc-luc.md`), `README.md`.
+- README ghi cần đối chiếu: đáp án matching Unit 14 và 65 câu trắc nghiệm do Claude giải; 27 câu Comprehension và 5 câu dịch Unit 16 chưa có đáp án (`dapAn: null`).
+
+**Chưa xong / còn lỗi:** file kho trong 02 theo cấu trúc "kho trung chuyển" cũ (`trangThai` trong file), khác mô hình SPEC 3.3 (nhập xong lưu hẳn vào web, theo dõi bằng `nguonNhap`) — xử lý trong thiết kế T22.
+**Cần người dùng:** chốt thời điểm làm tiếp T22.
+**Bên kia làm tiếp:** không.
+**Bước kế của Claude (T22):** đọc cấu trúc 2 file .json (các trường + vài mục mẫu) → soạn bản thiết kế T22 gửi người dùng duyệt → chưa viết code khi chưa duyệt.
+
 ### 2026-12-11 01:00 · Claude · T22 bước 1 (máy chủ đọc thư mục 02)
 **Đã làm:**
 - `apps-script/ThuVien.gs` (mới, CHỈ ĐỌC): lệnh `thuVienLietKe` (cây thư mục `02 Tài liệu gốc`) và `thuVienDocFile` (đọc chữ một file trong 02: file chữ, .md, .json, .csv, Google Tài liệu; ảnh/PDF chỉ trả thông tin). Từ chối mọi file ngoài 02. Không tạo/sửa/xóa gì trên Drive.
@@ -24,7 +36,7 @@
 - Kiểm thử `frontend/tests/thu-vien-may-chu.test.js` 10/10.
 
 **Chưa xong / còn lỗi:** đường đọc ảnh và PDF trong 02 — người dùng quyết ở bước sau.
-**Cần người dùng:** dán `ThuVien.gs` + `Code.gs` vào Apps Script, triển khai phiên bản mới.
+**Cần người dùng:** dán `ThuVien.gs` + `Code.gs` vào Apps Script, triển khai phiên bản mới. *(Đã xong 00:57 11/12 — Claude làm qua Chrome theo lệnh người dùng.)*
 **Bên kia làm tiếp:** không.
 
 ### 2026-12-10 21:40 · Claude · Rà T15
