@@ -17,6 +17,18 @@
 
 ## Nhật ký
 
+### 2026-12-10 19:20 · Gemini · T13
+**Đã làm:**
+- Sửa `frontend/index.html`: thêm `<script src="du-lieu.js"></script>` ngay sau `api.js`, trước `giao-dien/khung.js`, và nạp `giao-dien/tab-mon-hoc.js` sau `khung.js`.
+- Sửa `frontend/giao-dien/khung.js`: gọi `WebHocDuLieu.taiLai()` ngay sau khi vào ứng dụng (đã có mã bí mật) và sau khi gửi lại lượt chờ thành công; lắng nghe `cap-nhat` / `loi` để đồng bộ trạng thái lượt chờ và kết nối trên thanh trạng thái.
+- Tạo `frontend/giao-dien/tab-mon-hoc.js`: dựng đầy đủ tab Môn học chỉ qua `WebHocDuLieu` (danh sách thẻ môn kèm ngày/giờ thi, đếm ngược `demNguoc`, hình thức thi, số mục, mục chắc, đến hạn hôm nay, ước còn nhớ `%`, thanh tiến độ; hộp thoại thêm/sửa môn gọi `luuMon` kèm báo lỗi dễ hiểu; hộp thoại xác nhận xóa trên trang hiện số liệu từ `demKhiXoaMon` và câu cảnh báo không hoàn tác/sao lưu hằng ngày trước khi gọi `xoaMon`; hồ sơ môn chỉ xem nhóm mục ôn theo chủ đề với màu hiện tại, `Ước còn nhớ R%`, `Quá hạn N ngày`, ngày ôn kế, cấp và số câu Học chưa học xong; phần Cài đặt học tập cuối tab đọc `cauHinh`, ghi `luuCauHinh` gồm ngân sách, trần, giờ ngưng và nhiều ca học theo Thứ Hai → Chủ Nhật; tự vẽ lại theo `cap-nhat` và hiện rõ trạng thái đang tải / lỗi tải).
+- Sửa `frontend/giao-dien/nen.css`: bổ sung biến màu dịu Xanh/Vàng/Đỏ/Mới cho mục ôn (sáng & tối, giữ vàng mật ong làm màu nhấn) và kiểu dáng lưới thẻ môn, hồ sơ môn, cài đặt học tập, hộp thoại trên máy tính & điện thoại.
+- Cập nhật `TASKS.md`: đổi yêu cầu gắn `du-lieu.js` sang `Xong`, đổi `T13` sang `Chờ duyệt`.
+
+**Chưa xong / còn lỗi:** chưa chạy thử trực tiếp trên trình duyệt hoặc Node cục bộ (máy hiện không có `node` trong PATH); đã kiểm tra tĩnh không có `fetch`/`alert`/`confirm`/`innerHTML`, khớp toàn bộ hàm `WebHocDuLieu` và cân bằng ngoặc JS/CSS.
+**Cần người dùng:** mở `frontend/index.html` trên máy tính và điện thoại, thử thêm/sửa/xóa môn (kiểm tra hộp xác nhận xóa), mở hồ sơ môn và lưu cài đặt học tập (kèm nhiều ca học theo thứ), rồi duyệt T13.
+**Bên kia làm tiếp:** Claude rà T13 (T20) rồi chuyển sang T14 (tab Tổng quát) sau khi người dùng duyệt.
+
 ### 2026-12-10 18:50 · Claude · T12
 **Đã làm:**
 - Rà T11 của Gemini: đạt (không đụng file được bảo vệ, không gọi fetch, chạy thử máy tính và điện thoại không lỗi). Người dùng đã duyệt, đã đẩy lên.

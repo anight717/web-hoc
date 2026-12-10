@@ -254,6 +254,9 @@
       veTrangThaiKetNoi('da-ket-noi', 'Đã kết nối', 'Lúc ' + gioHienTai());
       thongBao(ketQua ? 'Đã gửi lại lượt chờ lên máy chủ.' : 'Không còn lượt chờ nào.', 'thanh-cong');
       phatSuKien('gui-lai-xong', { ok: true, ketQua: ketQua });
+      if (goc.WebHocDuLieu) {
+        goc.WebHocDuLieu.taiLai().catch(function () {});
+      }
     }, function (loi) {
       trangThai.dangGuiLai = false;
       if (chuNut) chuNut.textContent = 'Gửi lại lượt chờ';
@@ -377,6 +380,14 @@
     }
   }
 
+  function taiDuLieuBanDau() {
+    if (!goc.WebHocDuLieu || !goc.WebHocAPI || !goc.WebHocAPI.coMaBiMat()) return;
+    if (goc.WebHocDuLieu.dangTai()) return;
+    goc.WebHocDuLieu.taiLai().catch(function () {
+      /* Lỗi tải đã được phát qua sự kiện 'loi' của WebHocDuLieu để từng tab hiển thị */
+    });
+  }
+
   function hienUngDung(boPing) {
     var cong = $('congXacThuc');
     var ungDung = $('ungDung');
@@ -389,6 +400,8 @@
     if (!boPing) {
       kiemTraKetNoi(false);
     }
+
+    taiDuLieuBanDau();
   }
 
   function capNhatNutAnHienMa(dangHien) {
@@ -575,6 +588,22 @@
         capNhatTrangThaiChoGui();
       }
     });
+
+    if (goc.WebHocDuLieu && typeof goc.WebHocDuLieu.on === 'function') {
+      goc.WebHocDuLieu.on('cap-nhat', function () {
+        capNhatTrangThaiChoGui();
+        if (trangThai.ketNoi !== 'da-ket-noi') {
+          trangThai.lanKiemTraCuoi = gioHienTai();
+          veTrangThaiKetNoi('da-ket-noi', 'Đã kết nối', 'Lúc ' + trangThai.lanKiemTraCuoi);
+        }
+      });
+      goc.WebHocDuLieu.on('loi', function (loi) {
+        capNhatTrangThaiChoGui();
+        if (loi && loi.ma === 'SAI_MA') {
+          veTrangThaiKetNoi('sai-ma', 'Sai mã bí mật', 'Bấm "Đăng xuất mã" để nhập lại');
+        }
+      });
+    }
 
     if (goc.WebHocAPI && goc.WebHocAPI.coMaBiMat()) {
       hienUngDung(false);
