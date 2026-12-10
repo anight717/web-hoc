@@ -257,10 +257,15 @@
   /** Màu của mục ôn sinh ra, theo LẦN LÀM ĐẦU TIÊN của câu trong lượt. */
   function mauLanDauCauHoc(kq) {
     if (kq.xemDapAn) return 'do';
-    if (kq.tracNghiem) return kq.dung ? 'xanh' : 'do';
-    if (kq.saiBanChat) return 'do';
-    var p = Number(kq.phanTram) || 0;
-    return p >= 85 ? 'xanh' : p >= 50 ? 'vang' : 'do';
+    var mau;
+    if (kq.tracNghiem) mau = kq.dung ? 'xanh' : 'do';
+    else if (kq.saiBanChat) mau = 'do';
+    else {
+      var p = Number(kq.phanTram) || 0;
+      mau = p >= 85 ? 'xanh' : p >= 50 ? 'vang' : 'do';
+    }
+    // 4.1: dùng gợi ý → tối đa Vàng.
+    return kq.dungGoiY && mau === 'xanh' ? 'vang' : mau;
   }
 
   /**
@@ -279,8 +284,142 @@
     return capNhatSauLuot(muc, mon, {
       hinhThuc: 'hoc', mau: mauLanDauCauHoc(lanDau), phanTram: lanDau.phanTram,
       saiBanChat: lanDau.saiBanChat, chacChan: lanDau.chacChan, cauHoi: cauHoi.cauHoi,
-      traLoi: lanDau.traLoi, gio: gio, giay: lanDau.giay, nguoiCham: lanDau.nguoiCham
+      traLoi: lanDau.traLoi, gio: gio, giay: lanDau.giay, nguoiCham: lanDau.nguoiCham,
+      dungGoiY: !!lanDau.dungGoiY, choClaude: !!lanDau.choClaude
     }, ctx).muc;
+  }
+
+  /** Đáp án của câu Học dạng chữ (trắc nghiệm: chữ của lựa chọn đúng). */
+  function dapAnCauHoc(cauHoi) {
+    return cauHoi.luaChon && cauHoi.luaChon.length && typeof cauHoi.dapAn === 'number'
+      ? cauHoi.luaChon[cauHoi.dapAn] : cauHoi.dapAn;
+  }
+
+  /* ===================== 4.11 – 4.13 Lượt Học ===================== */
+
+  var TOI_DA_CAU_HOC = 15;
+
+  /**
+   * Chọn câu cho một lượt Học của một môn (4.12, 4.13).
+   * - Chỉ câu chưa học xong; câu học dở (đã làm ít nhất một lần) trước, rồi câu chưa học.
+   * - Nhóm (trường nhom) luôn đi trọn và liền nhau; nhóm có câu học dở thì cả nhóm vào khối học dở.
+   * - Câu không có nhom đi liền theo chủ đề; được cắt lẻ khi chạm giới hạn.
+   * - Tối đa 15 câu: nhóm không vừa thì dừng trước nhóm đó (nhóm đầu tiên dài hơn 15 vẫn lấy trọn).
+   */
+  function chonCauLuotHoc(cacCau, ngauNhien, toiDa) {
+    var gioiHan = toiDa || TOI_DA_CAU_HOC;
+    var chua = cacCau.filter(function (c) { return !c.daHoc; });
+    function laDo(c) { return (c.lanLam || []).length > 0; }
+    var nhomDo = {};
+    chua.forEach(function (c) { if (c.nhom && laDo(c)) nhomDo[c.nhom] = true; });
+    var khoiDo = chua.filter(function (c) { return c.nhom ? nhomDo[c.nhom] : laDo(c); });
+    var khoiMoi = chua.filter(function (c) { return khoiDo.indexOf(c) < 0; });
+    var thuTu = xepTheoNhom(khoiDo, ngauNhien).concat(xepTheoNhom(khoiMoi, ngauNhien));
+
+    var donVi = [];
+    thuTu.forEach(function (c) {
+      var cuoi = donVi[donVi.length - 1];
+      if (c.nhom && cuoi && cuoi.nhom === c.nhom) cuoi.cau.push(c);
+      else donVi.push({ nhom: c.nhom || null, cau: [c] });
+    });
+    var kq = [];
+    for (var i = 0; i < donVi.length; i++) {
+      var dv = donVi[i];
+      if (kq.length && kq.length + dv.cau.length > gioiHan) break;
+      kq = kq.concat(dv.cau);
+      if (kq.length >= gioiHan) break;
+    }
+    return kq;
+  }
+
+  /** Lượt Học mới. cacCau: câu đã chọn (có id). Trạng thái là dữ liệu thuần, lưu được vào bản tạm. */
+  function taoLuotHoc(monId, cacCau, thoiDiem) {
+    var hien = bayGio(thoiDiem);
+    var ds = {};
+    cacCau.forEach(function (c) { ds[c.id] = { lan: [], dungGoiY: false }; });
+    return {
+      loai: 'hoc', monId: monId, ngay: hien.ngay, gio: hien.gio,
+      tong: cacCau.length, ds: ds,
+      hangDoi: cacCau.map(function (c) { return { id: c.id, lan: 1, goiYNho: false }; })
+    };
+  }
+
+  function cauKeLuotHoc(luot) { return luot.hangDoi[0] || null; }
+
+  /**
+   * Ghi một lần trả lời của câu đang ở đầu hàng đợi (4.11, 4.12). Sửa trực tiếp `luot`.
+   * kq = { chon (trắc nghiệm, chỉ số), traLoi (tự luận), phanTram, saiBanChat, nguoiCham,
+   *        choClaude, lyDoClaude, xemDapAn, chacChan, giay }
+   * Trả { dung, xong, hoiLai, boQua }.
+   */
+  function ghiTraLoiHoc(luot, cauHoi, kq, thoiDiem) {
+    var dau = luot.hangDoi[0];
+    if (!dau || dau.id !== cauHoi.id) throw new Error('Câu trả lời không khớp câu đang hỏi.');
+    var x = luot.ds[cauHoi.id];
+    var tracNghiem = !!(cauHoi.luaChon && cauHoi.luaChon.length);
+    var xemDapAn = !!kq.xemDapAn;
+    var chon = kq.chon === undefined || kq.chon === null || kq.chon === '' ? null : Number(kq.chon);
+    var traLoi = tracNghiem ? (chon === null ? null : cauHoi.luaChon[chon]) : String(kq.traLoi || '').trim();
+    var boQua = xemDapAn && (tracNghiem ? chon === null : !traLoi);
+    var lanNay = {
+      lan: dau.lan, ngay: bayGio(thoiDiem).ngay, gio: bayGio(thoiDiem).gio,
+      tracNghiem: tracNghiem, chon: chon, traLoi: traLoi || null,
+      phanTram: tracNghiem || xemDapAn ? null : (kq.phanTram === undefined ? null : Number(kq.phanTram)),
+      saiBanChat: !!kq.saiBanChat, xemDapAn: xemDapAn, boQua: boQua,
+      dungGoiY: dau.lan === 1 ? !!x.dungGoiY : false, goiYNho: !!dau.goiYNho,
+      chacChan: kq.chacChan || null, giay: kq.giay || null, nguoiCham: kq.nguoiCham || (tracNghiem ? null : 'tu-cham'),
+      choClaude: !!kq.choClaude, lyDoClaude: kq.lyDoClaude || null
+    };
+    lanNay.dung = tracNghiem ? (!xemDapAn && chon === cauHoi.dapAn) : cauHocDung(lanNay);
+    x.lan.push(lanNay);
+    luot.hangDoi.shift();
+    var hoiLai = false;
+    if (dau.lan === 1 && !lanNay.dung) {
+      luot.hangDoi.push({ id: cauHoi.id, lan: 2, goiYNho: boQua });
+      hoiLai = true;
+    }
+    return { dung: lanNay.dung, xong: lanNay.dung, hoiLai: hoiLai, boQua: boQua };
+  }
+
+  /**
+   * Kết thúc (hoặc dừng sớm) lượt Học: câu đã làm ít nhất một lần được ghi; câu học xong tạo mục ôn.
+   * Câu sai chưa kịp hỏi lại giữ daHoc false. Câu chưa làm không đổi.
+   * Trả { monId, cacCauHoi: [{ id, cauHoi }], cacMuc: [{ id, muc, laMoi }], chamLai: [...] } để đưa vào taoThaoTacLuot.
+   */
+  function ketThucLuotHoc(luot, duLieu, thoiDiem, sinhId) {
+    var mon = duLieu.mon[luot.monId];
+    var ctx = boiCanhLuot(duLieu, luot.monId, null, thoiDiem);
+    var t = ctx.t;
+    var kq = { monId: luot.monId, cacCauHoi: [], cacMuc: [], chamLai: [] };
+    Object.keys(luot.ds).forEach(function (id) {
+      var x = luot.ds[id];
+      var goc = duLieu.cauHoi[id];
+      if (!x.lan.length || !goc) return;
+      var cau = Object.assign({ id: id }, goc);
+      var xong = x.lan.some(function (l) { return l.dung; });
+      var moi = JSON.parse(JSON.stringify(goc));
+      delete moi._v;
+      moi.lanLam = (goc.lanLam || []).concat(x.lan);
+      moi.soLam = (goc.soLam || 0) + x.lan.length;
+      moi.soDung = (goc.soDung || 0) + x.lan.filter(function (l) { return l.dung; }).length;
+      moi.lanCuoi = t;
+      moi.dungLanCuoi = x.lan[x.lan.length - 1].dung;
+      moi.daHoc = xong;
+      moi.ngayHoc = xong ? t : null;
+      var mucId = null;
+      if (xong && !goc.mucId) {
+        mucId = sinhId ? sinhId(luot.monId) : luot.monId + '-m-' + Math.random().toString(36).slice(2, 10);
+        var muc = taoMucTuCauHoc(cau, x.lan[0], mon, ctx, luot.gio);
+        kq.cacMuc.push({ id: mucId, muc: muc, laMoi: true });
+        moi.mucId = mucId;
+        if (muc.ngayOnKe) ctx.phutTheoNgay[muc.ngayOnKe] = (ctx.phutTheoNgay[muc.ngayOnKe] || 0) + uocLuongPhut(muc);
+      }
+      kq.cacCauHoi.push({ id: id, cauHoi: moi });
+      x.lan.forEach(function (l) {
+        if (l.choClaude) kq.chamLai.push({ cauHoiId: id, mucId: mucId || goc.mucId || null, lan: l.lan, lyDo: l.lyDoClaude || 'kho' });
+      });
+    });
+    return kq;
   }
 
   /* ===================== 4.5 Được ôn trắc nghiệm ===================== */
@@ -661,7 +800,9 @@
     soNgayQuaHan: soNgayQuaHan, thongTinMuc: thongTinMuc,
     denHanHomNay: denHanHomNay, danhSachDenHan: danhSachDenHan,
     capNhatHeSoMon: capNhatHeSoMon, xepTheoNhom: xepTheoNhom,
-    tinhLichMongMuon: tinhLichMongMuon, boiCanhLuot: boiCanhLuot
+    tinhLichMongMuon: tinhLichMongMuon, boiCanhLuot: boiCanhLuot,
+    dapAnCauHoc: dapAnCauHoc, chonCauLuotHoc: chonCauLuotHoc, taoLuotHoc: taoLuotHoc,
+    cauKeLuotHoc: cauKeLuotHoc, ghiTraLoiHoc: ghiTraLoiHoc, ketThucLuotHoc: ketThucLuotHoc
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = ThuatToan;

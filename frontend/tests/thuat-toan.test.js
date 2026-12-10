@@ -233,4 +233,79 @@ kt('7 phiên: gianCachPhien trong cấu hình đổi được khoảng nghỉ gi
   assert.deepEqual(lichNgay(duLieu, '2026-12-21').map((x) => x.gio), ['20:00', '20:20']);
 });
 
+// ---- Lượt Học (4.11 – 4.13) ----
+kt('4.1 câu Học dùng gợi ý: đúng vẫn tối đa Vàng', () => {
+  assert.equal(T.mauLanDauCauHoc({ tracNghiem: true, dung: true, dungGoiY: true }), 'vang');
+  assert.equal(T.mauLanDauCauHoc({ phanTram: 95, dungGoiY: true }), 'vang');
+  assert.equal(T.mauLanDauCauHoc({ phanTram: 60, dungGoiY: true }), 'vang');
+  assert.equal(T.mauLanDauCauHoc({ phanTram: 30, dungGoiY: true }), 'do');
+});
+
+const cauH = (id, o) => Object.assign({ id, chuDe: 'C', lanLam: [], daHoc: false }, o);
+const coDinh = () => 0; // xáo cố định để kiểm thử
+
+kt('4.12 chọn câu: chỉ câu chưa học xong, câu học dở trước', () => {
+  const ds = [cauH('a'), cauH('b', { lanLam: [{}] }), cauH('c', { daHoc: true }), cauH('d')];
+  const kq = T.chonCauLuotHoc(ds, coDinh).map((c) => c.id);
+  assert.equal(kq[0], 'b'); assert.ok(!kq.includes('c')); assert.equal(kq.length, 3);
+});
+
+kt('4.13 chọn câu: nhóm đi trọn, giữ thứ tự trong nhóm; nhóm có câu dở thì cả nhóm đi trước', () => {
+  const ds = [cauH('x'), cauH('g3', { nhom: 'g', thuTuNhom: 3 }), cauH('g1', { nhom: 'g', thuTuNhom: 1, lanLam: [{}] }), cauH('g2', { nhom: 'g', thuTuNhom: 2 })];
+  assert.deepEqual(T.chonCauLuotHoc(ds, coDinh).map((c) => c.id), ['g1', 'g2', 'g3', 'x']);
+});
+
+kt('4.12 chọn câu: tối đa 15; nhóm không vừa thì dừng trước nhóm; câu lẻ được cắt', () => {
+  const le = Array.from({ length: 12 }, (_, i) => cauH('l' + i, { chuDe: 'A' }));
+  const nhom = Array.from({ length: 5 }, (_, i) => cauH('n' + i, { nhom: 'n', thuTuNhom: i + 1, chuDe: 'B' }));
+  // Câu lẻ trước (12), nhóm 5 không vừa → dừng ở 12.
+  let kq = T.chonCauLuotHoc(le.concat(nhom), () => 0.99);
+  assert.equal(kq.length, 12); assert.ok(kq.every((c) => c.id[0] === 'l'));
+  // Nhóm trước (5), rồi câu lẻ được cắt cho đủ 15.
+  kq = T.chonCauLuotHoc(nhom.concat(le), () => 0.99);
+  assert.equal(kq.length, 15); assert.deepEqual(kq.slice(0, 5).map((c) => c.id), ['n0', 'n1', 'n2', 'n3', 'n4']);
+  // Nhóm đầu tiên dài hơn 15 vẫn lấy trọn.
+  const dai = Array.from({ length: 18 }, (_, i) => cauH('d' + i, { nhom: 'd', thuTuNhom: i + 1 }));
+  assert.equal(T.chonCauLuotHoc(dai.concat(le), () => 0.99).length, 18);
+});
+
+kt('4.11 lượt Học: sai lần đầu → hỏi lại một lần ở cuối; bỏ → hỏi lại có gợi ý nhỏ; lần hai không hỏi nữa', () => {
+  const q1 = cauH('q1', { luaChon: ['a', 'b'], dapAn: 1 }), q2 = cauH('q2', { dapAn: 'x' }), q3 = cauH('q3', { dapAn: 'y' });
+  const L = T.taoLuotHoc('m', [q1, q2, q3], NOW);
+  assert.deepEqual(T.ghiTraLoiHoc(L, q1, { chon: 0 }), { dung: false, xong: false, hoiLai: true, boQua: false });
+  assert.deepEqual(T.ghiTraLoiHoc(L, q2, { xemDapAn: true, traLoi: '' }).boQua, true);
+  assert.equal(T.ghiTraLoiHoc(L, q3, { traLoi: 'y', phanTram: 70 }).dung, true);
+  assert.deepEqual(L.hangDoi, [{ id: 'q1', lan: 2, goiYNho: false }, { id: 'q2', lan: 2, goiYNho: true }]);
+  assert.throws(() => T.ghiTraLoiHoc(L, q2, { traLoi: 'x' }), /không khớp/);
+  assert.equal(T.ghiTraLoiHoc(L, q1, { chon: 0 }).hoiLai, false);
+  T.ghiTraLoiHoc(L, q2, { traLoi: 'x', phanTram: 90 });
+  assert.equal(T.cauKeLuotHoc(L), null);
+  // Tự luận 69% chưa tính đúng; sai bản chất không tính đúng dù % cao.
+  const L2 = T.taoLuotHoc('m', [q2, q3], NOW);
+  assert.equal(T.ghiTraLoiHoc(L2, q2, { traLoi: 'x', phanTram: 69 }).dung, false);
+  assert.equal(T.ghiTraLoiHoc(L2, q3, { traLoi: 'y', phanTram: 95, saiBanChat: true }).dung, false);
+});
+
+kt('4.12 kết thúc lượt Học: màu theo lần đầu, mục mới Cấp 1 khoảng 1 ngày, câu chưa xong không sinh mục', () => {
+  const duLieu = { cauHinh: { nganSach: 60 }, mon: { m: { ten: 'M' } }, muc: {},
+    cauHoi: { q1: { monId: 'm', cauHoi: 'Q1', luaChon: ['a', 'b'], dapAn: 1, lanLam: [], soLam: 0, soDung: 0 },
+      q2: { monId: 'm', cauHoi: 'Q2', dapAn: 'x', lanLam: [], soLam: 0, soDung: 0 },
+      q3: { monId: 'm', cauHoi: 'Q3', dapAn: 'y', lanLam: [], soLam: 0, soDung: 0 } } };
+  const ds = ['q1', 'q2', 'q3'].map((id) => Object.assign({ id }, duLieu.cauHoi[id]));
+  const L = T.taoLuotHoc('m', ds, NOW);
+  T.ghiTraLoiHoc(L, ds[0], { chon: 0 }); // sai
+  T.ghiTraLoiHoc(L, ds[1], { traLoi: 'x', phanTram: 60, saiBanChat: false, choClaude: true, lyDoClaude: 'kho' }); // sai (<70)
+  T.ghiTraLoiHoc(L, ds[2], { traLoi: 'y', phanTram: 88 });
+  T.ghiTraLoiHoc(L, ds[0], { chon: 1 }); // đúng lần 2
+  let n = 0;
+  const kq = T.ketThucLuotHoc(L, duLieu, NOW, () => 'muc' + (++n));
+  const theo = Object.fromEntries(kq.cacCauHoi.map((x) => [x.id, x.cauHoi]));
+  assert.deepEqual([theo.q1.daHoc, theo.q2.daHoc, theo.q3.daHoc], [true, false, true]);
+  const mau = Object.fromEntries(kq.cacMuc.map((x) => [x.muc.tieuDe, x.muc]));
+  assert.deepEqual([mau.Q1.mau, mau.Q3.mau, mau.Q1.cap, mau.Q1.khoang, mau.Q1.gioHen], ['do', 'xanh', 1, 1, '12:00']);
+  assert.equal(mau.Q1.dapAnGoc, 'b');
+  assert.deepEqual(kq.chamLai, [{ cauHoiId: 'q2', mucId: null, lan: 1, lyDo: 'kho' }]);
+  assert.equal(theo.q1.soLam, 2); assert.equal(theo.q1.soDung, 1);
+});
+
 console.log('\nĐạt ' + dem + ' kiểm thử.');

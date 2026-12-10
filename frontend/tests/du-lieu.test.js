@@ -34,8 +34,13 @@ global.fetch = async (url, o) => {
       S.banSua++; kq = { ok: true, ketQua: { banSua: S.banSua, canhBao: [] } };
     }
   }
+  else if (yc.lenh === 'xinGoiY') kq = { ok: true, ketQua: { goiY: 'Nghĩ tới tổng chi tiêu', loai: 'gemini' } };
+  else if (yc.lenh === 'chamGemini') kq = global.chamGia ? { ok: true, ketQua: global.chamGia(yc.duLieu) } : { ok: false, loi: 'LOI_GEMINI', thongBao: 'Hết lượt' };
+  else if (yc.lenh === 'guiChamLai') { thuChamLai.push(yc.duLieu); kq = { ok: true, ketQua: { id: 'thu-1' } }; }
+  else if (yc.lenh === 'soanGiaiThich') kq = { ok: true, ketQua: { giaiThich: '## Câu hỏi\n...', nguon: [], nguoiSoan: 'gemini', soanLuc: 'x' } };
   return { text: async () => JSON.stringify(kq) };
 };
+const thuChamLai = [];
 
 let dem = 0;
 async function kt(ten, fn) { await fn(); dem++; console.log('✓ ' + ten); }
@@ -71,7 +76,8 @@ async function kt(ten, fn) { await fn(); dem++; console.log('✓ ' + ten); }
   await kt('Thêm câu Học trắc nghiệm và tự luận; kiểm tra đáp án', async () => {
     await DL.themCauHoc({ monId: 'lich-su-dang', chuDe: 'Chương 1', cauHoi: 'Q1?', luaChon: ['A', 'B'], dapAn: 1 });
     await DL.themCauHoc({ monId: 'kinh-te-vi-mo', cauHoi: 'AD là gì?', dapAn: 'Tổng cầu' });
-    await assert.rejects(DL.themCauHoc({ monId: 'lich-su-dang', cauHoi: 'Q?', luaChon: ['A'], dapAn: 3 }), /không hợp lệ/);
+    await assert.rejects(DL.themCauHoc({ monId: 'lich-su-dang', cauHoi: 'Q?', luaChon: ['A', 'B'], dapAn: 3 }), /không hợp lệ/);
+    await assert.rejects(DL.themCauHoc({ monId: 'lich-su-dang', cauHoi: 'Q?', luaChon: ['A'], dapAn: 0 }), /ít nhất 2/);
     assert.equal(DL.cauHocCuaMon('lich-su-dang', true).length, 1);
     assert.equal(DL.layMon('kinh-te-vi-mo').soCauChuaHoc, 1);
   });
@@ -122,6 +128,112 @@ async function kt(ten, fn) { await fn(); dem++; console.log('✓ ' + ten); }
     assert.equal(S.mon['kinh-te-vi-mo'], undefined);
     assert.equal(Object.keys(S.muc).length + Object.keys(S.soLoi).length, 0);
     assert.equal(Object.keys(S.cauHoi).length, 1);
+  });
+
+  await kt('Nhập nhiều câu: cụm đọc hiểu tự đánh số thứ tự; một câu lỗi thì không thêm câu nào', async () => {
+    await DL.luuMon({ ten: 'Học thử', hinhThuc: 'Kết hợp' });
+    const truoc = Object.keys(S.cauHoi).length;
+    await assert.rejects(DL.themNhieuCauHoc([
+      { monId: 'hoc-thu', cauHoi: 'A?', dapAn: 'a' }, { monId: 'hoc-thu', cauHoi: 'B?', dapAn: 'b' }, { monId: 'hoc-thu', cauHoi: '', dapAn: 'c' }
+    ]), /Câu 3: Chưa nhập câu hỏi/);
+    assert.equal(Object.keys(S.cauHoi).length, truoc);
+    const doan = 'Đoạn văn chung';
+    const r = await DL.themNhieuCauHoc([1, 2, 3].map((i) => ({ monId: 'hoc-thu', chuDe: 'Đọc hiểu', nhom: 'doc-1', boiCanh: doan, cauHoi: 'R' + i + '?', luaChon: ['x', 'y', 'z'], dapAn: 0 })));
+    assert.equal(r.cauHoiIds.length, 3);
+    assert.deepEqual(r.cauHoiIds.map((id) => S.cauHoi[id].thuTuNhom), [1, 2, 3]);
+    assert.deepEqual(DL.cacNhom('hoc-thu'), [{ nhom: 'doc-1', soCau: 3, boiCanh: doan }]);
+    assert.deepEqual(DL.cacChuDe('hoc-thu'), ['Đọc hiểu']);
+  });
+
+  await kt('Lượt Học đầy đủ: đúng ngay, sai rồi hỏi lại, bỏ có gợi ý nhỏ, gợi ý → tối đa Vàng, chuyển Claude', async () => {
+    await DL.themNhieuCauHoc([
+      { monId: 'hoc-thu', chuDe: 'C1', cauHoi: 'TL1: AD là gì?', dapAn: 'Tổng cầu' },
+      { monId: 'hoc-thu', chuDe: 'C1', cauHoi: 'TL2: GDP là gì?', dapAn: 'Tổng sản phẩm quốc nội' },
+      { monId: 'hoc-thu', chuDe: 'C1', cauHoi: 'TL3: CPI là gì?', dapAn: 'Chỉ số giá tiêu dùng' }
+    ]);
+    const L = DL.batDauLuotHoc('hoc-thu');
+    assert.equal(L.tienDo().tong, 6);
+    assert.throws(() => DL.batDauLuotHoc('hoc-thu'), /lượt làm dở/);
+    assert.deepEqual(DL.luotDangDo().daLam, 0);
+    const ket = {};
+    let c;
+    while ((c = L.cauHienTai()) && c.lan === 1) {
+      const q = c.cau.cauHoi;
+      if (q === 'R1?') ket.r1 = L.traLoi({ chon: 0, chacChan: 'chac', giay: 20 });
+      else if (q === 'R2?') ket.r2 = L.traLoi({ chon: 2, chacChan: 'khong-chac' });
+      else if (q === 'R3?') ket.r3 = L.traLoi({ chon: 0, chacChan: 'chac' });
+      else if (q.startsWith('TL1')) {
+        assert.equal(await L.xinGoiY(), 'Nghĩ tới tổng chi tiêu');
+        global.chamGia = (d) => { assert.equal(d.dungGoiY, true); return { phanTram: 90, saiBanChat: false, nguoiCham: 'gemini', nenChuyenClaude: false }; };
+        ket.tl1 = L.traLoi({ traLoi: 'tổng cầu', chacChan: 'chac', cham: await L.chamTuLuan('tổng cầu') });
+      } else if (q.startsWith('TL2')) ket.tl2 = L.xemDapAn('', null);
+      else if (q.startsWith('TL3')) {
+        global.chamGia = () => ({ phanTram: 75, saiBanChat: false, nguoiCham: 'gemini', nenChuyenClaude: true, lyDoChuyen: 'kho' });
+        ket.tl3 = L.traLoi({ traLoi: 'giá tiêu dùng', chacChan: 'khong-chac', cham: await L.chamTuLuan('giá tiêu dùng') });
+      }
+    }
+    assert.deepEqual([ket.r1.dung, ket.r2.dung, ket.r2.hoiLai, ket.tl1.dung, ket.tl2.hoiLai, ket.tl3.dung], [true, false, true, true, true, true]);
+    assert.equal(ket.r2.dapAn, 'x');
+    // Hỏi lại đúng một lần: R2 (sai) và TL2 (bỏ → có gợi ý nhỏ), theo thứ tự đã sai.
+    const hoiLai = [];
+    while ((c = L.cauHienTai())) {
+      hoiLai.push([c.cau.cauHoi.slice(0, 3), c.laHoiLai, c.goiYNho]);
+      if (c.laTracNghiem) L.traLoi({ chon: 0, chacChan: 'chac' });
+      else L.traLoi({ traLoi: 'sai hẳn', tuCham: { phanTram: 10, saiBanChat: false } });
+    }
+    assert.deepEqual(hoiLai.sort(), [['R2?', true, false], ['TL2', true, true]]);
+    const kq = await L.ketThuc();
+    assert.deepEqual([kq.soCauXong, kq.soMucMoi], [5, 5]);
+    const theoCau = (q) => Object.values(S.cauHoi).find((x) => x.cauHoi.startsWith(q));
+    const mauCua = (q) => S.muc[theoCau(q).mucId].mau;
+    assert.deepEqual(['R1', 'R2', 'TL1', 'TL3'].map(mauCua), ['xanh', 'do', 'vang', 'vang']);
+    assert.deepEqual([theoCau('TL2').daHoc, theoCau('TL2').mucId, theoCau('TL2').lanLam.length, theoCau('R2').soLam, theoCau('R2').soDung], [false, null, 2, 2, 1]);
+    assert.equal(S.muc[theoCau('R1').mucId].ngayOnKe, T.congNgay(t, 1));
+    assert.equal(S.muc[theoCau('R1').mucId].lichSu[0].hinhThuc, 'hoc');
+    assert.equal(Object.values(S.soLoi).filter((l) => l.monId === 'hoc-thu').length, 0, 'Học không ghi sổ lỗi');
+    // TL3 nhờ Claude (khó); TL2 lần 2 tự chấm vì Gemini hết lượt → cũng gửi Claude.
+    assert.deepEqual(thuChamLai.map((x) => x.lyDo).sort(), ['het-luot-gemini', 'kho']);
+    assert.equal(DL.luotDangDo(), null);
+  });
+
+  await kt('Dừng sớm: lưu câu đã làm, câu sai chưa hỏi lại giữ chưa học xong, câu chưa làm không đổi', async () => {
+    await DL.themNhieuCauHoc([1, 2, 3].map((i) => ({ monId: 'hoc-thu', chuDe: 'C2', cauHoi: 'D' + i + '?', luaChon: ['a', 'b'], dapAn: 1 })));
+    const L = DL.batDauLuotHoc('hoc-thu');
+    const tl2 = L.cauHienTai();
+    assert.ok(tl2.cau.cauHoi.startsWith('TL2'), 'câu học dở đi trước');
+    L.traLoi({ traLoi: 'Tổng sản phẩm quốc nội', tuCham: { phanTram: 100, saiBanChat: false } });
+    const c2 = L.cauHienTai(); L.traLoi({ chon: 0, chacChan: 'chac' });
+    // Mở lại trang: tiếp tục đúng chỗ.
+    const L2 = DL.tiepTucLuotHoc();
+    assert.deepEqual(L2.tienDo(), { daLam: 2, tong: 4, xong: 1, conLai: 3 });
+    const kq = await L2.ketThuc();
+    assert.equal(kq.soCauXong, 1);
+    const cau2 = S.cauHoi[c2.cau.id];
+    assert.deepEqual([cau2.daHoc, cau2.soLam, cau2.mucId], [false, 1, null]);
+    const chuaLam = Object.values(S.cauHoi).filter((x) => x.cauHoi[0] === 'D' && x.soLam === 0);
+    assert.equal(chuaLam.length, 2);
+  });
+
+  await kt('Sửa câu đã học: mục ôn đổi nội dung, giữ màu và lịch; giải thích AI soạn một lần rồi dùng lại', async () => {
+    const [id, cau] = Object.entries(S.cauHoi).find(([, x]) => x.cauHoi === 'R1?');
+    const g1 = await DL.giaiThichChiTiet(id);
+    const soLenh = lenhDaGoi.length;
+    const g2 = await DL.giaiThichChiTiet(id);
+    assert.equal(g2.giaiThich, g1.giaiThich); assert.equal(lenhDaGoi.length, soLenh, 'không gọi lại máy chủ');
+    const mucTruoc = JSON.parse(JSON.stringify(S.muc[cau.mucId]));
+    await DL.suaCauHoc(id, { chuDe: 'Đọc hiểu', nhom: 'doc-1', thuTuNhom: 1, boiCanh: 'Đoạn văn chung', cauHoi: 'R1 (sửa)?', luaChon: ['x', 'y', 'z'], dapAn: 1 });
+    const muc = S.muc[cau.mucId];
+    assert.deepEqual([muc.tieuDe, muc.dapAnGoc, muc.mau, muc.ngayOnKe, muc.cap], ['R1 (sửa)?', 'y', mucTruoc.mau, mucTruoc.ngayOnKe, mucTruoc.cap]);
+    assert.equal(S.cauHoi[id].giaiThichAI, null);
+  });
+
+  await kt('Xóa câu đã học: đếm trước, xóa kèm mục ôn và sổ lỗi của mục', async () => {
+    const [id, cau] = Object.entries(S.cauHoi).find(([, x]) => x.cauHoi === 'R1 (sửa)?');
+    S.soLoi['lx'] = { monId: 'hoc-thu', mucId: cau.mucId, ngay: t };
+    await DL.taiLai();
+    assert.deepEqual(DL.demKhiXoaCauHoc(id), { muc: 1, soLoi: 1 });
+    await DL.xoaCauHoc(id);
+    assert.equal(S.cauHoi[id], undefined); assert.equal(S.muc[cau.mucId], undefined); assert.equal(S.soLoi['lx'], undefined);
   });
 
   console.log('\nĐạt ' + dem + ' kiểm thử. Lệnh đã gọi máy chủ: ' + lenhDaGoi.length);

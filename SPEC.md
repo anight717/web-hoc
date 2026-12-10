@@ -1,6 +1,6 @@
 # SPEC — Web học
 
-> Bản 0.3 · 10/12/2026 · Claude soạn, chờ người dùng duyệt. (0.3: luật chia phiên lịch [Ôn] mục 7; nguyên tắc rà chéo mục 2.)
+> Bản 0.4 · 10/12/2026 · Claude soạn, chờ người dùng duyệt. (0.3: luật chia phiên lịch [Ôn] mục 7; nguyên tắc rà chéo mục 2. 0.4: lượt Học 4.11–4.13, sửa/xóa câu Học, `giaiThichAI`.)
 > Đây là luật chung của repo. Khi code, TASKS.md, HANDOFF.md hay lời dặn trong chat mâu thuẫn với file này thì **file này đúng**. Muốn đổi logic thì sửa SPEC.md trước, người dùng duyệt, rồi mới sửa code.
 
 ---
@@ -128,7 +128,11 @@ Ngày `YYYY-MM-DD`, giờ `HH:MM`, giờ Việt Nam (`Asia/Ho_Chi_Minh`). Thời
 
 Mục mới: `cap 1, bac 0, khoang null, heSo 1, mau null, ngayOnKe null, lanCuoi null, gioHen null, soXanh [], trangThai "moi", luotTN 0, khoaNhoLai false, tgTB null, lichSu [], giaiThich null`.
 
-**`cauHoi`** (kho Học, chỉ câu người dùng cung cấp): `monId, chuDe, nhom, thuTuNhom, cauHoi, luaChon, dapAn, giaiThich, boiCanh, nguonGoc, nguon, lanLam (toàn bộ), soLam, soDung, lanCuoi, dungLanCuoi, taoLuc, daHoc, ngayHoc, mucId`.
+**`cauHoi`** (kho Học, chỉ câu người dùng cung cấp): `monId, chuDe, nhom, thuTuNhom, cauHoi, luaChon, dapAn, giaiThich, boiCanh, nguonGoc, nguon, lanLam (toàn bộ), soLam, soDung, lanCuoi, dungLanCuoi, taoLuc, daHoc, ngayHoc, mucId, giaiThichAI`.
+- `luaChon`: trắc nghiệm có từ 2 lựa chọn; `dapAn` là chỉ số lựa chọn đúng. Tự luận: `luaChon` rỗng, `dapAn` là chữ.
+- `giaiThich`: giải thích **người dùng nhập**, không bao giờ bị ghi đè. `giaiThichAI`: giải thích hai tầng Gemini soạn (6.4) `{giaiThich, nguon, nguoiSoan, soanLuc}`, null khi chưa soạn hoặc câu vừa bị sửa nội dung.
+- `boiCanh`: đoạn đọc chung của nhóm (cụm đọc hiểu).
+- `lanLam`: mỗi lần làm `{lan (1·2), ngay, gio, tracNghiem, chon, traLoi, phanTram, saiBanChat, xemDapAn, boQua, dungGoiY, goiYNho, chacChan, giay, nguoiCham, choClaude, lyDoClaude, dung}`.
 
 **`kho`** (trung chuyển từ nhánh phụ): mục chờ `{monId}-kho-{kieu}-{n}` và đoạn đọc chung `{monId}-doan-{nn}`, trường như skill `web-hoc`, thêm `nhom, thuTuNhom`. Trạng thái "cho" · "da-them" · "bo-qua".
 
@@ -273,6 +277,15 @@ Mục không Xanh → ghi lỗi; `ngayLamLai` = `t + 1` nếu Đỏ, `t + 2` n�
 - **Học** = câu người dùng cung cấp. Hỏi **nguyên văn**. Trắc nghiệm đúng khi chọn đúng; tự luận đúng khi ≥ 70% và không sai bản chất; xem đáp án trước = sai. Không ghi sổ lỗi trong Học. Mỗi lượt: câu học dở trước, rồi câu chưa học, tối đa 15 câu.
 - **Học xong một câu** (đúng ở lần đầu hoặc lần hỏi lại) → tạo mục ôn: `tieuDe` = câu hỏi, `dapAnGoc` = đáp án, `nguonGoc` giữ nguyên, `loai "on-thi"`. Màu theo **lần làm đầu tiên**: trắc nghiệm đúng → Xanh, sai → Đỏ; tự luận ≥ 85% → Xanh, 50–84% → Vàng, còn lại → Đỏ. Áp thuật toán như lượt đầu (Cấp 1, khoảng 1 ngày). `lichSu` ghi một lượt `hinhThuc "hoc"`, `loai "moi"`.
 - **Ôn** = mục Claude tối ưu: mục từ Học, mục Claude tách từ tài liệu, câu Claude đặt góc nhìn khác.
+
+**Lượt Học — chi tiết** *(người dùng chốt 10/12/2026)*
+- **Chọn câu:** chỉ câu chưa học xong. Câu học dở (đã làm ít nhất một lần) trước, rồi câu chưa học. Nhóm có câu học dở thì cả nhóm vào phần học dở.
+- **Giới hạn 15 câu:** nhóm (`nhom`) luôn đi trọn. Nhóm không vừa phần còn lại thì **dừng trước nhóm đó** (lượt có thể dưới 15 câu); nhóm đầu tiên dài hơn 15 vẫn lấy trọn. Câu không có `nhom` được cắt lẻ.
+- **Gợi ý:** nút "Xin gợi ý" ở lần làm đầu → câu đúng vẫn tính học xong, màu tối đa Vàng (4.1). Gợi ý nhỏ khi hỏi lại câu đã bỏ không ảnh hưởng màu.
+- **Chấm tự luận:** như 6.3 (cấp 1). Gemini không chấm được → người dùng tự chấm, lượt đó gửi Claude chấm lại (`het-luot-gemini`). Học không ghi sổ lỗi.
+- **Dừng sớm:** lưu các câu đã làm; câu sai chưa kịp hỏi lại giữ chưa học xong; câu chưa làm không đổi. Lượt dở được lưu tạm trên máy sau mỗi câu, mở lại trang thì làm tiếp được.
+- **Sửa câu đã học:** mục ôn đi kèm đổi câu hỏi, đáp án gốc, nguồn gốc, chủ đề, nhóm theo bản sửa; **giữ nguyên** màu, cấp, bậc, lịch. Nội dung đổi thì giải thích Gemini đã soạn bị xóa để soạn lại.
+- **Xóa câu đã học:** xóa luôn mục ôn sinh từ câu đó và các dòng sổ lỗi của mục; hộp xác nhận nói rõ số mục và số dòng sổ lỗi sẽ mất.
 
 ### 4.13 Thứ tự câu trong lượt
 

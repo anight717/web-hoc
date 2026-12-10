@@ -17,6 +17,17 @@
 
 ## Nhật ký
 
+### 2026-12-10 21:00 · Claude · T24
+**Đã làm:**
+- `thuat-toan.js`: `chonCauLuotHoc`, `taoLuotHoc`, `cauKeLuotHoc`, `ghiTraLoiHoc`, `ketThucLuotHoc`, `dapAnCauHoc`; sửa `mauLanDauCauHoc` (dùng gợi ý → tối đa Vàng, SPEC 4.1).
+- `du-lieu.js`: `themNhieuCauHoc`, `suaCauHoc`, `xoaCauHoc`, `demKhiXoaCauHoc`, `cacChuDe`, `cacNhom`, `dapAnCauHoc`; lượt Học `batDauLuotHoc` / `tiepTucLuotHoc` / `luotDangDo` / `boLuotDangDo` trả **bộ điều khiển** (`cauHienTai`, `xinGoiY`, `goiYNho`, `chamTuLuan`, `traLoi`, `xemDapAn`, `khongDongY`, `tienDo`, `ketThuc`, `huy`); `giaiThichChiTiet`.
+- SPEC 0.4: 3.1 `cauHoi` (`giaiThichAI`, `lanLam`), 4.12 "Lượt Học — chi tiết" (người dùng chốt).
+- Kiểm thử: thuật toán 33/33, lớp dữ liệu 16/16.
+
+**Chưa xong / còn lỗi:** không.
+**Cần người dùng:** duyệt T24.
+**Bên kia làm tiếp:** Gemini nhận T15 — giao diện tab Học **chỉ gọi** bộ điều khiển lượt Học, không tự tính đúng/sai, màu, hỏi lại.
+
 ### 2026-12-10 20:20 · Claude · Rà T14 + T21
 **Đã làm:**
 - Rà T14 (Gemini) hai lượt: file của Claude không bị đổi; tab Tổng quát chỉ đọc qua `WebHocDuLieu`; chạy thử với máy chủ giả ở máy tính sáng/tối, điện thoại, dữ liệu trống: không lỗi trang, nút "Ôn môn này" đúng. Lỗi thẻ kéo cao trên điện thoại đã được Gemini sửa.
