@@ -322,6 +322,10 @@ kt('Ôn · chia phần theo chủ đề; phần có Đỏ lên trước; chủ �
   const p = T.chiaPhanOn(nhieu, T0);
   assert.deepEqual(p.map((x) => x.ids.length), [14, 3]);
   assert.deepEqual(p[1].ids, ['g1', 'g2', 'g3']);
+  // Gemini rà chéo 11/12: mục lẻ Xanh không được vượt lên trước nhóm Vàng đứng giữa.
+  const xen = [mucOnT('do1', { mau: 'do' }), mucOnT('v2', { nhom: 'n', thuTuNhom: 2, mau: 'vang' }),
+    mucOnT('v1', { nhom: 'n', thuTuNhom: 1, mau: 'vang' }), mucOnT('xa', { mau: 'xanh' })];
+  assert.deepEqual(T.chiaPhanOn(xen, T0)[0].ids, ['do1', 'v1', 'v2', 'xa']);
 });
 
 kt('Ôn · sai lần đầu → hỏi lại một lần ở cuối; Đỏ Cấp 3–4 → hỏi NGAY câu Cấp 1 (thay hỏi lại)', () => {

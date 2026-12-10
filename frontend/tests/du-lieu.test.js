@@ -276,10 +276,14 @@ async function kt(ten, fn) { await fn(); dem++; console.log('✓ ' + ten); }
     const loiD = Object.values(S.soLoi).find((l) => l.mucId === 'on-thu-m-d');
     assert.deepEqual([loiD.hoiLai.kieu, loiD.hoiLai.mau, loiD.uuTien], ['cap1', 'xanh', true]);
 
-    // Phần 2 — mở lại trang giữa chừng, Gemini lỗi → câu gốc dự phòng
-    assert.equal(L.sangPhanKe(), true);
+    // Gemini rà chéo 11/12: lưu xong phần mà tải lại trang → không lưu trùng, tự sang phần kế.
+    const banSuaTruoc = S.banSua;
+    const lapLai = await L.ketThucPhan();
+    assert.equal(lapLai.daLuuTruoc, true); assert.equal(S.banSua, banSuaTruoc, 'không ghi lần hai');
+    // Phần 2 — mở lại trang (chưa bấm "Phần kế"), Gemini lỗi → câu gốc dự phòng
     global.raCauGia = null;
     const L2 = DL.tiepTucLuotOn();
+    assert.equal(L2.tienDo().chuDe, 'C1', 'tự sang phần kế');
     const ds2 = [];
     while ((c = await L2.cauHienTai())) {
       ds2.push([c.muc.tieuDe, c.kieu, c.cau.nguon]);

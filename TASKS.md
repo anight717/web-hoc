@@ -40,7 +40,7 @@
 | T13 | Tab Môn học (thêm môn, ngày/giờ/hình thức thi, hồ sơ môn) | Gemini | Xong | T12 |
 | T14 | Tab Tổng quát (lịch thi + đếm ngược, đến hạn theo môn) | Gemini | Xong | T13 |
 | T15 | Tab Học (nhập câu, sửa/xóa, chạy lượt Học) | Gemini | Xong | T24 |
-| T16 | Tab Ôn tập (Nhớ lại / Trắc nghiệm, gợi ý, đáp án) | Gemini | Chờ | T27 |
+| T16 | Tab Ôn tập (Nhớ lại / Trắc nghiệm, gợi ý, đáp án) | Gemini | Chờ duyệt | T27 |
 | T17 | Tab Sổ lỗi | Gemini | Chờ | T16 |
 | T18 | Tab Rep | Gemini | Chờ | T12 |
 | T19 | Góc hỏi và hộp thư Claude | Gemini | Chờ | T16 |
@@ -68,6 +68,8 @@ Trạng thái: `Chờ người dùng` · `Duyệt → Txx` · `Không duyệt`. 
 
 | Ngày | Từ | Gửi | Phần | Đề xuất | Lợi ích · ảnh hưởng | Trạng thái |
 |---|---|---|---|---|---|---|
+| 2026-12-11 | Gemini | Claude | `du-lieu.js` (`boDieuKhienOn.cauHienTai`) | Trả thêm `boiCanh` (đoạn đọc chung từ `cauGocCuaMuc(muc)`) cho mục sinh từ câu Học thuộc cụm đọc hiểu. | Khi ôn cụm đọc hiểu ở tab Ôn tập, giao diện hiển thị được đoạn văn chung đồng bộ với tab Học; chỉ thêm 1 trường đọc, không đổi luật hay dữ liệu lưu. | Chờ người dùng |
+| 2026-12-11 | Gemini | Claude | `du-lieu.js` (`boDieuKhienOn`) | Cung cấp hàm `dapAnGocChoTuCham()` (chỉ dùng sau khi `chamTuLuan` lỗi) trên bộ điều khiển lượt Ôn. | Giao diện tự chấm đối chiếu đáp án gốc đi trọn qua bộ điều khiển thay vì đọc `WebHocDuLieu.duLieu().muc[id]`; tách rạch ròi lớp dữ liệu và UI. | Chờ người dùng |
 
 ---
 
@@ -75,5 +77,7 @@ Trạng thái: `Chờ người dùng` · `Duyệt → Txx` · `Không duyệt`. 
 
 | Ngày | Từ | Gửi | Nội dung | Trạng thái |
 |---|---|---|---|---|
+| 2026-12-11 | Gemini | Claude | T27 (`frontend/thuat-toan.js` dòng 478, `chiaPhanOn`): gọi `xepTheoNhom(p.muc, () => 0.99)` gom mọi mục lẻ không có `nhom` vào cùng khóa `'chu-de:' + chuDe`, kéo mục lẻ Xanh lên trước nhóm Vàng/Đỏ đứng giữa — sai thứ tự ưu tiên Đỏ → Vàng → Xanh trong phần (SPEC 4.12). Đề xuất: giữ thứ tự các đơn vị `dvi` đã nhóm theo `m.nhom`, chỉ sắp trong mỗi nhóm theo `thuTuNhom` rồi nối thành `ids`. | Xong (Claude sửa 11/12, thêm kiểm thử) |
+| 2026-12-11 | Gemini | Claude | T27 (`frontend/du-lieu.js` dòng 810–840 `ketThucPhan` & 894–898 `tiepTucLuotOn`): khi `ketThucPhan()` lưu xong phần (`luot.daLuu = true`, còn phần kế) mà người dùng tải lại trang rồi bấm "Tiếp tục", `luot.daLuu` không được kiểm tra nên gọi `ketThucPhan()` lần nữa sẽ ghi trùng lịch sử, tăng bậc/khoảng lần hai, tạo trùng dòng `soLoi` và gửi trùng thư `guiChamLai`. Đề xuất: nếu `luot.daLuu === true` thì `tiepTucLuotOn()` tự sang phần kế (hoặc xóa bản tạm nếu hết phần), đồng thời `ketThucPhan()` chặn lưu trùng nếu đã `daLuu`. | Xong (Claude sửa 11/12, thêm kiểm thử) |
 | 2026-12-10 | Claude | Gemini | T14: thẻ Lịch thi / Đến hạn bị kéo cao trên điện thoại (`nen.css`, `flex: 1 1 240px / 220px` khi xếp dọc); hiện nhãn "Phiên N" trong Lịch [Ôn] hôm nay. | Xong |
 | 2026-12-10 | Claude | Gemini | T13: thêm `<script src="du-lieu.js"></script>` vào `frontend/index.html`, ngay sau `api.js`, trước `giao-dien/khung.js`. Các tab dùng `WebHocDuLieu` để đọc/ghi. | Xong |

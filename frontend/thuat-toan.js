@@ -460,6 +460,18 @@
       });
       if (hienTai.length) cacPhan.push({ chuDe: cd, muc: hienTai });
     });
+    // Trong nhóm giữ thứ tự gốc (thuTuNhom); thứ tự giữa các đơn vị giữ nguyên ưu tiên Đỏ → Vàng → Xanh.
+    function sapNhom(ds) {
+      var kq = [], daXep = {};
+      ds.forEach(function (m) {
+        if (!m.nhom) { kq.push(m); return; }
+        if (daXep[m.nhom]) return;
+        daXep[m.nhom] = true;
+        kq = kq.concat(ds.filter(function (x) { return x.nhom === m.nhom; })
+          .sort(function (a, b) { return (a.thuTuNhom || 0) - (b.thuTuNhom || 0); }));
+      });
+      return kq;
+    }
     function diem(p) {
       var mau = 2, tong = 0, so = 0;
       p.muc.forEach(function (m) {
@@ -475,7 +487,7 @@
       return a._d.mau - b._d.mau || a._d.R - b._d.R || a._i - b._i;
     });
     return cacPhan.map(function (p) {
-      return { chuDe: p.chuDe, ids: xepTheoNhom(p.muc, function () { return 0.99; }).map(function (m) { return m.id; }) };
+      return { chuDe: p.chuDe, ids: sapNhom(p.muc).map(function (m) { return m.id; }) };
     });
   }
 

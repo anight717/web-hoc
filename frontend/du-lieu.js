@@ -720,6 +720,7 @@
        * Đáp án KHÔNG có trong kết quả này (chỉ trả sau khi trả lời).
        */
       cauHienTai: function () {
+        if (luot.daLuu) return Promise.resolve(null);
         donHangDoi();
         var dau = TT().cauKeLuotOn(luot);
         if (!dau) return Promise.resolve(null);
@@ -809,6 +810,8 @@
        */
       ketThucPhan: function () {
         if (dangKetThuc) return Promise.reject(new Error('Đang lưu phần này.'));
+        // Phần đã lưu (vd. mở lại trang sau khi lưu) → không lưu lần hai, trả lại kết quả cũ.
+        if (luot.daLuu) return Promise.resolve(Object.assign({}, luot.tomTat || {}, { daLuuTruoc: true }));
         var d = canDuLieu();
         var kq = TT().ketThucLuotOn(luot, d);
         var tom = { soMuc: kq.cacMuc.length, xanh: 0, vang: 0, do: 0, soLoi: kq.cacLoi.length, chuaLuu: kq.boQua };
@@ -817,8 +820,9 @@
         tom.conPhan = !!ke;
         tom.phanKe = ke ? { chuDe: ke.chuDe, soMuc: ke.ids.length } : null;
         function xong(canhBao) {
-          luot.daLuu = true; luuTam();
-          return Object.assign(tom, { canhBao: canhBao || [] });
+          Object.assign(tom, { canhBao: canhBao || [] });
+          luot.daLuu = true; luot.tomTat = tom; luuTam();
+          return tom;
         }
         if (!kq.cacMuc.length) return Promise.resolve(xong([]));
         dangKetThuc = true;
@@ -894,7 +898,11 @@
   function tiepTucLuotOn() {
     var luot = API().docBanTam();
     if (!luot || luot.loai !== 'on' || !canDuLieu().mon[luot.monId]) return null;
-    return boDieuKhienOn(luot);
+    var dk = boDieuKhienOn(luot);
+    // Phần trước đã lưu xong mà chưa sang phần kế (vd. tải lại trang ở màn kết quả phần):
+    // tự sang phần kế; hết phần thì kết thúc lượt.
+    if (luot.daLuu && !dk.sangPhanKe()) return null;
+    return dk;
   }
 
   /** Giải thích chi tiết hai tầng (SPEC 6.4) cho mục ôn: soạn một lần, lưu vào muc.giaiThich. */

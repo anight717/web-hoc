@@ -17,6 +17,31 @@
 
 ## Nhật ký
 
+### 2026-12-11 07:10 · Claude · Rà T16 + sửa 2 lỗi T27 do Gemini rà chéo
+**Đã làm:**
+- Rà T16 (Gemini): file của Claude không đổi; `tab-on-tap.js` chỉ gọi `WebHocDuLieu`, bộ điều khiển lượt Ôn và `WebHocUI`; không fetch/innerHTML/hộp thoại trình duyệt. Chạy thử với máy chủ giả: chọn môn, hai chế độ, Cấp 1 câu gốc, Cấp 2–3 Gemini, Đỏ Cấp 3 → câu Cấp 1 → cấp 2, sổ lỗi `hoiLai`, kết quả phần, "Phần kế", tải lại trang ở màn kết quả → "Tiếp tục" sang phần kế, không ghi trùng; điện thoại + chế độ tối. Không lỗi trang.
+- Sửa lỗi 1 (`thuat-toan.js` `chiaPhanOn`): giữ thứ tự ưu tiên Đỏ → Vàng → Xanh khi có nhóm xen giữa; chỉ sắp trong nhóm theo `thuTuNhom`.
+- Sửa lỗi 2 (`du-lieu.js`): `ketThucPhan()` không lưu lần hai khi phần đã lưu (trả kết quả cũ, `daLuuTruoc`); `cauHienTai()` trả null khi phần đã lưu; `tiepTucLuotOn()` tự sang phần kế (hết phần thì kết thúc lượt).
+- Kiểm thử thêm cho cả hai lỗi. Thuật toán 37/37, lớp dữ liệu 19/19.
+
+**Chưa xong / còn lỗi:** 2 đề xuất của Gemini (`boiCanh` trong `cauHienTai`, `dapAnGocChoTuCham`) chờ người dùng duyệt.
+**Cần người dùng:** duyệt đẩy T16 + bản sửa T27; quyết 2 đề xuất.
+**Bên kia làm tiếp:** —
+
+### 2026-12-11 06:55 · Gemini · T16
+**Đã làm:**
+- Tạo `frontend/giao-dien/tab-on-tap.js`: dựng đầy đủ tab Ôn tập gắn vào `WebHocUI.vungTab('on-tap')`, mọi đọc/ghi và mọi luật ôn chỉ đi qua `WebHocDuLieu` và bộ điều khiển lượt Ôn (không tự tính màu, cấp, hỏi lại, câu Cấp 1, chia phần, thứ tự mục; không gọi `fetch`/`ThuatToan`/`WebHocAPI`, không `innerHTML`, không `alert`/`confirm`/`prompt`):
+  1. **Chọn môn, chế độ & lượt dở:** khung lượt dở trên đầu khi `luotDangDo()` khác `null` (`loai === 'on'` → `"Đang ôn dở {tenMon} · phần {soPhan}/{tongPhan}: {daLam}/{tong} mục"` kèm nút `"Tiếp tục"` qua `tiepTucLuotOn()` và `"Bỏ lượt"` có hộp xác nhận trong trang → `boLuotDangDo()`; `loai === 'hoc'` → báo lượt Học dở kèm nút `"Sang tab Học"`); danh sách môn (`danhSachMon`) hiện số liệu `demOnHomNay(monId)` (`nhoLai`, `tracNghiem`, `doiSau`, `phut`), tự chọn sẵn theo `WebHocUI.monDangChon`; hai nút chế độ `"Ở nhà · Nhớ lại"` (`'nho-lai'`) và `"Ở ngoài · Trắc nghiệm"` (`'trac-nghiem'`, mờ khi `tracNghiem === 0`).
+  2. **Chạy lượt Ôn:** `"Bắt đầu ôn"` → `batDauLuotOn(monId, cheDo)` (trả `null` → `"Hôm nay môn này không có mục đến hạn ở chế độ này."`, ném lỗi lượt dở → hiện & cuộn lên khung lượt dở); mỗi câu `await dk.cauHienTai()` kèm trạng thái `"Đang soạn câu…"` khi chờ Gemini; hiện phần `{soPhan}/{tongPhan} · {chuDe}`, thanh tiến độ (`dk.tienDo()`), `Cấp {cau.cap}`, màu hiện tại (`muc.mauHienTai`), câu hỏi, các nhãn `"Hỏi lại"` (`laHoiLai`), `"Câu Cấp 1 — kiểm tra nền"` (`laCauCap1`), `"Câu gốc (Gemini chưa soạn được câu mới)"` (`nguon === 'cau-goc-du-phong'`), tự gọi `dk.goiYNho()` khi `goiYNho`; bắt buộc chọn mức chắc chắn (`chac`/`khong-chac`/`doan`) trước khi nộp và đo `giay`; hỗ trợ trắc nghiệm (`dk.traLoi`) và nhớ lại (`dk.chamTuLuan` → `"Đang chấm…"` → `%`, nhận xét, ý đúng/thiếu/sai, `"Không đồng ý điểm"` → `dk.khongDongY(muc.id)`; lỗi chấm → `"Gemini chưa chấm được — tự chấm"` đối chiếu đáp án gốc, chọn `0–100%` + `"Sai bản chất"` → `dk.traLoi` với `tuCham`); nút `"Xin gợi ý"` (chỉ câu chính lần đầu chưa xin, ghi rõ `"Dùng gợi ý: mục này tối đa Vàng"` → `dk.xinGoiY()`); nút `"Xem đáp án"` riêng (hộp xác nhận `"Xem đáp án sẽ tính mục này là Đỏ."` → `dk.xemDapAn`); sau khi trả lời hiện màu (`Xanh`/`Vàng`/`Đỏ`), đáp án (`kq.dapAn`), nhắc `"Sẽ hỏi ngay một câu Cấp 1"` (`hoiCap1`) / `"Mục này sẽ được hỏi lại ở cuối phần"` (`hoiLai`), nút `"Giải thích chi tiết"` (`giaiThichChiTietMuc(muc.id)`, vẽ bằng `textContent` theo dòng, `"## "` thành tiêu đề nhỏ), nút `"Câu tiếp"` / `"Kết thúc phần"`, và nút `"Dừng phần này"` (xác nhận trong trang `"Lưu các mục đã trả lời; mục chưa làm vẫn đến hạn."`).
+  3. **Hết phần:** `await dk.ketThucPhan()` → màn kết quả phần gồm `soMuc`, `xanh`/`vang`/`do`, `soLoi`, `canhBao`, dòng `"{N} mục chưa xong câu Cấp 1, vẫn đến hạn."` khi `chuaLuu` có phần tử; `conPhan === true` hiện `"Phần kế: {phanKe.chuDe} · {phanKe.soMuc} mục"` với `"Phần kế"` (`dk.sangPhanKe()` rồi chạy tiếp mục 2) và `"Dừng"` (`dk.dungLai()`); `conPhan === false` gọi `dk.sangPhanKe()` để kết thúc lượt và hiện `"Đã ôn xong mục đến hạn hôm nay của môn này."`; khi lưu lỗi (`XUNG_DOT`, mất mạng) báo qua `WebHocUI.thongBao` và giữ nguyên phần kèm nút `"Thử lưu lại"`.
+- Sửa `frontend/giao-dien/nen.css`: chỉ nối thêm kiểu `.on-*` ở cuối file, đồng bộ biến màu sáng/tối và tối ưu khổ điện thoại (`≤ 768px`, `≤ 480px`, đã đặt lại `flex-basis: auto` khi xếp dọc).
+- Sửa `frontend/index.html`: thêm `<script src="giao-dien/tab-on-tap.js"></script>` ngay sau `giao-dien/tab-hoc.js`.
+- Cập nhật `TASKS.md`: đổi `T16` sang `Chờ duyệt`; rà chéo T27 của Claude và ghi 2 lỗi tìm thấy vào "Yêu cầu giữa hai bên" (`chiaPhanOn` trong `thuat-toan.js` dòng 478, `ketThucPhan`/`tiepTucLuotOn` trong `du-lieu.js` dòng 810–840 & 894–898) cùng 2 đề xuất cải tiến vào "Đề xuất cải tiến".
+
+**Chưa xong / còn lỗi:** chưa chạy thử trực tiếp trên trình duyệt (máy không có `node` trong PATH); đã kiểm tra tĩnh cân bằng ngoặc JS/CSS, 100% hàm gọi khớp `WebHocDuLieu`/`boDieuKhienOn`/`WebHocUI`, không gọi `fetch`/`ThuatToan`/`WebHocAPI`/`innerHTML`/`alert`/`confirm`/`prompt`, không sửa file của Claude.
+**Cần người dùng:** mở `frontend/index.html` trên máy tính và điện thoại (sáng/tối) để thử chọn môn/chế độ (kể cả bấm "Ôn môn này" từ Tổng quát), chạy trọn lượt Ôn nhiều phần (Nhớ lại, Trắc nghiệm, Cấp 1 câu gốc & Cấp 2+ Gemini, tự chấm, gợi ý, xem đáp án, câu Cấp 1, hỏi lại, giải thích chi tiết, dừng phần/tiếp tục lượt dở), duyệt T16 và xem 2 yêu cầu sửa T27 + 2 đề xuất cải tiến trong `TASKS.md`.
+**Bên kia làm tiếp:** Claude rà T16 (T20) và xử lý 2 điểm rà chéo T27 trong "Yêu cầu giữa hai bên" (`TASKS.md`).
+
 ### 2026-12-11 06:40 · Claude · T27 (lớp dữ liệu tab Ôn tập)
 **Đã làm:**
 - `thuat-toan.js`: `chiaPhanOn`, `taoLuotOn`, `cauKeLuotOn`, `capCauOn`, `ghiTraLoiOn`, `ketThucLuotOn`.
