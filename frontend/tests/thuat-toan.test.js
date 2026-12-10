@@ -150,9 +150,10 @@ kt('7 lịch [Ôn]: mỗi môn một sự kiện, tránh giờ lớp, sau 22:30 
   const ds = T.tinhLichMongMuon(duLieu, Date.UTC(2026, 11, 20, 5, 0));
   const theoKhoa = Object.fromEntries(ds.map((x) => [x.khoa, x]));
   assert.ok(theoKhoa['a_2026-12-21_1130'], 'A dời ra sau ca sáng thứ Hai');
-  assert.ok(theoKhoa['b_2026-12-21_1130'], 'B là sự kiện riêng');
+  assert.ok(theoKhoa['b_2026-12-21_1145'], 'B là sự kiện riêng, trùng giờ A nên thành phiên 2 sau 5 phút nghỉ');
   assert.equal(theoKhoa['a_2026-12-21_1130'].phut, 10);
-  assert.equal(theoKhoa['a_2026-12-21_1130'].tieuDe, '[Ôn] A · 1 mục');
+  assert.equal(theoKhoa['a_2026-12-21_1130'].tieuDe, '[Ôn] A · Phiên 1 · 1 mục');
+  assert.equal(theoKhoa['b_2026-12-21_1145'].phien, 2);
   assert.ok(theoKhoa['a_2026-12-22_2200'], 'A2 22:00 + 10 phút vẫn trước 22:30');
 });
 
@@ -174,6 +175,62 @@ kt('Đếm ngược thi', () => {
 kt('Lượt đầu không đổi hệ số với mọi màu', () => {
   const r = T.capNhatSauLuot(T.mucMoi({ monId: 'kt' }), monTL, luot({ mau: 'do' }), ctx).muc;
   assert.deepEqual([r.heSo, r.bac, r.cap, r.khoang], [1, 1, 1, 1]);
+});
+
+// ---- Lịch [Ôn] trùng giờ: chia phiên (luật người dùng 10/12/2026) ----
+const NOW = Date.UTC(2026, 11, 20, 5, 0); // 20/12 12:00 VN
+function mucOn(monId, tieuDe, o) {
+  return T.mucMoi(Object.assign({ monId, tieuDe, ngayOnKe: '2026-12-21', gioHen: '20:00', cap: 1, trangThai: 'dang-on', lanCuoi: '2026-12-18', khoang: 3 }, o));
+}
+function lichNgay(duLieu, ngay) { return T.tinhLichMongMuon(duLieu, NOW).filter((x) => x.ngay === ngay); }
+
+kt('7 phiên: môn còn ≤ 3 ngày đến thi vào phiên 1 dù thuộc tốt hơn', () => {
+  const duLieu = { cauHinh: {}, mon: { a: { ten: 'A' }, b: { ten: 'B', ngayThi: '2026-12-24' } },
+    muc: { a1: mucOn('a', 'A1', { mau: 'do' }), b1: mucOn('b', 'B1', { mau: 'xanh' }) } };
+  const ds = lichNgay(duLieu, '2026-12-21');
+  assert.deepEqual(ds.map((x) => [x.monId, x.gio, x.phien]), [['b', '20:00', 1], ['a', '20:15', 2]]);
+});
+
+kt('7 phiên: cả hai môn ≤ 3 ngày đến thi thì môn thi sớm hơn trước', () => {
+  const duLieu = { cauHinh: {}, mon: { a: { ten: 'A', ngayThi: '2026-12-23' }, b: { ten: 'B', ngayThi: '2026-12-24' } },
+    muc: { a1: mucOn('a', 'A1', { mau: 'xanh' }), b1: mucOn('b', 'B1', { mau: 'do' }) } };
+  assert.deepEqual(lichNgay(duLieu, '2026-12-21').map((x) => x.monId), ['a', 'b']);
+});
+
+kt('7 phiên: không môn nào sát thi → màu yếu nhất trước (Đỏ trước Vàng)', () => {
+  const duLieu = { cauHinh: {}, mon: { a: { ten: 'A' }, b: { ten: 'B' } },
+    muc: { a1: mucOn('a', 'A1', { mau: 'vang' }), b1: mucOn('b', 'B1', { mau: 'xanh' }), b2: mucOn('b', 'B2', { mau: 'do' }) } };
+  assert.deepEqual(lichNgay(duLieu, '2026-12-21').map((x) => [x.monId, x.phien]), [['b', 1], ['a', 2]]);
+});
+
+kt('7 phiên: cùng màu → % nhớ trung bình thấp hơn trước', () => {
+  const duLieu = { cauHinh: {}, mon: { a: { ten: 'A' }, b: { ten: 'B' } },
+    muc: { a1: mucOn('a', 'A1', { mau: 'vang', khoang: 30 }), b1: mucOn('b', 'B1', { mau: 'vang', khoang: 1, lanCuoi: '2026-12-19' }) } };
+  assert.deepEqual(lichNgay(duLieu, '2026-12-21').map((x) => x.monId), ['b', 'a']);
+});
+
+kt('7 phiên: chồng giờ một phần vẫn tính là trùng; không chồng thì giữ nguyên điểm tới hạn', () => {
+  const muc = { b1: mucOn('b', 'B1', { mau: 'do', gioHen: '20:00' }), c1: mucOn('c', 'C1', { mau: 'do', gioHen: '15:00' }) };
+  for (let i = 0; i < 9; i++) muc['a' + i] = mucOn('a', 'A' + i, { mau: 'vang', cap: 4, gioHen: '19:00' });
+  const duLieu = { cauHinh: {}, mon: { a: { ten: 'A' }, b: { ten: 'B' }, c: { ten: 'C' } }, muc };
+  // A 19:00–20:10 (9 mục Cấp 4), B 20:00 → chồng 10 phút nên chia phiên; C 15:00 không chồng, giữ nguyên
+  const ds = lichNgay(duLieu, '2026-12-21');
+  assert.deepEqual(ds.map((x) => [x.monId, x.gio, x.phut, x.phien]),
+    [['c', '15:00', 10, null], ['b', '19:00', 10, 1], ['a', '19:15', 70, 2]]);
+});
+
+kt('7 phiên: phiên sau vượt 22:30 thì sang hôm sau (phương án B), phiên 1 thành đơn', () => {
+  const duLieu = { cauHinh: { gioNgung: '22:20', lop: { '2': [['07:00', '11:30']] } }, mon: { a: { ten: 'A' }, b: { ten: 'B' } },
+    muc: { a1: mucOn('a', 'A1', { mau: 'do', gioHen: '22:00' }), b1: mucOn('b', 'B1', { mau: 'xanh', gioHen: '22:00' }) } };
+  const ds = T.tinhLichMongMuon(duLieu, NOW);
+  assert.deepEqual(ds.map((x) => [x.monId, x.ngay, x.gio, x.phien]),
+    [['a', '2026-12-21', '22:00', null], ['b', '2026-12-22', '11:30', null]]);
+});
+
+kt('7 phiên: gianCachPhien trong cấu hình đổi được khoảng nghỉ giữa hai phiên', () => {
+  const duLieu = { cauHinh: { gianCachPhien: 10 }, mon: { a: { ten: 'A' }, b: { ten: 'B' } },
+    muc: { a1: mucOn('a', 'A1', { mau: 'do' }), b1: mucOn('b', 'B1', { mau: 'xanh' }) } };
+  assert.deepEqual(lichNgay(duLieu, '2026-12-21').map((x) => x.gio), ['20:00', '20:20']);
 });
 
 console.log('\nĐạt ' + dem + ' kiểm thử.');

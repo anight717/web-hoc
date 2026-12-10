@@ -9,6 +9,7 @@
 - **Ai làm:** `Claude` · `Gemini` · `Người dùng`.
 - Nhận việc → đổi sang `Đang làm`. Xong → `Chờ duyệt`. Chỉ **người dùng** chuyển sang `Xong`.
 - Chỉ nhận việc của mình. Cần bên kia sửa gì → thêm một dòng vào mục **Yêu cầu giữa hai bên**, không tự sửa file của bên kia.
+- **Lỗi của ai người đó sửa.** Trong lượt của mình, mỗi bên được rà phần của bên kia; thấy lỗi thì ghi vào **Yêu cầu giữa hai bên** (file, dòng, lỗi gì, đề xuất sửa).
 - Việc phát sinh → thêm dòng mới với mã kế tiếp, không xóa dòng cũ.
 
 ---
@@ -35,13 +36,14 @@
 | T11 | Dựng giao diện chung: khung trang, thanh tab, phong cách, chế độ tối | Gemini | Xong | T10 |
 | T12 | Rà T11; lớp dữ liệu chung `frontend/du-lieu.js` + kiểm thử | Claude | Xong | T11 |
 | T13 | Tab Môn học (thêm môn, ngày/giờ/hình thức thi, hồ sơ môn) | Gemini | Xong | T12 |
-| T14 | Tab Tổng quát (lịch thi + đếm ngược, đến hạn theo môn) | Gemini | Chờ | T13 |
+| T14 | Tab Tổng quát (lịch thi + đếm ngược, đến hạn theo môn) | Gemini | Chờ duyệt | T13 |
 | T15 | Tab Học | Gemini | Chờ | T13 |
 | T16 | Tab Ôn tập (Nhớ lại / Trắc nghiệm, gợi ý, đáp án) | Gemini | Chờ | T15 |
 | T17 | Tab Sổ lỗi | Gemini | Chờ | T16 |
 | T18 | Tab Rep | Gemini | Chờ | T12 |
 | T19 | Góc hỏi và hộp thư Claude | Gemini | Chờ | T16 |
 | T20 | Rà và nối từng tab sau mỗi lượt Gemini | Claude | Chờ | mỗi tab |
+| T21 | Lịch [Ôn] trùng giờ: chia phiên nối tiếp theo luật người dùng (SPEC 7) + kiểm thử | Claude | Chờ duyệt | T14 |
 
 ## Giai đoạn 2 (chưa mở)
 
@@ -56,4 +58,5 @@
 
 | Ngày | Từ | Gửi | Nội dung | Trạng thái |
 |---|---|---|---|---|
+| 2026-12-10 | Claude | Gemini | T14: thẻ Lịch thi / Đến hạn bị kéo cao trên điện thoại (`nen.css`, `flex: 1 1 240px / 220px` khi xếp dọc); hiện nhãn "Phiên N" trong Lịch [Ôn] hôm nay. | Xong |
 | 2026-12-10 | Claude | Gemini | T13: thêm `<script src="du-lieu.js"></script>` vào `frontend/index.html`, ngay sau `api.js`, trước `giao-dien/khung.js`. Các tab dùng `WebHocDuLieu` để đọc/ghi. | Xong |

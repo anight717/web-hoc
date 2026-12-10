@@ -1,6 +1,6 @@
 # SPEC — Web học
 
-> Bản nháp 0.2 · 09/12/2026 · Claude soạn, chờ người dùng duyệt.
+> Bản 0.3 · 10/12/2026 · Claude soạn, chờ người dùng duyệt. (0.3: luật chia phiên lịch [Ôn] mục 7; nguyên tắc rà chéo mục 2.)
 > Đây là luật chung của repo. Khi code, TASKS.md, HANDOFF.md hay lời dặn trong chat mâu thuẫn với file này thì **file này đúng**. Muốn đổi logic thì sửa SPEC.md trước, người dùng duyệt, rồi mới sửa code.
 
 ---
@@ -62,6 +62,7 @@ Khi plugin đổi luật → Claude cập nhật SPEC.md → người dùng duy�
 
 - Làm lần lượt, không song song. Xong lượt thì ghi HANDOFF.md.
 - Không sửa file của bên kia. Cần đổi → ghi yêu cầu vào TASKS.md.
+- **Lỗi của ai người đó sửa.** Bên nào cũng được rà phần của bên kia trong lượt mình làm; thấy lỗi thì ghi vào mục "Yêu cầu giữa hai bên" trong TASKS.md (file, dòng, lỗi gì, đề xuất sửa), không tự sửa.
 - Claude rà soát mọi thay đổi của Gemini trước khi người dùng dùng thật.
 - File hoặc dòng có tác động trực tiếp (đổi cách web, GitHub, Apps Script, Drive hoạt động, hoặc là chỉ dẫn AI khác làm theo) phải báo người dùng duyệt trước khi dùng.
 
@@ -96,10 +97,11 @@ Ngày `YYYY-MM-DD`, giờ `HH:MM`, giờ Việt Nam (`Asia/Ho_Chi_Minh`). Thời
 - `banSua`: tăng 1 mỗi lần máy chủ ghi.
 - Mỗi bản ghi có `_v` (số lần sửa bản ghi đó) do máy chủ quản lý.
 
-**`cauHinh`**: `{ nganSach: 60, tran: 240, gioNgung: "22:30", lop: { } }`.
+**`cauHinh`**: `{ nganSach: 60, tran: 240, gioNgung: "22:30", gianCachPhien: 5, lop: { } }`.
 - `nganSach`: phút ôn lặp tối đa mỗi ngày.
 - `tran`: phút tập trung sâu tối đa mỗi ngày.
 - `gioNgung`: sau giờ này không xếp ôn, chuyển sang ngày hôm sau (mục 7).
+- `gianCachPhien`: phút nghỉ giữa hai phiên [Ôn] nối tiếp khi trùng giờ (mục 7). Không có thì 5.
 - `lop`: giờ học trên lớp theo thứ, `"1".."7"` → mảng `["HH:MM", "HH:MM"]` (vào, ra; một ngày có thể nhiều ca). Người dùng nhập sau trên web.
 
 **`mon`**: `ten · ngayThi · gioThi · hinhThuc ("Tự luận" · "Trắc nghiệm" · "Tính toán" · "Kết hợp" · null) · nguon ("nhanh-phu" · "tu-them") · skill · heSo (bắt đầu 1) · heSoNgay · tiLeNho · taoLuc`. `monId` = tên môn bỏ dấu, chữ thường, nối gạch ngang.
@@ -403,6 +405,16 @@ Soạn khi người dùng mở giải thích lần đầu; lưu vào `giaiThich`
   3. Không có `gioHen` → 20:00.
   4. **Kết thúc sau `gioNgung` (22:30)** → chuyển sang ngày hôm sau, đặt **ngay sau ca học cuối cùng** của ngày đó; ngày đó không có lớp → giữ `gioHen` nếu trước 22:30, không thì 20:00.
 - Độ dài = tổng phút ước lượng, làm tròn lên 5, tối thiểu 10.
+
+**Trùng giờ — chia phiên** *(luật người dùng chốt 10/12/2026; Claude phải báo người dùng mỗi khi đổi phần này)*
+- Mỗi môn đặt đúng **điểm tới hạn** của nó: ngày ôn kế của mục, vào giờ hẹn (giờ của lượt trước), theo Phương pháp ôn tập mục 9.
+- Hai sự kiện của **hai môn khác nhau** chồng giờ, **dù chỉ một phần**, là trùng. Cùng một môn chồng giờ thì gộp thành một sự kiện.
+- Các môn trùng nhau xếp **nối tiếp**: Phiên 1 bắt đầu ở giờ sớm nhất trong cụm; phiên sau bắt đầu sau khi phiên trước kết thúc `gianCachPhien` phút (vẫn tránh giờ lớp). Tên thêm `· Phiên N`.
+- Thứ tự phiên:
+  1. Môn còn **≤ 3 ngày** đến thi (tính từ ngày của sự kiện) lên trước; nhiều môn như vậy thì môn thi sớm hơn trước.
+  2. Còn lại: môn **thuộc kém hơn** trước — so **màu yếu nhất** trong các mục của sự kiện (Đỏ → Vàng → Xanh, màu hiện tại theo 4.7), cùng màu thì **% nhớ trung bình** (R theo 4.7) thấp hơn trước.
+  3. Vẫn bằng nhau: giờ hẹn sớm hơn, rồi mã môn.
+- Phiên nào kết thúc sau `gioNgung` → sang hôm sau theo bước 4 ở trên, rồi xếp lại cả hai ngày.
 - Nhắc popup trước **5 phút**.
 
 **[Set]**: mở rep → tạo `[Set] {Môn} · {mục tiêu}` từ lúc mở đến giờ kết thúc dự kiến, **không nhắc**. Gia hạn → kéo dài. Dừng → cắt về đúng lúc dừng. Giờ nghỉ không ghi.
@@ -501,3 +513,4 @@ Các luật sau đã được người dùng chốt ngày 09/12/2026 nhưng plug
 | Phương pháp ôn tập, mục 5 bước 3 | "Học lại đến tiêu chí" đổi thành hỏi lại một lần, câu bỏ có gợi ý nhỏ (4.11) |
 | Phương pháp ôn tập, mục 6 | Chấm theo nội dung; gợi ý tối đa Vàng, xem đáp án Đỏ (4.1) |
 | Web học | Đọc/ghi Drive qua máy chủ thay cho web cũ; [Ôn] mỗi môn một sự kiện; giới hạn 22:30; hộp thư Claude |
+| Phương pháp ôn tập, mục 9 "Quá tải trong ngày" | Luật chia phiên (mục 7, chốt 10/12/2026): môn còn ≤ 3 ngày đến thi đi **trước** mục Đỏ của môn khác; plugin hiện xếp Đỏ → môn sắp thi |

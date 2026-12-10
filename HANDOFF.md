@@ -17,6 +17,47 @@
 
 ## Nhật ký
 
+### 2026-12-10 20:20 · Claude · Rà T14 + T21
+**Đã làm:**
+- Rà T14 (Gemini) hai lượt: file của Claude không bị đổi; tab Tổng quát chỉ đọc qua `WebHocDuLieu`; chạy thử với máy chủ giả ở máy tính sáng/tối, điện thoại, dữ liệu trống: không lỗi trang, nút "Ôn môn này" đúng. Lỗi thẻ kéo cao trên điện thoại đã được Gemini sửa.
+- T21: viết lại phần cuối `tinhLichMongMuon` trong `frontend/thuat-toan.js` theo luật người dùng chốt 10/12: môn khác nhau chồng giờ (kể cả một phần) → chia Phiên 1, 2… nối tiếp, nghỉ `gianCachPhien` (mặc định 5) phút; thứ tự: môn còn ≤ 3 ngày đến thi trước, còn lại màu yếu nhất rồi % nhớ trung bình thấp hơn trước; phiên quá 22:30 sang hôm sau (phương án B). Kết quả có thêm trường `phien`. Thêm 7 kiểm thử (27/27 đạt).
+- SPEC 0.3: mục 2 (lỗi của ai người đó sửa, được rà chéo), 3.1 (`gianCachPhien`), 7 (luật chia phiên), 14 (điểm khác plugin). TASKS: thêm T21, ghi yêu cầu T14.
+
+**Chưa xong / còn lỗi:** không.
+**Cần người dùng:** duyệt đẩy T14 + T21.
+**Bên kia làm tiếp:** Gemini nhận T15 (tab Học) khi người dùng giao.
+
+### 2026-12-10 20:10 · Gemini · T14 (sửa theo rà soát)
+**Đã làm:**
+- Sửa `frontend/giao-dien/nen.css`:
+  - Trong `@media (max-width: 480px)`, đặt lại `flex-basis: auto` cho `.tq-lich-thi-thong-tin` và `.tq-den-han-thong-tin` để khi thẻ Lịch thi và Đến hạn hôm nay chuyển sang xếp dọc không bị kéo cao thành `240px` / `220px`.
+  - Bổ sung kiểu dáng gọn cho nhóm tên môn + nhãn nhỏ `Phiên N` (`.tq-lich-on-ten-nhom`, `.tq-nhan-phien`) trong mục Lịch `[Ôn]` hôm nay.
+  - Đã rà dòng ~1651 (`.tieu-de-muc { flex: 1 1 260px }`): phần cha `.dong-muc-tren` luôn giữ `flex-direction: row` ở mọi khổ màn hình nên không bị cùng lỗi kéo cao.
+- Sửa `frontend/giao-dien/tab-tong-quat.js`: trong mục Lịch `[Ôn]` hôm nay, khi khung từ `WebHocDuLieu.lichOn()` có `phien` khác `null` (và `undefined`), hiển thị thêm nhãn nhỏ `"Phiên N"` ngay cạnh tên môn; sắp xếp theo giờ tăng dần rồi theo số phiên.
+
+**Chưa xong / còn lỗi:** chưa kiểm tra trực tiếp trên trình duyệt; đã kiểm tra tĩnh cân bằng ngoặc JS/CSS và không có `fetch`/`alert`/`confirm`/`prompt`/`innerHTML`.
+**Cần người dùng:** kiểm tra lại tab Tổng quát trên điện thoại (`≤ 480px`) và phần hiển thị nhãn `Phiên N` trong Lịch `[Ôn]` hôm nay, rồi duyệt T14.
+**Bên kia làm tiếp:** Claude rà lại bản sửa `nen.css` và `tab-tong-quat.js` (T20) rồi chuyển sang T15 (tab Học) sau khi người dùng duyệt.
+
+### 2026-12-10 19:45 · Gemini · T14
+**Đã làm:**
+- Tạo `frontend/giao-dien/tab-tong-quat.js`: dựng đầy đủ tab Tổng quát chỉ đọc qua `WebHocDuLieu` và dùng `ThuatToan.demNguocThi` để đếm ngược, theo đúng thứ tự từ trên xuống:
+  1. Lịch thi (`lichThi`): tên môn, ngày + giờ thi, hình thức thi, đếm ngược ngày + giờ + phút tự cập nhật mỗi phút qua `ThuatToan.demNguocThi` (và tự xếp lại khi vừa qua giờ thi); môn đã thi ghi `"Đã thi"`, xếp cuối và chữ mờ; khi chưa có lịch thi có gợi ý và nút sang tab Môn học.
+  2. Đến hạn hôm nay theo môn (`danhSachMon`: `soDenHan`, `phutDenHan`, `soDoiSau`): số mục đến hạn, ước số phút, số mục dời sau (nếu có), nút `"Ôn môn này"` đặt `window.WebHocUI.monDangChon = monId` rồi gọi `WebHocUI.chuyenTab('on-tap')`; không có mục đến hạn ghi `"Hôm nay không có mục đến hạn"`.
+  3. Lỗi cần làm lại (`loiCanLamLai`): tối đa 5 lỗi, `"Chắc mà sai"` (`uuTien`) lên đầu kèm tên môn và liên kết sang tab Sổ lỗi.
+  4. Tập trung hôm nay (`tapTrungHomNay`, kèm ghi chú `repDangMo` nếu đang mở): thanh tiến độ phút / trần; khi vượt/chạm trần ghi rõ `"Đã chạm trần tập trung hôm nay"`.
+  5. Lịch `[Ôn]` hôm nay (`lichOn` lọc đúng ngày hôm nay, xếp theo giờ tăng dần): giờ, tên môn, số mục, số phút.
+  6. Nhịp ôn 14 ngày (`nhipOn(14)`): biểu đồ cột HTML/CSS thuần chia Xanh / Vàng / Đỏ bằng biến màu dịu, hôm nay ở bên phải.
+  7. Tự vẽ lại theo sự kiện `dang-tai`, `cap-nhat`, `loi` của `WebHocDuLieu`, hiện rõ trạng thái đang tải và lỗi tải (kèm nút thử tải lại).
+- Sửa `frontend/index.html`: nạp `<script src="giao-dien/tab-tong-quat.js"></script>` sau `giao-dien/khung.js`.
+- Sửa `frontend/giao-dien/khung.js`: khởi tạo `window.WebHocUI.monDangChon = null` và đặt lại về `null` khi đăng xuất mã.
+- Sửa `frontend/giao-dien/nen.css`: bổ sung kiểu dáng tab Tổng quát đồng bộ hệ màu sáng/tối và biến màu dịu Xanh/Vàng/Đỏ, tối ưu hiển thị máy tính và điện thoại.
+- Cập nhật `TASKS.md`: đổi `T14` sang `Chờ duyệt`.
+
+**Chưa xong / còn lỗi:** chưa chạy thử trực tiếp trên trình duyệt hoặc Node cục bộ (máy không có `node`/`git` trong PATH); đã kiểm tra tĩnh cân bằng ngoặc JS/CSS, không có `fetch`/`alert`/`confirm`/`prompt`/`innerHTML`, khớp toàn bộ hàm `WebHocDuLieu`/`ThuatToan`/`WebHocUI`.
+**Cần người dùng:** mở `frontend/index.html` trên máy tính và điện thoại để kiểm tra tab Tổng quát (đếm ngược lịch thi tự cập nhật mỗi phút, nút "Ôn môn này", sổ lỗi, thanh tập trung, lịch [Ôn] hôm nay và biểu đồ nhịp ôn 14 ngày ở cả chế độ sáng/tối), rồi duyệt T14.
+**Bên kia làm tiếp:** Claude rà T14 (T20) rồi chuyển sang T15 (tab Học) sau khi người dùng duyệt.
+
 ### 2026-12-10 19:20 · Gemini · T13
 **Đã làm:**
 - Sửa `frontend/index.html`: thêm `<script src="du-lieu.js"></script>` ngay sau `api.js`, trước `giao-dien/khung.js`, và nạp `giao-dien/tab-mon-hoc.js` sau `khung.js`.

@@ -454,7 +454,8 @@
   }
 
   /**
-   * Danh sách sự kiện [Ôn] 7 ngày tới, mỗi môn một sự kiện mỗi khung. Gửi lên máy chủ qua luuLuot.
+   * Danh sách sự kiện [Ôn] 7 ngày tới, mỗi môn một sự kiện mỗi khung; trùng giờ thì chia phiên nối tiếp
+   * (SPEC mục 7). Gửi lên máy chủ qua luuLuot.
    * duLieu: toàn bộ webhoc-data. thoiDiem: để kiểm thử, mặc định bây giờ.
    */
   function tinhLichMongMuon(duLieu, thoiDiem) {
@@ -486,47 +487,148 @@
       }
     });
 
-    var ketQua = {};
+    var gianCach = cauHinh.gianCachPhien === undefined ? 5 : Number(cauHinh.gianCachPhien) || 0;
+    var theoNgay = {};
+
+    function tinhPhut(cacMuc) {
+      return Math.max(10, Math.ceil(cacMuc.reduce(function (s, m) { return s + uocLuongPhut(m); }, 0) / 5) * 5);
+    }
+    function datVaoNgay(sk) { (theoNgay[sk.ngay] = theoNgay[sk.ngay] || []).push(sk); }
+
+    /** Kết thúc sau giờ ngưng → sang hôm sau, ngay sau ca học cuối (phương án B). */
+    function sangHomSau(sk) {
+      var ngay = congNgay(sk.ngay, 1), ca = cacCaLop(cauHinh, ngay), b;
+      if (ca.length) b = ca[ca.length - 1][1];
+      else b = sk.gioHen + sk.phut <= gioNgung ? sk.gioHen : 20 * 60;
+      sk.ngay = ngay;
+      sk.batDau = tranhGioLop(cauHinh, ngay, b, sk.phut);
+    }
+
+    // Bước 1: mỗi khung (môn · ngày · giờ hẹn) thành một sự kiện tại điểm tới hạn.
     Object.keys(khung).forEach(function (k) {
       var kh = khung[k];
-      var mon = duLieu.mon[kh.monId];
-      var phut = Math.max(10, Math.ceil(kh.cacMuc.reduce(function (s, m) { return s + uocLuongPhut(m); }, 0) / 5) * 5);
-      var ngay = kh.ngay;
-      var batDau = tranhGioLop(cauHinh, ngay, kh.batDau, phut);
-
-      if (ngay === t && batDau < gioNay + 5) {
-        batDau = Math.ceil((gioNay + 5) / 15) * 15;
-        batDau = tranhGioLop(cauHinh, ngay, batDau, phut);
+      var sk = { monId: kh.monId, ngay: kh.ngay, gioHen: kh.batDau, cacMuc: kh.cacMuc.slice(), phut: tinhPhut(kh.cacMuc) };
+      sk.batDau = tranhGioLop(cauHinh, sk.ngay, sk.gioHen, sk.phut);
+      if (sk.ngay === t && sk.batDau < gioNay + 5) {
+        sk.batDau = tranhGioLop(cauHinh, sk.ngay, Math.ceil((gioNay + 5) / 15) * 15, sk.phut);
       }
-      if (batDau + phut > gioNgung) {
-        ngay = congNgay(ngay, 1);
-        var ca = cacCaLop(cauHinh, ngay);
-        if (ca.length) batDau = ca[ca.length - 1][1];
-        else batDau = kh.batDau + phut <= gioNgung ? kh.batDau : 20 * 60;
-        batDau = tranhGioLop(cauHinh, ngay, batDau, phut);
-      }
-
-      var gio = gioTuPhut(batDau);
-      var khoa = kh.monId + '_' + ngay + '_' + gio.replace(':', '');
-      var cu = ketQua[khoa];
-      var ids = kh.cacMuc.map(function (m) { return m.id; });
-      if (cu) {
-        cu.ids = cu.ids.concat(ids);
-        cu.phut = Math.max(10, Math.ceil((cu.phut + phut) / 5) * 5);
-        cu._tieuDe = cu._tieuDe.concat(kh.cacMuc.map(function (m) { return m.tieuDe; }));
-      } else {
-        ketQua[khoa] = { khoa: khoa, monId: kh.monId, ngay: ngay, gio: gio, phut: phut, ids: ids,
-          _ten: (mon && mon.ten) || kh.monId, _tieuDe: kh.cacMuc.map(function (m) { return m.tieuDe; }) };
-      }
+      if (sk.batDau + sk.phut > gioNgung) sangHomSau(sk);
+      datVaoNgay(sk);
     });
 
-    return Object.keys(ketQua).sort().map(function (k) {
-      var x = ketQua[k];
-      return {
-        khoa: x.khoa, monId: x.monId, ngay: x.ngay, gio: x.gio, phut: x.phut, ids: x.ids,
-        tieuDe: '[Ôn] ' + x._ten + ' · ' + x.ids.length + ' mục',
-        moTa: x._tieuDe.map(function (s) { return '• ' + s; }).join('\n')
-      };
+    /** Thứ tự phiên khi trùng giờ: môn còn ≤ 3 ngày đến thi trước (thi sớm hơn trước);
+     *  còn lại môn thuộc kém hơn trước: màu yếu nhất của các mục, rồi % nhớ trung bình thấp hơn. */
+    function uuTien(sk) {
+      var mon = duLieu.mon[sk.monId] || {};
+      var con = mon.ngayThi ? soNgay(sk.ngay, mon.ngayThi) : null;
+      var mau = 2, tongR = 0, soR = 0;
+      sk.cacMuc.forEach(function (m) {
+        var mm = mauHienTai(m, sk.ngay);
+        if (mm) mau = Math.min(mau, THU_TU_MAU[mm]);
+        var R = khaNangNho(m, sk.ngay);
+        if (R !== null) { tongR += R; soR++; }
+      });
+      return { gap: con !== null && con >= 1 && con <= 3, con: con, mau: mau, R: soR ? tongR / soR : 1 };
+    }
+    function soSanh(a, b) {
+      var x = a._uu, y = b._uu;
+      if (x.gap !== y.gap) return x.gap ? -1 : 1;
+      if (x.gap && x.con !== y.con) return x.con - y.con;
+      if (x.mau !== y.mau) return x.mau - y.mau;
+      if (x.R !== y.R) return x.R - y.R;
+      if (a._bd0 !== b._bd0) return a._bd0 - b._bd0;
+      return a.monId < b.monId ? -1 : 1;
+    }
+    function chong(a, b) { return a.batDau < b.batDau + b.phut && b.batDau < a.batDau + a.phut; }
+
+    /** Xếp nối tiếp một cụm trùng giờ thành phiên 1, 2, …; trả giờ kết thúc. */
+    function xepCum(cum, ngay) {
+      cum.forEach(function (sk) { sk._uu = uuTien(sk); });
+      cum.sort(soSanh);
+      var batDau = Math.min.apply(null, cum.map(function (sk) { return sk._bd0; }));
+      var ketThuc = batDau;
+      cum.forEach(function (sk, i) {
+        sk.batDau = tranhGioLop(cauHinh, ngay, i === 0 ? batDau : ketThuc + gianCach, sk.phut);
+        ketThuc = sk.batDau + sk.phut;
+        sk.phien = cum.length > 1 ? i + 1 : null;
+      });
+      return ketThuc;
+    }
+
+    function giaiNgay(ngay) {
+      var ds = theoNgay[ngay];
+      // Cùng một môn chồng giờ thì gộp thành một sự kiện (mỗi môn một sự kiện, không chia phiên với chính nó).
+      var gop = true;
+      while (gop) {
+        gop = false;
+        for (var i = 0; i < ds.length && !gop; i++) {
+          for (var j = i + 1; j < ds.length && !gop; j++) {
+            if (ds[i].monId === ds[j].monId && chong(ds[i], ds[j])) {
+              var a = ds[i], b = ds[j];
+              a.cacMuc = a.cacMuc.concat(b.cacMuc);
+              a.batDau = Math.min(a.batDau, b.batDau);
+              a.gioHen = Math.min(a.gioHen, b.gioHen);
+              a.phut = tinhPhut(a.cacMuc);
+              ds.splice(j, 1);
+              gop = true;
+            }
+          }
+        }
+      }
+      var lap = true;
+      while (lap) {
+        lap = false;
+        ds.forEach(function (sk) { if (sk._bd0 === undefined) sk._bd0 = sk.batDau; sk.batDau = sk._bd0; sk.phien = null; });
+        ds.sort(function (a, b) { return a._bd0 - b._bd0; });
+        var i = 0;
+        while (i < ds.length) {
+          var cum = [ds[i]], ketThuc = ds[i]._bd0 + ds[i].phut, j = i + 1;
+          while (j < ds.length && ds[j]._bd0 < ketThuc) {
+            cum.push(ds[j]);
+            ketThuc = xepCum(cum, ngay);
+            j++;
+          }
+          i = j;
+        }
+        // Phiên bị đẩy quá giờ ngưng → sang hôm sau, xếp lại ngày này.
+        for (var k = ds.length - 1; k >= 0; k--) {
+          if (ds[k].batDau + ds[k].phut > gioNgung) {
+            var sk = ds.splice(k, 1)[0];
+            delete sk._bd0;
+            sangHomSau(sk);
+            datVaoNgay(sk);
+            lap = true;
+          }
+        }
+      }
+    }
+
+    // Bước 2: xếp từng ngày theo thứ tự; ngày mới phát sinh do dời cũng được xếp.
+    var daXep = {};
+    for (;;) {
+      var conLai = Object.keys(theoNgay).filter(function (n) { return !daXep[n]; }).sort();
+      if (!conLai.length) break;
+      daXep[conLai[0]] = true;
+      giaiNgay(conLai[0]);
+    }
+
+    var ketQua = [];
+    Object.keys(theoNgay).sort().forEach(function (ngay) {
+      theoNgay[ngay].forEach(function (sk) {
+        var mon = duLieu.mon[sk.monId];
+        var ten = (mon && mon.ten) || sk.monId;
+        var gio = gioTuPhut(sk.batDau);
+        ketQua.push({
+          khoa: sk.monId + '_' + ngay + '_' + gio.replace(':', ''),
+          monId: sk.monId, ngay: ngay, gio: gio, phut: sk.phut, phien: sk.phien || null,
+          ids: sk.cacMuc.map(function (m) { return m.id; }),
+          tieuDe: '[Ôn] ' + ten + (sk.phien ? ' · Phiên ' + sk.phien : '') + ' · ' + sk.cacMuc.length + ' mục',
+          moTa: sk.cacMuc.map(function (m) { return '• ' + m.tieuDe; }).join('\n')
+        });
+      });
+    });
+    return ketQua.sort(function (a, b) {
+      return a.ngay !== b.ngay ? (a.ngay < b.ngay ? -1 : 1) : a.gio !== b.gio ? (a.gio < b.gio ? -1 : 1) : (a.phien || 0) - (b.phien || 0);
     });
   }
 

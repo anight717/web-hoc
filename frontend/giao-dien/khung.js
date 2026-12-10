@@ -529,6 +529,7 @@
   function thucHienDangXuat() {
     dongHopThoaiDangXuat();
     if (goc.WebHocAPI) goc.WebHocAPI.xoaMaBiMat();
+    if (goc.WebHocUI) goc.WebHocUI.monDangChon = null;
     trangThai.ketNoi = 'chua-kiem-tra';
     trangThai.lanKiemTraCuoi = null;
     hienCongXacThuc();
@@ -616,6 +617,7 @@
 
   goc.WebHocUI = {
     TABS: DANH_SACH_TAB.slice(),
+    monDangChon: null,
     chuyenTab: chuyenTab,
     tabHienTai: function () { return trangThai.tab; },
     vungTab: function (tabId) {
