@@ -40,7 +40,7 @@
 | T13 | Tab Môn học (thêm môn, ngày/giờ/hình thức thi, hồ sơ môn) | Gemini | Xong | T12 |
 | T14 | Tab Tổng quát (lịch thi + đếm ngược, đến hạn theo môn) | Gemini | Xong | T13 |
 | T15 | Tab Học (nhập câu, sửa/xóa, chạy lượt Học) | Gemini | Xong | T24 |
-| T16 | Tab Ôn tập (Nhớ lại / Trắc nghiệm, gợi ý, đáp án) | Gemini | Chờ duyệt | T27 |
+| T16 | Tab Ôn tập (Nhớ lại / Trắc nghiệm, gợi ý, đáp án) | Gemini | Xong | T27 |
 | T17 | Tab Sổ lỗi | Gemini | Chờ | T16 |
 | T18 | Tab Rep | Gemini | Chờ | T12 |
 | T19 | Góc hỏi và hộp thư Claude | Gemini | Chờ | T16 |
@@ -51,7 +51,7 @@
 | T24 | Lớp dữ liệu tab Học: bộ điều khiển lượt Học, sửa/xóa/nhập nhiều câu, giải thích chi tiết + kiểm thử | Claude | Xong | T14 |
 | T25 | Tải file lên web (SPEC 3.3): kiểm tra file, nhập thẳng vào web hoặc máy chủ lưu vào 02 + kiểm thử. Gửi thiết kế cho người dùng duyệt trước | Claude | Chờ | T23 |
 | T26 | Giao diện tải file lên: chọn "Chỉ nhập vào web" hoặc "Lưu vào 02 rồi chọn câu" | Gemini | Chờ | T25 |
-| T27 | Lớp dữ liệu tab Ôn tập: chia phần theo chủ đề, bộ điều khiển lượt Ôn (câu theo cấp, hỏi lại, câu Cấp 1, sổ lỗi), giải thích chi tiết mục + kiểm thử | Claude | Chờ duyệt | T15 |
+| T27 | Lớp dữ liệu tab Ôn tập: chia phần theo chủ đề, bộ điều khiển lượt Ôn (câu theo cấp, hỏi lại, câu Cấp 1, sổ lỗi), giải thích chi tiết mục + kiểm thử | Claude | Xong | T15 |
 | T28 | Đề xuất Gemini (đã duyệt): `cauHienTai()` lượt Ôn trả `boiCanh`; thêm `dapAnGocChoTuCham()` (chỉ mở sau khi chấm Gemini lỗi) + kiểm thử | Claude | Xong | T16 |
 | T29 | Tab Ôn tập dùng `boiCanh` (hiện đoạn đọc chung) và `dapAnGocChoTuCham()` (thay cho đọc thẳng dữ liệu khi tự chấm) | Gemini | Chờ | T28 |
 
