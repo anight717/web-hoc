@@ -1,6 +1,6 @@
 # SPEC — Web học
 
-> Bản 0.5 · 10/12/2026 · Claude soạn, chờ người dùng duyệt. (0.3: luật chia phiên lịch [Ôn] mục 7; nguyên tắc rà chéo mục 2. 0.4: lượt Học 4.11–4.13, sửa/xóa câu Học, `giaiThichAI`. 0.5: đề xuất cải tiến chéo mục 2.)
+> Bản 0.6 · 10/12/2026 · Claude soạn, chờ người dùng duyệt. (0.3: luật chia phiên lịch [Ôn] mục 7; nguyên tắc rà chéo mục 2. 0.4: lượt Học 4.11–4.13, sửa/xóa câu Học, `giaiThichAI`. 0.5: đề xuất cải tiến chéo mục 2. 0.6: nguồn dữ liệu mục 3.3; đề xuất trong mọi lần trao đổi mục 2.)
 > Đây là luật chung của repo. Khi code, TASKS.md, HANDOFF.md hay lời dặn trong chat mâu thuẫn với file này thì **file này đúng**. Muốn đổi logic thì sửa SPEC.md trước, người dùng duyệt, rồi mới sửa code.
 
 ---
@@ -64,6 +64,7 @@ Khi plugin đổi luật → Claude cập nhật SPEC.md → người dùng duy�
 - Không sửa file của bên kia. Cần đổi → ghi yêu cầu vào TASKS.md.
 - **Lỗi của ai người đó sửa.** Bên nào cũng được rà phần của bên kia trong lượt mình làm; thấy lỗi thì ghi vào mục "Yêu cầu giữa hai bên" trong TASKS.md (file, dòng, lỗi gì, đề xuất sửa), không tự sửa.
 - **Đề xuất cải tiến chéo.** Mỗi lượt, khi rà phần của bên kia, bên làm việc ghi thêm đề xuất cải tiến (nếu có, không bắt buộc) vào mục "Đề xuất cải tiến" trong TASKS.md: phần nào, đề xuất gì, lợi ích, ảnh hưởng. Đề xuất **chỉ được làm sau khi người dùng duyệt**; người dùng đổi trạng thái. Việc được duyệt thì bên giữ file đó làm, như một việc mới trong TASKS.
+- **Đề xuất trong mọi lần trao đổi.** Ngoài lúc rà chéo, ở mọi lệnh và lần trao đổi với người dùng, Claude và Gemini đều có thể nêu thêm đề xuất cải tiến (nếu có, không bắt buộc), ngắn gọn, tách riêng khỏi phần trả lời chính. Đề xuất chỉ là đề nghị: không làm khi người dùng chưa duyệt.
 - Claude rà soát mọi thay đổi của Gemini trước khi người dùng dùng thật.
 - File hoặc dòng có tác động trực tiếp (đổi cách web, GitHub, Apps Script, Drive hoạt động, hoặc là chỉ dẫn AI khác làm theo) phải báo người dùng duyệt trước khi dùng.
 
@@ -86,7 +87,6 @@ Ngày `YYYY-MM-DD`, giờ `HH:MM`, giờ Việt Nam (`Asia/Ho_Chi_Minh`). Thời
   "mon":    { "<monId>": { } },
   "muc":    { "<mucId>": { } },
   "cauHoi": { "<cauHoiId>": { } },
-  "kho":    { "<khoId>": { } },
   "soLoi":  { "<loiId>": { } },
   "ngay":   { "<YYYY-MM-DD>": { } },
   "lich":   { "<monId>_<YYYY-MM-DD>_<HHMM>": { } },
@@ -129,13 +129,13 @@ Ngày `YYYY-MM-DD`, giờ `HH:MM`, giờ Việt Nam (`Asia/Ho_Chi_Minh`). Thời
 
 Mục mới: `cap 1, bac 0, khoang null, heSo 1, mau null, ngayOnKe null, lanCuoi null, gioHen null, soXanh [], trangThai "moi", luotTN 0, khoaNhoLai false, tgTB null, lichSu [], giaiThich null`.
 
-**`cauHoi`** (kho Học, chỉ câu người dùng cung cấp): `monId, chuDe, nhom, thuTuNhom, cauHoi, luaChon, dapAn, giaiThich, boiCanh, nguonGoc, nguon, lanLam (toàn bộ), soLam, soDung, lanCuoi, dungLanCuoi, taoLuc, daHoc, ngayHoc, mucId, giaiThichAI`.
+**`cauHoi`** (kho Học, chỉ câu người dùng cung cấp): `monId, chuDe, nhom, thuTuNhom, cauHoi, luaChon, dapAn, giaiThich, boiCanh, nguonGoc, nguon, lanLam (toàn bộ), soLam, soDung, lanCuoi, dungLanCuoi, taoLuc, daHoc, ngayHoc, mucId, giaiThichAI, nguonNhap`.
 - `luaChon`: trắc nghiệm có từ 2 lựa chọn; `dapAn` là chỉ số lựa chọn đúng. Tự luận: `luaChon` rỗng, `dapAn` là chữ.
 - `giaiThich`: giải thích **người dùng nhập**, không bao giờ bị ghi đè. `giaiThichAI`: giải thích hai tầng Gemini soạn (6.4) `{giaiThich, nguon, nguoiSoan, soanLuc}`, null khi chưa soạn hoặc câu vừa bị sửa nội dung.
 - `boiCanh`: đoạn đọc chung của nhóm (cụm đọc hiểu).
 - `lanLam`: mỗi lần làm `{lan (1·2), ngay, gio, tracNghiem, chon, traLoi, phanTram, saiBanChat, xemDapAn, boQua, dungGoiY, goiYNho, chacChan, giay, nguoiCham, choClaude, lyDoClaude, dung}`.
 
-**`kho`** (trung chuyển từ nhánh phụ): mục chờ `{monId}-kho-{kieu}-{n}` và đoạn đọc chung `{monId}-doan-{nn}`, trường như skill `web-hoc`, thêm `nhom, thuTuNhom`. Trạng thái "cho" · "da-them" · "bo-qua".
+**`nguonNhap`** (trên `cauHoi` và `muc` nhập từ thư viện 02 hoặc từ file): `{ loai ("thu-vien-02" · "tai-len"), fileId, tenFile, maCau, nhapLuc }`. Không có trường `kho` riêng: kho nguồn là thư mục 02 (mục 3.3).
 
 **`soLoi`**: `mucId, cauHoiId, monId, tieuDe, ngay, cauHoi, traLoi, saiGi, chacChan, uuTien, loaiLoi, cachDung, ngayLamLai, daLamLai, taskId`.
 
@@ -178,6 +178,23 @@ Mục mới: `cap 1, bac 0, khoang null, heSo 1, mau null, ngayOnKe null, lanCuo
 - `lyDo` (với "cham-lai"): "khong-dong-y" · "sai-ban-chat" · "kho" · "het-luot-gemini".
 - `trangThai`: "cho" → "da-tra-loi". Không xóa thư; người dùng bấm "đã xem" thì `daXem: true`.
 - Claude xử lý hộp thư khi người dùng mở chat và nhờ đọc, dùng **Opus 5.5, mức suy nghĩ trung bình**.
+
+---
+
+### 3.3 Nguồn dữ liệu đưa vào Web học *(người dùng chốt 10/12/2026)*
+
+**Thư viện gốc — `Web học/02 Tài liệu gốc/` trên Drive.** Đây là kho nguồn. **Không tự nhập toàn bộ** vào web.
+- Web chỉ đọc **file đã soạn sẵn có cấu trúc** (định dạng chốt ở T22, theo mẫu thư mục `02-Du-lieu-web`). Tài liệu thô (nguồn nguyên văn, ảnh gốc) web không đọc; khi người dùng nhờ, Claude soạn thành file có cấu trúc và lưu lại vào 02.
+- **Bất cứ lúc nào** trên web, người dùng mở thư viện (máy chủ đọc thư mục 02 ngay lúc mở), chọn môn → file → câu, rồi "Vào Học" hoặc "Vào Ôn".
+- Câu đã nhập được **lưu hẳn trong dữ liệu web** (`webhoc-data.json`), không phụ thuộc Drive nữa, đến khi người dùng xóa. Drive không làm kho trung gian.
+- Mỗi câu đã nhập ghi `nguonNhap` (file, mã câu, lúc nhập) để thư viện hiện "Đã nhập" và không nhập trùng. Xóa câu trên web thì có thể nhập lại.
+
+**Thêm thủ công — ba cách:**
+1. **Bỏ file vào 02 bằng Drive.** Lần mở thư viện kế tiếp, web thấy file đó.
+2. **Nhập trên web, không qua 02:** nhập từng câu hoặc bảng nhiều câu (tab Học, T15), hoặc tải file lên rồi nhập thẳng vào web (T25, T26).
+3. **Tải file lên web và lưu vào 02:** máy chủ ghi file vào thư mục môn trong 02, rồi người dùng chọn câu như khi duyệt thư viện (T25, T26).
+
+Không lấy dữ liệu từ Web học cũ (mục 11) hay nguồn nào khác.
 
 ---
 
@@ -471,7 +488,7 @@ Tổng quát · Học · Ôn tập · Rep · Môn học · Sổ lỗi · Góc h�
 - **Tổng quát:** đầu trang là **lịch thi các môn**: tên môn, ngày và giờ thi, hình thức thi, **đếm ngược ngày + giờ**. Tiếp theo: đến hạn hôm nay theo từng môn, lỗi cần làm lại, giờ tập trung hôm nay so với trần, lịch [Ôn] hôm nay, nhịp ôn 14 ngày.
 - **Học / Ôn tập:** chọn môn trước; một lượt chỉ một môn. Ôn có hai chế độ mỗi lượt: *Ở nhà · Nhớ lại* / *Ở ngoài · Trắc nghiệm* (chỉ lấy mục được ôn trắc nghiệm, 4.5). Chọn mức chắc chắn trước khi xem kết quả. Có hai nút riêng "Xin gợi ý" và "Xem đáp án".
 - **Rep:** theo *Quy chuẩn rep*: chọn trạng thái Cao / Bình thường / Yếu / Cạn → gợi ý độ dài và nghỉ; đếm ngược; chuông; gia hạn ở phút 50 khi Cao (một lần, tối đa 90); phép thử 2 phút; đóng rep ghi điểm dừng, bước sau, mục tiêu / đạt; tổng giờ tập trung hôm nay so với `tran`. Cạn → không mở rep tập trung.
-- **Môn học:** danh sách môn, hồ sơ từng môn theo chủ đề (mục, câu hỏi, lịch sử, `R`), kho trung chuyển, nhập ngày/giờ/hình thức thi.
+- **Môn học:** danh sách môn, hồ sơ từng môn theo chủ đề (mục, câu hỏi, lịch sử, `R`), thư viện 02 Tài liệu gốc (mục 3.3), nhập ngày/giờ/hình thức thi.
 - **Sổ lỗi:** theo môn, "chắc mà sai" lên đầu.
 - **Góc hỏi:** mục 6.2; xem thư Claude đã trả lời.
 

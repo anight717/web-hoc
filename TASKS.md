@@ -11,6 +11,7 @@
 - Chỉ nhận việc của mình. Cần bên kia sửa gì → thêm một dòng vào mục **Yêu cầu giữa hai bên**, không tự sửa file của bên kia.
 - **Lỗi của ai người đó sửa.** Trong lượt của mình, mỗi bên được rà phần của bên kia; thấy lỗi thì ghi vào **Yêu cầu giữa hai bên** (file, dòng, lỗi gì, đề xuất sửa).
 - **Đề xuất cải tiến chéo.** Cũng trong lượt đó, nếu thấy phần của bên kia có thể làm tốt hơn thì ghi vào **Đề xuất cải tiến** (không bắt buộc). Không tự làm: chờ người dùng duyệt. Được duyệt → bên giữ file thêm thành việc mới.
+- **Đề xuất trong mọi lần trao đổi.** Ở mọi lệnh và lần trao đổi với người dùng, mỗi bên đều có thể nêu thêm đề xuất cải tiến (nếu có), tách riêng khỏi phần trả lời chính; chỉ làm khi người dùng duyệt.
 - Việc phát sinh → thêm dòng mới với mã kế tiếp, không xóa dòng cũ.
 
 ---
@@ -45,9 +46,11 @@
 | T19 | Góc hỏi và hộp thư Claude | Gemini | Chờ | T16 |
 | T20 | Rà và nối từng tab sau mỗi lượt Gemini | Claude | Chờ | mỗi tab |
 | T21 | Lịch [Ôn] trùng giờ: chia phiên nối tiếp theo luật người dùng (SPEC 7) + kiểm thử | Claude | Chờ duyệt | T14 |
-| T22 | Lớp dữ liệu kho trung chuyển trong `du-lieu.js` (đối chiếu skill `web-hoc`) + kiểm thử | Claude | Chờ | T15 |
-| T23 | Giao diện kho trung chuyển trong tab Môn học | Gemini | Chờ | T22 |
+| T22 | Thư viện 02 (SPEC 3.3): định dạng file có cấu trúc (theo mẫu `02-Du-lieu-web`), máy chủ liệt kê/đọc thư mục 02, lớp dữ liệu nhập câu vào Học/Ôn có `nguonNhap`, chống nhập trùng + kiểm thử. Gửi thiết kế cho người dùng duyệt trước khi viết code | Claude | Chờ | T15 |
+| T23 | Giao diện thư viện 02: duyệt môn → file → câu, "Vào Học" / "Vào Ôn", hiện "Đã nhập" | Gemini | Chờ | T22 |
 | T24 | Lớp dữ liệu tab Học: bộ điều khiển lượt Học, sửa/xóa/nhập nhiều câu, giải thích chi tiết + kiểm thử | Claude | Chờ duyệt | T14 |
+| T25 | Tải file lên web (SPEC 3.3): kiểm tra file, nhập thẳng vào web hoặc máy chủ lưu vào 02 + kiểm thử. Gửi thiết kế cho người dùng duyệt trước | Claude | Chờ | T23 |
+| T26 | Giao diện tải file lên: chọn "Chỉ nhập vào web" hoặc "Lưu vào 02 rồi chọn câu" | Gemini | Chờ | T25 |
 
 ## Giai đoạn 2 (chưa mở)
 
