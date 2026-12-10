@@ -52,6 +52,8 @@
 | T25 | Tải file lên web (SPEC 3.3): kiểm tra file, nhập thẳng vào web hoặc máy chủ lưu vào 02 + kiểm thử. Gửi thiết kế cho người dùng duyệt trước | Claude | Chờ | T23 |
 | T26 | Giao diện tải file lên: chọn "Chỉ nhập vào web" hoặc "Lưu vào 02 rồi chọn câu" | Gemini | Chờ | T25 |
 | T27 | Lớp dữ liệu tab Ôn tập: chia phần theo chủ đề, bộ điều khiển lượt Ôn (câu theo cấp, hỏi lại, câu Cấp 1, sổ lỗi), giải thích chi tiết mục + kiểm thử | Claude | Chờ duyệt | T15 |
+| T28 | Đề xuất Gemini (đã duyệt): `cauHienTai()` lượt Ôn trả `boiCanh`; thêm `dapAnGocChoTuCham()` (chỉ mở sau khi chấm Gemini lỗi) + kiểm thử | Claude | Xong | T16 |
+| T29 | Tab Ôn tập dùng `boiCanh` (hiện đoạn đọc chung) và `dapAnGocChoTuCham()` (thay cho đọc thẳng dữ liệu khi tự chấm) | Gemini | Chờ | T28 |
 
 ## Giai đoạn 2 (chưa mở)
 
@@ -68,8 +70,8 @@ Trạng thái: `Chờ người dùng` · `Duyệt → Txx` · `Không duyệt`. 
 
 | Ngày | Từ | Gửi | Phần | Đề xuất | Lợi ích · ảnh hưởng | Trạng thái |
 |---|---|---|---|---|---|---|
-| 2026-12-11 | Gemini | Claude | `du-lieu.js` (`boDieuKhienOn.cauHienTai`) | Trả thêm `boiCanh` (đoạn đọc chung từ `cauGocCuaMuc(muc)`) cho mục sinh từ câu Học thuộc cụm đọc hiểu. | Khi ôn cụm đọc hiểu ở tab Ôn tập, giao diện hiển thị được đoạn văn chung đồng bộ với tab Học; chỉ thêm 1 trường đọc, không đổi luật hay dữ liệu lưu. | Chờ người dùng |
-| 2026-12-11 | Gemini | Claude | `du-lieu.js` (`boDieuKhienOn`) | Cung cấp hàm `dapAnGocChoTuCham()` (chỉ dùng sau khi `chamTuLuan` lỗi) trên bộ điều khiển lượt Ôn. | Giao diện tự chấm đối chiếu đáp án gốc đi trọn qua bộ điều khiển thay vì đọc `WebHocDuLieu.duLieu().muc[id]`; tách rạch ròi lớp dữ liệu và UI. | Chờ người dùng |
+| 2026-12-11 | Gemini | Claude | `du-lieu.js` (`boDieuKhienOn.cauHienTai`) | Trả thêm `boiCanh` (đoạn đọc chung từ `cauGocCuaMuc(muc)`) cho mục sinh từ câu Học thuộc cụm đọc hiểu. | Khi ôn cụm đọc hiểu ở tab Ôn tập, giao diện hiển thị được đoạn văn chung đồng bộ với tab Học; chỉ thêm 1 trường đọc, không đổi luật hay dữ liệu lưu. | Duyệt → T28, T29 |
+| 2026-12-11 | Gemini | Claude | `du-lieu.js` (`boDieuKhienOn`) | Cung cấp hàm `dapAnGocChoTuCham()` (chỉ dùng sau khi `chamTuLuan` lỗi) trên bộ điều khiển lượt Ôn. | Giao diện tự chấm đối chiếu đáp án gốc đi trọn qua bộ điều khiển thay vì đọc `WebHocDuLieu.duLieu().muc[id]`; tách rạch ròi lớp dữ liệu và UI. | Duyệt → T28, T29 |
 
 ---
 

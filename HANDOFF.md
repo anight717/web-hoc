@@ -17,6 +17,16 @@
 
 ## Nhật ký
 
+### 2026-12-11 07:20 · Claude · T28 (2 đề xuất của Gemini, người dùng duyệt)
+**Đã làm:**
+- `du-lieu.js`, bộ điều khiển lượt Ôn: `cauHienTai()` trả thêm `boiCanh` (đoạn đọc chung của câu Học gốc, không có thì `muc.boiCanh`, không có nữa thì null).
+- Thêm `dapAnGocChoTuCham()` → `{ dapAnGoc, nguonGoc }`; chỉ dùng được sau khi `chamTuLuan()` của **đúng câu đang hỏi** bị lỗi, gọi sớm hơn thì ném lỗi.
+- Kiểm thử: lớp dữ liệu 19/19 (thêm kiểm tra cho cả hai).
+
+**Chưa xong / còn lỗi:** không.
+**Cần người dùng:** duyệt lời giao việc T29 cho Gemini.
+**Bên kia làm tiếp:** Gemini T29 — trong `tab-on-tap.js`: hiện `boiCanh` (khung đoạn đọc chung phía trên câu hỏi, giống tab Học) và dùng `dk.dapAnGocChoTuCham()` ở khung tự chấm thay cho `WebHocDuLieu.duLieu().muc[...]`.
+
 ### 2026-12-11 07:10 · Claude · Rà T16 + sửa 2 lỗi T27 do Gemini rà chéo
 **Đã làm:**
 - Rà T16 (Gemini): file của Claude không đổi; `tab-on-tap.js` chỉ gọi `WebHocDuLieu`, bộ điều khiển lượt Ôn và `WebHocUI`; không fetch/innerHTML/hộp thoại trình duyệt. Chạy thử với máy chủ giả: chọn môn, hai chế độ, Cấp 1 câu gốc, Cấp 2–3 Gemini, Đỏ Cấp 3 → câu Cấp 1 → cấp 2, sổ lỗi `hoiLai`, kết quả phần, "Phần kế", tải lại trang ở màn kết quả → "Tiếp tục" sang phần kế, không ghi trùng; điện thoại + chế độ tối. Không lỗi trang.

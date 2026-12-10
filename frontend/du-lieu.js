@@ -731,8 +731,10 @@
         });
         return hua.then(function (c) {
           var daLam = Object.keys(luot.ds).filter(function (k) { return luot.ds[k].lan.length; }).length;
+          var goc = cauGocCuaMuc(muc);
           return {
             muc: { id: muc.id, tieuDe: muc.tieuDe, chuDe: muc.chuDe, nhom: muc.nhom, mauHienTai: TT().mauHienTai(muc, homNay()) },
+            boiCanh: (goc && goc.boiCanh) || muc.boiCanh || null,
             cau: { cauHoi: c.cauHoi, luaChon: c.luaChon, tracNghiem: c.tracNghiem, nguon: c.nguon, cap: c.cap },
             kieu: dau.kieu, laHoiLai: dau.kieu === 'hoi-lai', laCauCap1: dau.kieu === 'cap1', goiYNho: !!dau.goiYNho,
             thuTu: Math.min(daLam + 1, luot.tong), tong: luot.tong, soPhan: luot.soPhan + 1, tongPhan: luot.cacPhan.length,
@@ -754,10 +756,23 @@
       /** Chấm nhớ lại bằng Gemini (chưa ghi). Lỗi → giao diện cho tự chấm rồi gọi traLoi({ tuCham }). */
       chamTuLuan: function (traLoi) {
         var o = cauDaSoan(), mon = canDuLieu().mon[o.muc.monId] || {};
+        var x = luot.ds[o.dau.id];
         return API().chamGemini({
           monTen: mon.ten, cap: o.cau.cap, cauHoi: o.cau.cauHoi, dapAnGoc: o.muc.dapAnGoc, nguonGoc: o.muc.nguonGoc,
-          dungGoiY: o.dau.kieu === 'chinh' && !!luot.ds[o.dau.id].dungGoiY, traLoi: traLoi
+          dungGoiY: o.dau.kieu === 'chinh' && !!x.dungGoiY, traLoi: traLoi
+        }).catch(function (loi) {
+          x.choTuCham = o.dau.kieu; luuTam();
+          throw loi;
         });
+      },
+      /**
+       * Đáp án gốc để người dùng tự đối chiếu — CHỈ dùng sau khi chamTuLuan lỗi (Gemini chưa chấm được)
+       * ở đúng câu đang hỏi. Trả { dapAnGoc, nguonGoc }. Gọi khi chưa được phép → ném lỗi.
+       */
+      dapAnGocChoTuCham: function () {
+        var o = cauDaSoan(), x = luot.ds[o.dau.id];
+        if (x.choTuCham !== o.dau.kieu) throw new Error('Chỉ xem đáp án gốc để tự chấm khi Gemini chưa chấm được câu này.');
+        return { dapAnGoc: o.muc.dapAnGoc, nguonGoc: o.muc.nguonGoc || null };
       },
       /**
        * Ghi câu trả lời. Trắc nghiệm: { chon, chacChan, giay }. Nhớ lại: { traLoi, chacChan, giay, cham } hoặc { ..., tuCham }.

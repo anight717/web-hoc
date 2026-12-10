@@ -248,7 +248,7 @@ async function kt(ten, fn) { await fn(); dem++; console.log('✓ ' + ten); }
     const muc = (o) => Object.assign(T.mucMoi({ monId: 'on-thu', tieuDe: o.tieuDe, dapAnGoc: o.dapAnGoc || 'đáp án', chuDe: o.chuDe }),
       { trangThai: 'dang-on', bac: 1, khoang: 1, lanCuoi: hq, ngayOnKe: t, mau: 'xanh', lichSu: [{ ngay: hq, cauHoi: 'câu cũ ' + o.tieuDe }] }, o.them || {});
     S.mon['on-thu'] = { ten: 'Ôn thử', hinhThuc: 'Tự luận', heSo: 1, _v: 1 };
-    S.cauHoi['on-thu-q-goc'] = { monId: 'on-thu', chuDe: 'C1', cauHoi: 'Câu gốc TN?', luaChon: ['p', 'q'], dapAn: 1, daHoc: true, mucId: 'on-thu-m-a', _v: 1 };
+    S.cauHoi['on-thu-q-goc'] = { monId: 'on-thu', chuDe: 'C1', cauHoi: 'Câu gốc TN?', luaChon: ['p', 'q'], dapAn: 1, daHoc: true, mucId: 'on-thu-m-a', boiCanh: 'Đoạn đọc chung', _v: 1 };
     S.muc['on-thu-m-a'] = muc({ tieuDe: 'Câu gốc TN?', dapAnGoc: 'q', chuDe: 'C1', them: { cauHoiId: 'on-thu-q-goc' } });       // cấp 1 → câu gốc
     S.muc['on-thu-m-b'] = muc({ tieuDe: 'Mục B', chuDe: 'C1', them: { cap: 2, bac: 2 } });                                        // cấp 2 → Gemini
     S.muc['on-thu-m-c'] = muc({ tieuDe: 'Mục C', chuDe: 'C2', them: { mau: 'do' } });                                            // phần C2 có Đỏ → trước
@@ -287,7 +287,16 @@ async function kt(ten, fn) { await fn(); dem++; console.log('✓ ' + ten); }
     const ds2 = [];
     while ((c = await L2.cauHienTai())) {
       ds2.push([c.muc.tieuDe, c.kieu, c.cau.nguon]);
+      assert.equal(c.boiCanh, c.muc.tieuDe === 'Câu gốc TN?' ? 'Đoạn đọc chung' : null, 'T28: trả đoạn đọc chung của câu gốc');
       if (c.kieu === 'chinh' && c.muc.tieuDe === 'Mục B') L2.xemDapAn('', null);
+      else if (c.kieu === 'hoi-lai') {
+        // T28: đáp án gốc để tự chấm chỉ mở sau khi Gemini chấm lỗi ở đúng câu này
+        assert.throws(() => L2.dapAnGocChoTuCham(), /Gemini chưa chấm/);
+        global.chamGia = null;
+        await assert.rejects(L2.chamTuLuan('được'));
+        assert.deepEqual(L2.dapAnGocChoTuCham(), { dapAnGoc: 'đáp án', nguonGoc: null });
+        L2.traLoi({ traLoi: 'được', tuCham: { phanTram: 88, saiBanChat: false } });
+      }
       else L2.traLoi({ traLoi: 'được', tuCham: { phanTram: 88, saiBanChat: false } });
     }
     assert.deepEqual(ds2.sort(), [['Câu gốc TN?', 'chinh', 'cau-goc'], ['Mục B', 'chinh', 'cau-goc-du-phong'], ['Mục B', 'hoi-lai', 'cau-goc-du-phong']].sort());
