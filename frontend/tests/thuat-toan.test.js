@@ -308,4 +308,70 @@ kt('4.12 kết thúc lượt Học: màu theo lần đầu, mục mới Cấp 1 
   assert.equal(theo.q1.soLam, 2); assert.equal(theo.q1.soDung, 1);
 });
 
+// ---- Lượt Ôn (T27) ----
+const T0 = '2026-12-20';
+const NOW_ON = Date.UTC(2026, 11, 20, 13, 0); // 20/12 20:00 VN
+const mucOnT = (id, o) => Object.assign({ id, monId: 'm', chuDe: 'A', tieuDe: 'Mục ' + id, dapAnGoc: 'đáp án ' + id, cap: 1, bac: 1, khoang: 1, heSo: 1,
+  mau: 'xanh', ngayOnKe: T0, lanCuoi: '2026-12-19', soXanh: [], trangThai: 'dang-on', luotTN: 0, khoaNhoLai: false, lichSu: [] }, o);
+
+kt('Ôn · chia phần theo chủ đề; phần có Đỏ lên trước; chủ đề > 15 mục tách tiếp, nhóm đi trọn', () => {
+  const ds = [mucOnT('a1', { chuDe: 'A' }), mucOnT('b1', { chuDe: 'B', mau: 'do' }), mucOnT('a2', { chuDe: 'A' })];
+  assert.deepEqual(T.chiaPhanOn(ds, T0).map((p) => [p.chuDe, p.ids]), [['B', ['b1']], ['A', ['a1', 'a2']]]);
+  const nhieu = Array.from({ length: 14 }, (_, i) => mucOnT('x' + i, { chuDe: 'C' }))
+    .concat([1, 2, 3].map((i) => mucOnT('g' + i, { chuDe: 'C', nhom: 'g', thuTuNhom: i })));
+  const p = T.chiaPhanOn(nhieu, T0);
+  assert.deepEqual(p.map((x) => x.ids.length), [14, 3]);
+  assert.deepEqual(p[1].ids, ['g1', 'g2', 'g3']);
+});
+
+kt('Ôn · sai lần đầu → hỏi lại một lần ở cuối; Đỏ Cấp 3–4 → hỏi NGAY câu Cấp 1 (thay hỏi lại)', () => {
+  const m1 = mucOnT('m1'), m2 = mucOnT('m2', { cap: 3, bac: 3 }), m3 = mucOnT('m3');
+  const L = T.taoLuotOn('m', 'nho-lai', [{ chuDe: 'A', ids: ['m1', 'm2', 'm3'] }], 0, NOW_ON);
+  assert.equal(T.capCauOn(m2, 'chinh'), 3); assert.equal(T.capCauOn(m2, 'cap1'), 1);
+  assert.deepEqual(T.ghiTraLoiOn(L, m1, { traLoi: 'x', phanTram: 60 }), { mau: 'vang', hoiLai: true, hoiCap1: false, boQua: false });
+  assert.deepEqual(T.ghiTraLoiOn(L, m2, { traLoi: 'y', phanTram: 20 }), { mau: 'do', hoiLai: false, hoiCap1: true, boQua: false });
+  assert.deepEqual(L.hangDoi.map((h) => h.id + ':' + h.kieu), ['m2:cap1', 'm3:chinh', 'm1:hoi-lai']);
+  assert.equal(T.ghiTraLoiOn(L, m2, { traLoi: 'y', phanTram: 90 }).hoiLai, false, 'câu Cấp 1 không hỏi thêm');
+  assert.equal(T.ghiTraLoiOn(L, m3, { xemDapAn: true, traLoi: '' }).boQua, true);
+  assert.deepEqual(L.hangDoi.map((h) => [h.id, h.kieu, h.goiYNho]), [['m1', 'hoi-lai', false], ['m3', 'hoi-lai', true]]);
+});
+
+kt('Ôn · trắc nghiệm: đúng + Chắc = Xanh; đúng + Không chắc = Vàng; gợi ý → tối đa Vàng', () => {
+  const a = mucOnT('a'), b = mucOnT('b'), c = mucOnT('c');
+  const L = T.taoLuotOn('m', 'trac-nghiem', [{ chuDe: 'A', ids: ['a', 'b', 'c'] }], 0, NOW_ON);
+  assert.equal(T.ghiTraLoiOn(L, a, { tracNghiem: true, dung: true, chon: 1, chacChan: 'chac' }).mau, 'xanh');
+  assert.equal(T.ghiTraLoiOn(L, b, { tracNghiem: true, dung: true, chon: 1, chacChan: 'khong-chac' }).mau, 'vang');
+  L.ds.c.dungGoiY = true;
+  assert.equal(T.ghiTraLoiOn(L, c, { tracNghiem: true, dung: true, chon: 1, chacChan: 'chac' }).mau, 'vang');
+});
+
+kt('Ôn · kết thúc phần: cập nhật mục, Cấp 1 quyết cấp, sổ lỗi một dòng kèm kết quả hỏi lại, mục chưa xong không đổi', () => {
+  const duLieu = { cauHinh: { nganSach: 60 }, mon: { m: { ten: 'M' } },
+    muc: { m1: mucOnT('m1'), m2: mucOnT('m2', { cap: 3, bac: 3 }), m3: mucOnT('m3', { cap: 4, bac: 4 }), m4: mucOnT('m4') } };
+  ['m1', 'm2', 'm3', 'm4'].forEach((k) => delete duLieu.muc[k].id);
+  const g = (id) => Object.assign({ id }, duLieu.muc[id]);
+  const L = T.taoLuotOn('m', 'nho-lai', [{ chuDe: 'A', ids: ['m1', 'm2', 'm3', 'm4'] }], 0, NOW_ON);
+  T.ghiTraLoiOn(L, g('m1'), { traLoi: 'x', phanTram: 30, cauHoi: 'Q1' });           // Đỏ → hỏi lại cuối
+  T.ghiTraLoiOn(L, g('m2'), { traLoi: 'y', phanTram: 10, cauHoi: 'Q2' });           // Đỏ cấp 3 → Cấp 1 ngay
+  T.ghiTraLoiOn(L, g('m2'), { traLoi: 'y', phanTram: 95, cauHoi: 'Q2-c1' });        // Cấp 1 Xanh → cấp 2
+  T.ghiTraLoiOn(L, g('m3'), { traLoi: 'z', phanTram: 10 });                         // Đỏ cấp 4 → Cấp 1 (dừng trước khi làm)
+  // dừng sớm: m3 chưa trả lời câu Cấp 1, m4 chưa làm, m1 chưa hỏi lại
+  const kq = T.ketThucLuotOn(L, duLieu, NOW_ON);
+  const theo = Object.fromEntries(kq.cacMuc.map((x) => [x.id, x.muc]));
+  assert.deepEqual(Object.keys(theo).sort(), ['m1', 'm2']);
+  assert.deepEqual(kq.boQua, ['m3']);
+  assert.deepEqual([theo.m1.mau, theo.m1.bac, theo.m1.khoang], ['do', 1, 1]);
+  assert.deepEqual([theo.m2.mau, theo.m2.cap, theo.m2.lichSu[0].hinhThuc], ['do', 2, 'nho-lai']);
+  assert.equal(kq.cacLoi.length, 2);
+  assert.equal(kq.cacLoi.find((l) => l.mucId === 'm2').hoiLai.kieu, 'cap1');
+  assert.equal(kq.cacLoi.find((l) => l.mucId === 'm1').hoiLai, undefined);
+  // Hỏi lại xong: ghi vào cùng dòng lỗi
+  const L2 = T.taoLuotOn('m', 'nho-lai', [{ chuDe: 'A', ids: ['m4'] }], 0, NOW_ON);
+  T.ghiTraLoiOn(L2, g('m4'), { traLoi: 'x', phanTram: 60, cauHoi: 'Q4' });
+  T.ghiTraLoiOn(L2, g('m4'), { traLoi: 'x', phanTram: 90, cauHoi: 'Q4' });
+  const kq2 = T.ketThucLuotOn(L2, duLieu, NOW_ON);
+  assert.equal(kq2.cacMuc[0].muc.mau, 'vang', 'màu theo lần đầu');
+  assert.deepEqual([kq2.cacLoi.length, kq2.cacLoi[0].hoiLai.mau, kq2.cacLoi[0].hoiLai.kieu], [1, 'xanh', 'hoi-lai']);
+});
+
 console.log('\nĐạt ' + dem + ' kiểm thử.');

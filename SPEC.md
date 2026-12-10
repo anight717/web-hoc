@@ -1,6 +1,6 @@
 # SPEC — Web học
 
-> Bản 0.6 · 10/12/2026 · Claude soạn, chờ người dùng duyệt. (0.3: luật chia phiên lịch [Ôn] mục 7; nguyên tắc rà chéo mục 2. 0.4: lượt Học 4.11–4.13, sửa/xóa câu Học, `giaiThichAI`. 0.5: đề xuất cải tiến chéo mục 2. 0.6: nguồn dữ liệu mục 3.3; đề xuất trong mọi lần trao đổi mục 2.)
+> Bản 0.7 · 11/12/2026 · Claude soạn, chờ người dùng duyệt. (0.3: luật chia phiên lịch [Ôn] mục 7; nguyên tắc rà chéo mục 2. 0.4: lượt Học 4.11–4.13, sửa/xóa câu Học, `giaiThichAI`. 0.5: đề xuất cải tiến chéo mục 2. 0.6: nguồn dữ liệu mục 3.3; đề xuất trong mọi lần trao đổi mục 2. 0.7: lượt Ôn 4.11, 4.12, 6.5, sổ lỗi `hoiLai`.)
 > Đây là luật chung của repo. Khi code, TASKS.md, HANDOFF.md hay lời dặn trong chat mâu thuẫn với file này thì **file này đúng**. Muốn đổi logic thì sửa SPEC.md trước, người dùng duyệt, rồi mới sửa code.
 
 ---
@@ -137,7 +137,8 @@ Mục mới: `cap 1, bac 0, khoang null, heSo 1, mau null, ngayOnKe null, lanCuo
 
 **`nguonNhap`** (trên `cauHoi` và `muc` nhập từ thư viện 02 hoặc từ file): `{ loai ("thu-vien-02" · "tai-len"), fileId, tenFile, maCau, nhapLuc }`. Không có trường `kho` riêng: kho nguồn là thư mục 02 (mục 3.3).
 
-**`soLoi`**: `mucId, cauHoiId, monId, tieuDe, ngay, cauHoi, traLoi, saiGi, chacChan, uuTien, loaiLoi, cachDung, ngayLamLai, daLamLai, taskId`.
+**`soLoi`**: `mucId, cauHoiId, monId, tieuDe, ngay, cauHoi, traLoi, saiGi, chacChan, uuTien, loaiLoi, cachDung, ngayLamLai, daLamLai, taskId, hoiLai`.
+- `hoiLai` (lượt Ôn): kết quả lần hỏi thứ hai trong cùng lượt `{ kieu ("hoi-lai" · "cap1"), mau, phanTram, traLoi, cauHoi }`; không có nếu chưa kịp hỏi.
 
 **`ngay`**: `{ngay, luot, xanh, vang, do}`.
 
@@ -289,6 +290,7 @@ Mục không Xanh → ghi lỗi; `ngayLamLai` = `t + 1` nếu Đỏ, `t + 2` n�
 - Hỏi lại mà vẫn sai:
   - **Học:** câu giữ trạng thái chưa học xong (`daHoc false`), lượt Học sau hỏi lại.
   - **Ôn:** ghi sổ lỗi rồi đóng mục trong lượt này.
+- **Ôn — khi nào hỏi lại** *(chốt 11/12/2026)*: lần đầu **không Xanh** (Vàng hoặc Đỏ) thì hỏi lại một lần ở cuối phần. Riêng mục **Đỏ ở Cấp 3–4**: hỏi **ngay** một câu Cấp 1 (4.2) **thay cho** hỏi lại; mỗi mục tối đa 2 câu trong một lượt.
 
 ### 4.12 Học và Ôn tách nhau
 
@@ -304,6 +306,16 @@ Mục không Xanh → ghi lỗi; `ngayLamLai` = `t + 1` nếu Đỏ, `t + 2` n�
 - **Dừng sớm:** lưu các câu đã làm; câu sai chưa kịp hỏi lại giữ chưa học xong; câu chưa làm không đổi. Lượt dở được lưu tạm trên máy sau mỗi câu, mở lại trang thì làm tiếp được.
 - **Sửa câu đã học:** mục ôn đi kèm đổi câu hỏi, đáp án gốc, nguồn gốc, chủ đề, nhóm theo bản sửa; **giữ nguyên** màu, cấp, bậc, lịch. Nội dung đổi thì giải thích Gemini đã soạn bị xóa để soạn lại.
 - **Xóa câu đã học:** xóa luôn mục ôn sinh từ câu đó và các dòng sổ lỗi của mục; hộp xác nhận nói rõ số mục và số dòng sổ lỗi sẽ mất.
+
+**Lượt Ôn — chi tiết** *(người dùng chốt 11/12/2026)*
+- **Phạm vi:** toàn bộ mục đến hạn hôm nay của môn (4.6, theo ngân sách). Chế độ *Trắc nghiệm* chỉ lấy mục được ôn trắc nghiệm (4.5).
+- **Chia phần theo chủ đề:** mỗi chủ đề một phần; chủ đề quá 15 mục thì tách tiếp (nhóm đi trọn). Phần có màu yếu nhất lên trước, bằng nhau thì R trung bình thấp hơn trước. Trong phần: Đỏ → Vàng → Xanh, nhóm đi liền.
+- **Hết một phần:** lưu riêng phần đó, hiện kết quả phần, rồi người dùng chọn "Phần kế" hoặc "Dừng". Phần chưa làm thì mục vẫn đến hạn.
+- **Câu hỏi:** Cấp 1 dùng **câu gốc** (câu Học sinh ra mục, không có thì tiêu đề mục). Cấp 2–4 do Gemini soạn theo cấp (6.5). Gemini lỗi → dùng câu gốc, ghi nguồn "câu gốc dự phòng".
+- **Trắc nghiệm:** câu gốc có sẵn phương án thì dùng; không có thì Gemini soạn 4 phương án; Gemini lỗi mà câu gốc không có phương án → hỏi nhớ lại câu gốc (lượt đó tính là nhớ lại).
+- **Chấm:** nhớ lại theo 4.1 và 6.3 (cấp của câu); trắc nghiệm theo 4.2 / 4.3 (đúng + Chắc = Xanh). Gợi ý → tối đa Vàng; xem đáp án → Đỏ.
+- **Sổ lỗi:** một dòng cho mục không Xanh ở lần đầu (4.10), ghi thêm `hoiLai` là kết quả lần hỏi thứ hai.
+- **Dừng sớm:** lưu mục đã trả lời; mục Đỏ ở Cấp 3–4 chưa kịp trả lời câu Cấp 1 thì **không đổi** (vẫn đến hạn); mục chưa làm không đổi. Lượt dở lưu tạm sau mỗi câu.
 
 ### 4.13 Thứ tự câu trong lượt
 
@@ -424,6 +436,7 @@ Soạn khi người dùng mở giải thích lần đầu; lưu vào `giaiThich`
 - Cấp 1–4 theo *Phương pháp ôn tập* mục 8. Hai lượt liền nhau của một mục không dùng nguyên văn một câu.
 - Trắc nghiệm: 4 phương án, đúng 1, bám đáp án gốc; nhiễu dựa trên khái niệm dễ nhầm; không "tất cả đều đúng/sai".
 - Câu Học luôn hỏi nguyên văn, không qua Gemini.
+- **Ngoại lệ (chốt 11/12/2026):** trong lượt Ôn, Cấp 1 dùng câu gốc, không qua Gemini (4.12 "Lượt Ôn — chi tiết"); quy tắc "không dùng nguyên văn hai lượt liền" chỉ áp cho câu Gemini soạn (Cấp 2–4).
 
 ---
 

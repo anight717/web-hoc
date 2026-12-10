@@ -34,6 +34,7 @@ global.fetch = async (url, o) => {
       S.banSua++; kq = { ok: true, ketQua: { banSua: S.banSua, canhBao: [] } };
     }
   }
+  else if (yc.lenh === 'raCauGemini') { raCauDaGoi.push(yc.duLieu); kq = global.raCauGia ? { ok: true, ketQua: global.raCauGia(yc.duLieu) } : { ok: false, loi: 'LOI_GEMINI', thongBao: 'Hết lượt' }; }
   else if (yc.lenh === 'xinGoiY') kq = { ok: true, ketQua: { goiY: 'Nghĩ tới tổng chi tiêu', loai: 'gemini' } };
   else if (yc.lenh === 'chamGemini') kq = global.chamGia ? { ok: true, ketQua: global.chamGia(yc.duLieu) } : { ok: false, loi: 'LOI_GEMINI', thongBao: 'Hết lượt' };
   else if (yc.lenh === 'guiChamLai') { thuChamLai.push(yc.duLieu); kq = { ok: true, ketQua: { id: 'thu-1' } }; }
@@ -41,6 +42,7 @@ global.fetch = async (url, o) => {
   return { text: async () => JSON.stringify(kq) };
 };
 const thuChamLai = [];
+const raCauDaGoi = [];
 
 let dem = 0;
 async function kt(ten, fn) { await fn(); dem++; console.log('✓ ' + ten); }
@@ -239,6 +241,90 @@ async function kt(ten, fn) { await fn(); dem++; console.log('✓ ' + ten); }
     assert.deepEqual(DL.demKhiXoaCauHoc(id), { muc: 1, soLoi: 1 });
     await DL.xoaCauHoc(id);
     assert.equal(S.cauHoi[id], undefined); assert.equal(S.muc[cau.mucId], undefined); assert.equal(S.soLoi['lx'], undefined);
+  });
+
+  await kt('Lượt Ôn: chia phần theo chủ đề, Cấp 1 câu gốc, Cấp 2+ Gemini, dự phòng câu gốc, hỏi lại, sổ lỗi kèm hỏi lại', async () => {
+    const hq = T.congNgay(t, -1);
+    const muc = (o) => Object.assign(T.mucMoi({ monId: 'on-thu', tieuDe: o.tieuDe, dapAnGoc: o.dapAnGoc || 'đáp án', chuDe: o.chuDe }),
+      { trangThai: 'dang-on', bac: 1, khoang: 1, lanCuoi: hq, ngayOnKe: t, mau: 'xanh', lichSu: [{ ngay: hq, cauHoi: 'câu cũ ' + o.tieuDe }] }, o.them || {});
+    S.mon['on-thu'] = { ten: 'Ôn thử', hinhThuc: 'Tự luận', heSo: 1, _v: 1 };
+    S.cauHoi['on-thu-q-goc'] = { monId: 'on-thu', chuDe: 'C1', cauHoi: 'Câu gốc TN?', luaChon: ['p', 'q'], dapAn: 1, daHoc: true, mucId: 'on-thu-m-a', _v: 1 };
+    S.muc['on-thu-m-a'] = muc({ tieuDe: 'Câu gốc TN?', dapAnGoc: 'q', chuDe: 'C1', them: { cauHoiId: 'on-thu-q-goc' } });       // cấp 1 → câu gốc
+    S.muc['on-thu-m-b'] = muc({ tieuDe: 'Mục B', chuDe: 'C1', them: { cap: 2, bac: 2 } });                                        // cấp 2 → Gemini
+    S.muc['on-thu-m-c'] = muc({ tieuDe: 'Mục C', chuDe: 'C2', them: { mau: 'do' } });                                            // phần C2 có Đỏ → trước
+    S.muc['on-thu-m-d'] = muc({ tieuDe: 'Mục D', chuDe: 'C2', them: { cap: 3, bac: 3, khoaNhoLai: true } });                       // cấp 3, không được TN
+    await DL.taiLai();
+    assert.deepEqual(DL.demOnHomNay('on-thu').nhoLai, 4);
+    assert.equal(DL.demOnHomNay('on-thu').tracNghiem, 3, 'mục D (khóa nhớ lại, cấp 3) không được ôn trắc nghiệm');
+
+    const L = DL.batDauLuotOn('on-thu', 'nho-lai');
+    assert.deepEqual([L.tienDo().chuDe, L.tienDo().tongPhan], ['C2', 2]);
+    global.raCauGia = (d) => ({ cauHoi: 'Gemini hỏi ' + d.tieuDe + ' cấp ' + d.cap });
+    global.chamGia = () => ({ phanTram: 20, saiBanChat: false, nguoiCham: 'gemini', nenChuyenClaude: false });
+    const daHoi = [];
+    let c;
+    while ((c = await L.cauHienTai())) {
+      daHoi.push([c.muc.tieuDe, c.kieu, c.cau.cap, c.cau.nguon]);
+      if (c.muc.tieuDe === 'Mục D' && c.kieu === 'chinh') L.traLoi({ traLoi: 'sai', chacChan: 'chac', cham: await L.chamTuLuan('sai') });
+      else L.traLoi({ traLoi: 'đúng', tuCham: { phanTram: 90, saiBanChat: false } });
+    }
+    assert.deepEqual(daHoi.sort(), [['Mục C', 'chinh', 1, 'cau-goc'], ['Mục D', 'cap1', 1, 'cau-goc'], ['Mục D', 'chinh', 3, 'gemini']].sort());
+    assert.equal(raCauDaGoi[raCauDaGoi.length - 1].cauTruoc, 'câu cũ Mục D', 'Gemini nhận câu lượt trước để không lặp');
+    const p1 = await L.ketThucPhan();
+    assert.deepEqual([p1.soMuc, p1.do, p1.xanh, p1.soLoi, p1.conPhan, p1.phanKe.chuDe], [2, 1, 1, 1, true, 'C1']);
+    assert.equal(S.muc['on-thu-m-d'].cap, 2, 'Đỏ cấp 3 + câu Cấp 1 Xanh → cấp 2');
+    const loiD = Object.values(S.soLoi).find((l) => l.mucId === 'on-thu-m-d');
+    assert.deepEqual([loiD.hoiLai.kieu, loiD.hoiLai.mau, loiD.uuTien], ['cap1', 'xanh', true]);
+
+    // Phần 2 — mở lại trang giữa chừng, Gemini lỗi → câu gốc dự phòng
+    assert.equal(L.sangPhanKe(), true);
+    global.raCauGia = null;
+    const L2 = DL.tiepTucLuotOn();
+    const ds2 = [];
+    while ((c = await L2.cauHienTai())) {
+      ds2.push([c.muc.tieuDe, c.kieu, c.cau.nguon]);
+      if (c.kieu === 'chinh' && c.muc.tieuDe === 'Mục B') L2.xemDapAn('', null);
+      else L2.traLoi({ traLoi: 'được', tuCham: { phanTram: 88, saiBanChat: false } });
+    }
+    assert.deepEqual(ds2.sort(), [['Câu gốc TN?', 'chinh', 'cau-goc'], ['Mục B', 'chinh', 'cau-goc-du-phong'], ['Mục B', 'hoi-lai', 'cau-goc-du-phong']].sort());
+    const p2 = await L2.ketThucPhan();
+    assert.equal(p2.conPhan, false);
+    assert.equal(L2.sangPhanKe(), false);
+    assert.equal(DL.luotDangDo(), null);
+    assert.equal(S.muc['on-thu-m-b'].mau, 'do');
+    const loiB = Object.values(S.soLoi).find((l) => l.mucId === 'on-thu-m-b');
+    assert.deepEqual([loiB.hoiLai.kieu, loiB.hoiLai.mau], ['hoi-lai', 'xanh']);
+    assert.equal(S.ngay[t].luot >= 4, true);
+  });
+
+  await kt('Lượt Ôn trắc nghiệm: câu gốc có phương án dùng luôn; không có thì Gemini soạn 4 phương án; chấm theo Chắc', async () => {
+    // đặt lại để 2 mục đến hạn và được trắc nghiệm
+    for (const id of ['on-thu-m-a', 'on-thu-m-b']) S.muc[id] = Object.assign({}, S.muc[id], { ngayOnKe: t, lanCuoi: T.congNgay(t, -2), cap: 1, khoaNhoLai: false, luotTN: 0, mau: 'xanh', bac: 1, khoang: 1, _v: S.muc[id]._v });
+    S.muc['on-thu-m-c'].ngayOnKe = T.congNgay(t, 5); S.muc['on-thu-m-d'].ngayOnKe = T.congNgay(t, 5);
+    await DL.taiLai();
+    global.raCauGia = (d) => { assert.equal(d.cheDo, 'trac-nghiem'); return { cauHoi: 'TN Gemini ' + d.tieuDe, luaChon: ['1', '2', '3', '4'], dapAn: 2 }; };
+    const L = DL.batDauLuotOn('on-thu', 'trac-nghiem');
+    const thay = {};
+    let c;
+    while ((c = await L.cauHienTai())) {
+      thay[c.muc.tieuDe] = [c.cau.tracNghiem, c.cau.luaChon, c.cau.nguon];
+      const r = c.muc.tieuDe === 'Câu gốc TN?' ? L.traLoi({ chon: 1, chacChan: 'chac' }) : L.traLoi({ chon: 2, chacChan: 'khong-chac' });
+      if (c.muc.tieuDe === 'Câu gốc TN?') assert.deepEqual([r.mau, r.dapAn], ['xanh', 'q']);
+      else assert.deepEqual([r.mau, r.dapAn], ['vang', '3']);
+    }
+    assert.deepEqual(thay['Câu gốc TN?'], [true, ['p', 'q'], 'cau-goc']);
+    assert.deepEqual(thay['Mục B'], [true, ['1', '2', '3', '4'], 'gemini']);
+    await L.ketThucPhan(); L.sangPhanKe();
+    assert.equal(S.muc['on-thu-m-a'].luotTN, 1);
+    assert.equal(S.muc['on-thu-m-a'].lichSu.slice(-1)[0].hinhThuc, 'trac-nghiem');
+  });
+
+  await kt('Giải thích chi tiết mục ôn: soạn một lần rồi dùng lại', async () => {
+    const g1 = await DL.giaiThichChiTietMuc('on-thu-m-c');
+    const n = lenhDaGoi.length;
+    const g2 = await DL.giaiThichChiTietMuc('on-thu-m-c');
+    assert.equal(g1.giaiThich, g2.giaiThich); assert.equal(lenhDaGoi.length, n);
+    assert.ok(S.muc['on-thu-m-c'].giaiThich.giaiThich);
   });
 
   console.log('\nĐạt ' + dem + ' kiểm thử. Lệnh đã gọi máy chủ: ' + lenhDaGoi.length);

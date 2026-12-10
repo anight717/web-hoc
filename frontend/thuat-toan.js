@@ -422,6 +422,172 @@
     return kq;
   }
 
+  /* ===================== Lượt Ôn (4.2 – 4.13, người dùng chốt 11/12/2026) ===================== */
+
+  var TOI_DA_MUC_MOT_PHAN = 15;
+
+  /**
+   * Chia mục đến hạn của MỘT môn thành các phần theo chủ đề.
+   * - Mỗi chủ đề một phần; chủ đề quá 15 mục thì tách tiếp (nhóm đi trọn; nhóm không vừa thì sang phần sau;
+   *   nhóm dài hơn 15 vẫn đi trọn trong một phần).
+   * - Trong chủ đề, mục xếp Đỏ → Vàng → Xanh (màu hiện tại), cùng màu thì R thấp trước (giữ thứ tự đầu vào
+   *   nếu đã xếp bằng danhSachDenHan).
+   * - Thứ tự phần: phần có màu yếu nhất lên trước; bằng nhau thì R trung bình thấp hơn trước.
+   * Trả [{ chuDe, ids: [mucId] }].
+   */
+  function chiaPhanOn(cacMuc, t) {
+    var theoChuDe = {}, thuTu = [];
+    cacMuc.forEach(function (m) {
+      var k = m.chuDe || 'Chung';
+      if (!theoChuDe[k]) { theoChuDe[k] = []; thuTu.push(k); }
+      theoChuDe[k].push(m);
+    });
+    var cacPhan = [];
+    thuTu.forEach(function (cd) {
+      var dvi = [];
+      theoChuDe[cd].forEach(function (m) {
+        var cu = m.nhom ? dvi.filter(function (d) { return d.nhom === m.nhom; })[0] : null;
+        if (cu) cu.muc.push(m);
+        else dvi.push({ nhom: m.nhom || null, muc: [m] });
+      });
+      var hienTai = [];
+      dvi.forEach(function (d) {
+        if (hienTai.length && hienTai.length + d.muc.length > TOI_DA_MUC_MOT_PHAN) {
+          cacPhan.push({ chuDe: cd, muc: hienTai });
+          hienTai = [];
+        }
+        hienTai = hienTai.concat(d.muc);
+      });
+      if (hienTai.length) cacPhan.push({ chuDe: cd, muc: hienTai });
+    });
+    function diem(p) {
+      var mau = 2, tong = 0, so = 0;
+      p.muc.forEach(function (m) {
+        var mm = mauHienTai(m, t);
+        if (mm) mau = Math.min(mau, THU_TU_MAU[mm]);
+        var R = khaNangNho(m, t);
+        if (R !== null) { tong += R; so++; }
+      });
+      return { mau: mau, R: so ? Math.round(tong / so * 10000) / 10000 : 1 };
+    }
+    cacPhan.forEach(function (p, i) { p._d = diem(p); p._i = i; });
+    cacPhan.sort(function (a, b) {
+      return a._d.mau - b._d.mau || a._d.R - b._d.R || a._i - b._i;
+    });
+    return cacPhan.map(function (p) {
+      return { chuDe: p.chuDe, ids: xepTheoNhom(p.muc, function () { return 0.99; }).map(function (m) { return m.id; }) };
+    });
+  }
+
+  /** Lượt Ôn mới cho một phần. cheDo: "nho-lai" | "trac-nghiem". */
+  function taoLuotOn(monId, cheDo, cacPhan, soPhan, thoiDiem) {
+    var hien = bayGio(thoiDiem);
+    var phan = cacPhan[soPhan];
+    var ds = {};
+    phan.ids.forEach(function (id) { ds[id] = { lan: [], dungGoiY: false, cau: {} }; });
+    return {
+      loai: 'on', monId: monId, cheDo: cheDo, ngay: hien.ngay, gio: hien.gio,
+      cacPhan: cacPhan, soPhan: soPhan, chuDe: phan.chuDe, tong: phan.ids.length, ds: ds,
+      hangDoi: phan.ids.map(function (id) { return { id: id, kieu: 'chinh', goiYNho: false }; })
+    };
+  }
+
+  function cauKeLuotOn(luot) { return luot.hangDoi[0] || null; }
+
+  /** Cấp của câu sắp hỏi cho một mục. Câu Cấp 1 ngay sau Đỏ ở Cấp 3–4 luôn là Cấp 1. */
+  function capCauOn(muc, kieu) {
+    if (kieu === 'cap1') return 1;
+    return !muc.bac || !muc.lanCuoi ? 1 : (muc.cap || 1);
+  }
+
+  /**
+   * Ghi một lần trả lời của mục ở đầu hàng đợi. Sửa trực tiếp `luot`.
+   * kq = { tracNghiem, dung (trắc nghiệm), chon, traLoi, phanTram, saiBanChat, nguoiCham, choClaude, lyDoClaude,
+   *        xemDapAn, chacChan, giay, cauHoi (chữ câu đã hỏi) }
+   * Màu: nhớ lại theo 4.1 (gợi ý → tối đa Vàng); trắc nghiệm theo 4.3 (Chắc + đúng = Xanh).
+   * Lần đầu: Đỏ ở Cấp 3–4 → hỏi NGAY một câu Cấp 1 (thay cho hỏi lại); không Xanh ở cấp khác → hỏi lại một
+   * lần ở cuối lượt (câu đã bỏ thì kèm gợi ý nhỏ). Lần hai không hỏi thêm.
+   * Trả { mau, hoiLai, hoiCap1, boQua }.
+   */
+  function ghiTraLoiOn(luot, muc, kq, thoiDiem) {
+    var dau = luot.hangDoi[0];
+    if (!dau || dau.id !== muc.id) throw new Error('Câu trả lời không khớp mục đang hỏi.');
+    var x = luot.ds[muc.id];
+    var lanDau = !x.lan.length;
+    var xemDapAn = !!kq.xemDapAn;
+    var dungGoiY = lanDau && !!x.dungGoiY;
+    var traLoi = kq.tracNghiem ? (kq.chon === null || kq.chon === undefined ? null : kq.chon) : String(kq.traLoi || '').trim();
+    var boQua = xemDapAn && (kq.tracNghiem ? traLoi === null : !traLoi);
+    var mau = kq.tracNghiem
+      ? mauTracNghiem(!xemDapAn && !!kq.dung, kq.chacChan, { dungGoiY: dungGoiY, xemDapAn: xemDapAn })
+      : mauTuKetQua({ phanTram: kq.phanTram, saiBanChat: kq.saiBanChat, dungGoiY: dungGoiY, xemDapAn: xemDapAn });
+    var hien = bayGio(thoiDiem);
+    x.lan.push({
+      kieu: dau.kieu, cap: capCauOn(muc, dau.kieu), ngay: hien.ngay, gio: hien.gio,
+      tracNghiem: !!kq.tracNghiem, cauHoi: kq.cauHoi || null, chon: kq.tracNghiem ? traLoi : null,
+      traLoi: kq.tracNghiem ? (kq.chuLuaChon || null) : (traLoi || null),
+      phanTram: kq.tracNghiem || xemDapAn ? null : (kq.phanTram === undefined ? null : Number(kq.phanTram)),
+      saiBanChat: !!kq.saiBanChat, xemDapAn: xemDapAn, boQua: boQua, dungGoiY: dungGoiY, goiYNho: !!dau.goiYNho,
+      chacChan: kq.chacChan || null, giay: kq.giay || null,
+      nguoiCham: kq.nguoiCham || (kq.tracNghiem ? null : 'tu-cham'),
+      choClaude: !!kq.choClaude, lyDoClaude: kq.lyDoClaude || null, mau: mau
+    });
+    luot.hangDoi.shift();
+    var hoiLai = false, hoiCap1 = false;
+    if (lanDau && dau.kieu === 'chinh' && mau !== 'xanh') {
+      if (mau === 'do' && capCauOn(muc, 'chinh') >= 3) {
+        luot.hangDoi.unshift({ id: muc.id, kieu: 'cap1', goiYNho: false });
+        hoiCap1 = true;
+      } else {
+        luot.hangDoi.push({ id: muc.id, kieu: 'hoi-lai', goiYNho: boQua });
+        hoiLai = true;
+      }
+    }
+    return { mau: mau, hoiLai: hoiLai, hoiCap1: hoiCap1, boQua: boQua };
+  }
+
+  /**
+   * Kết thúc phần đang làm (hết câu hoặc dừng sớm). Mục đã trả lời lần đầu được cập nhật theo 4.2–4.4;
+   * mục Đỏ ở Cấp 3–4 mà chưa kịp trả lời câu Cấp 1 thì KHÔNG đổi (vẫn đến hạn). Mục chưa làm không đổi.
+   * Sổ lỗi: một dòng cho mục không Xanh ở lần đầu, kèm kết quả hỏi lại (hoiLai) nếu có.
+   * Trả { monId, cacMuc: [{ id, muc }], cacLoi: [loi], chamLai: [...], boQua: [mucId] }.
+   */
+  function ketThucLuotOn(luot, duLieu, thoiDiem) {
+    var mon = duLieu.mon[luot.monId];
+    var ctx = boiCanhLuot(duLieu, luot.monId, null, thoiDiem);
+    var kq = { monId: luot.monId, cacMuc: [], cacLoi: [], chamLai: [], boQua: [] };
+    Object.keys(luot.ds).forEach(function (id) {
+      var x = luot.ds[id], goc = duLieu.muc[id];
+      if (!x.lan.length || !goc) return;
+      var dau = x.lan[0];
+      var phu = x.lan[1] || null;
+      var luotTinh = {
+        hinhThuc: dau.tracNghiem ? 'trac-nghiem' : 'nho-lai',
+        mau: dau.mau, chacChan: dau.chacChan, phanTram: dau.phanTram, saiBanChat: dau.saiBanChat,
+        dungGoiY: dau.dungGoiY, giay: dau.giay, cauHoi: dau.cauHoi, traLoi: dau.traLoi, gio: luot.gio,
+        nguoiCham: dau.nguoiCham, choClaude: dau.choClaude
+      };
+      if (phu && phu.kieu === 'cap1') luotTinh.mauCap1 = phu.mau;
+      var r = capNhatSauLuot(Object.assign({ id: id }, goc), mon, luotTinh, ctx);
+      if (r.canHoiCap1) { kq.boQua.push(id); return; }
+      var muc = r.muc;
+      delete muc.id;
+      if (muc.ngayOnKe) ctx.phutTheoNgay[muc.ngayOnKe] = (ctx.phutTheoNgay[muc.ngayOnKe] || 0) + uocLuongPhut(muc);
+      kq.cacMuc.push({ id: id, muc: muc });
+      if (r.loi) {
+        r.loi.mucId = id;
+        if (phu) {
+          r.loi.hoiLai = { kieu: phu.kieu, mau: phu.mau, phanTram: phu.phanTram, traLoi: phu.traLoi, cauHoi: phu.cauHoi };
+        }
+        kq.cacLoi.push(r.loi);
+      }
+      x.lan.forEach(function (l, i) {
+        if (l.choClaude) kq.chamLai.push({ mucId: id, lan: i + 1, lyDo: l.lyDoClaude || 'kho' });
+      });
+    });
+    return kq;
+  }
+
   /* ===================== 4.5 Được ôn trắc nghiệm ===================== */
 
   function duocOnTracNghiem(muc, mon, t) {
@@ -802,7 +968,9 @@
     capNhatHeSoMon: capNhatHeSoMon, xepTheoNhom: xepTheoNhom,
     tinhLichMongMuon: tinhLichMongMuon, boiCanhLuot: boiCanhLuot,
     dapAnCauHoc: dapAnCauHoc, chonCauLuotHoc: chonCauLuotHoc, taoLuotHoc: taoLuotHoc,
-    cauKeLuotHoc: cauKeLuotHoc, ghiTraLoiHoc: ghiTraLoiHoc, ketThucLuotHoc: ketThucLuotHoc
+    cauKeLuotHoc: cauKeLuotHoc, ghiTraLoiHoc: ghiTraLoiHoc, ketThucLuotHoc: ketThucLuotHoc,
+    chiaPhanOn: chiaPhanOn, taoLuotOn: taoLuotOn, cauKeLuotOn: cauKeLuotOn, capCauOn: capCauOn,
+    ghiTraLoiOn: ghiTraLoiOn, ketThucLuotOn: ketThucLuotOn
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = ThuatToan;

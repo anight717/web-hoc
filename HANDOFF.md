@@ -17,6 +17,17 @@
 
 ## Nhật ký
 
+### 2026-12-11 06:40 · Claude · T27 (lớp dữ liệu tab Ôn tập)
+**Đã làm:**
+- `thuat-toan.js`: `chiaPhanOn`, `taoLuotOn`, `cauKeLuotOn`, `capCauOn`, `ghiTraLoiOn`, `ketThucLuotOn`.
+- `du-lieu.js`: `batDauLuotOn(monId, cheDo)`, `tiepTucLuotOn`, `demOnHomNay`, `giaiThichChiTietMuc`, `CHE_DO_ON`; `luotDangDo` thêm `cheDo, soPhan, tongPhan`. Bộ điều khiển lượt Ôn: `cauHienTai` (Promise — soạn câu), `xinGoiY`, `goiYNho`, `chamTuLuan`, `traLoi`, `xemDapAn`, `khongDongY`, `tienDo`, `ketThucPhan`, `sangPhanKe`, `dungLai`, `huy`.
+- SPEC 0.7: 3.1 `soLoi.hoiLai`, 4.11 (Ôn: khi nào hỏi lại), 4.12 "Lượt Ôn — chi tiết", 6.5 ngoại lệ Cấp 1.
+- Kiểm thử: thuật toán 37/37, lớp dữ liệu 19/19, máy chủ thư viện 10/10. Tab Học chạy lại với file mới: không lỗi.
+
+**Chưa xong / còn lỗi:** không.
+**Cần người dùng:** duyệt T27.
+**Bên kia làm tiếp:** Gemini nhận T16 sau khi T27 được duyệt — giao diện **chỉ gọi** bộ điều khiển lượt Ôn; `cauHienTai()` trả Promise (Cấp 2–4 chờ Gemini soạn câu, cần hiện "Đang soạn câu…").
+
 ### 2026-12-11 06:05 · Claude · Lưu tiến độ T22
 **Đã làm:**
 - Máy chủ đã chạy `ThuVien.gs` (Apps Script phiên bản 2, 00:57 11/12/2026, ID triển khai không đổi `…HVTbCel6`). Không xin thêm quyền.
