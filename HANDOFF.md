@@ -17,6 +17,17 @@
 
 ## Nhật ký
 
+### 2026-12-10 17:40 · Claude · T08, T09
+**Đã làm:**
+- Dán 8 file `apps-script/` vào dự án Apps Script "Máy chủ" (đã đối chiếu khớp GitHub).
+- Đặt 6 Script Properties không bí mật; `MO_HINH_SAU = gemini-4-hydrogen`, `MO_HINH_NHANH = gemini-3.8-flash` (đều có gói miễn phí).
+- Người dùng đặt `MA_BI_MAT`, `GEMINI_API_KEY`, cấp quyền, chạy `caiDat()` (khung dữ liệu đúng SPEC 3.1, lịch sao lưu 03:00).
+- Triển khai Ứng dụng web phiên bản 1; điền link vào `frontend/config.js`. Thử: GET trả "đang chạy", POST sai mã trả `SAI_MA`.
+
+**Chưa xong / còn lỗi:** chưa thử lệnh có mã bí mật thật (chờ người dùng nhập mã trên trang thử).
+**Cần người dùng:** T10 — bật GitHub Pages.
+**Bên kia làm tiếp:** Gemini chưa nhận việc; chờ T10.
+
 ### 2026-12-09 19:15 · Claude · T03–T07
 **Đã làm:**
 - `apps-script/` máy chủ: cổng, dữ liệu, Calendar, Gemini, hộp thư, cài đặt + sao lưu, Sheet.
