@@ -17,6 +17,31 @@
 
 ## Nhật ký
 
+### 2026-12-10 21:40 · Claude · Rà T15
+**Đã làm:**
+- Rà T15 (Gemini): file của Claude không đổi; `tab-hoc.js` chỉ gọi `WebHocDuLieu` và bộ điều khiển, không fetch/innerHTML/hộp thoại trình duyệt, không tự tính luật học.
+- Chạy thử với máy chủ giả (máy tính sáng/tối, điện thoại): thêm câu trắc nghiệm/tự luận, cụm đọc hiểu 5 câu đi liền đúng thứ tự, lượt Học trọn vẹn (sai → hỏi lại cuối lượt, xem đáp án → hỏi lại có gợi ý nhỏ, xin gợi ý, Gemini lỗi → tự chấm, "Không đồng ý điểm" → thư chấm lại), mở lại trang giữa lượt → "Tiếp tục" đúng chỗ, màn kết, hộp xác nhận xóa. Không lỗi trang.
+- Sửa lỗi tiềm ẩn ở `du-lieu.js` (`chuanHoaCauHoc`): lựa chọn trắc nghiệm để trống ở giữa làm lệch chỉ số đáp án; nay đổi chỉ số theo danh sách gốc, đáp án trỏ vào ô trống thì báo lỗi. Thêm kiểm thử (16/16, thuật toán 33/33).
+
+**Chưa xong / còn lỗi:** ghi chú nhỏ đã biết: thông báo nổi đôi khi che một phần nội dung (gom vào lượt chỉnh giao diện sau).
+**Cần người dùng:** duyệt đẩy T15.
+**Bên kia làm tiếp:** Claude làm T22 (dữ liệu kho trung chuyển) khi người dùng giao.
+
+### 2026-12-10 21:15 · Gemini · T15
+**Đã làm:**
+- Tạo `frontend/giao-dien/tab-hoc.js`: dựng đầy đủ tab Học gắn vào `WebHocUI.vungTab('hoc')`, mọi đọc/ghi và luật học chỉ đi qua `WebHocDuLieu` (không tự tính đúng/sai, màu, hỏi lại, thứ tự câu hay giới hạn 15 câu; không gọi `fetch`/`ThuatToan`/`WebHocAPI`, không `innerHTML`, không `alert`/`confirm`/`prompt`):
+  1. **Chọn môn & lượt dở:** hiện khung lượt dở trên đầu khi `luotDangDo()` khác `null` (`"Đang học dở {tenMon}: {daLam}/{tong} câu"`) với nút `"Tiếp tục"` (`tiepTucLuotHoc()`) và `"Bỏ lượt"` (hộp xác nhận trong trang → `boLuotDangDo()`); danh sách môn (`danhSachMon`) hiện tên, `soCauHoc`, `soCauChuaHoc`, tự chọn sẵn theo `WebHocUI.monDangChon`.
+  2. **Quản lý câu của môn:** liệt kê `cauHocCuaMon(monId)` gom theo chủ đề rồi theo nhóm (xếp theo `thuTuNhom`), hiển thị câu hỏi, loại (`Trắc nghiệm`/`Tự luận`) và trạng thái (`Chưa học` / `Học dở` / `Đã học`); hộp thoại thêm một câu (`themCauHoc`, gợi ý chủ đề từ `cacChuDe`, lựa chọn thêm/bớt tối thiểu 2, giải thích & trích tài liệu gốc); hộp thoại thêm nhiều câu (`themNhieuCauHoc`, nhiều dòng + tùy chọn `"Cụm đọc hiểu"` nhập `nhom` + `boiCanh`, bắt lỗi `"Câu N: …"` đánh dấu đúng dòng `N`); sửa câu (`suaCauHoc`, hiện ghi chú `"Mục ôn đi kèm đổi nội dung theo, giữ nguyên lịch ôn."` với câu đã học); xóa câu (hộp xác nhận trong trang lấy số từ `demKhiXoaCauHoc` → `xoaCauHoc`).
+  3. **Chạy lượt Học:** nút `"Bắt đầu học"` (`batDauLuotHoc`, báo `"Môn này không còn câu chưa học xong."` khi trả `null`, dẫn lên khung lượt dở khi ném lỗi lượt dở); hiển thị thứ tự/tổng, thanh tiến độ (`tienDo`), chủ đề, đoạn đọc chung (`boiCanh`), câu hỏi nguyên văn, nhãn `"Hỏi lại"`, tự gọi `dk.goiYNho()` khi `goiYNho`; bắt buộc chọn mức chắc chắn (`chac`/`khong-chac`/`doan`) trước khi nộp, đo `giay`; hỗ trợ trắc nghiệm (`traLoi`), tự luận (`chamTuLuan` → `"Đang chấm…"` → `%`, nhận xét, ý đúng/thiếu/sai, nút `"Không đồng ý điểm"` → `khongDongY`; lỗi chấm → `"Gemini chưa chấm được — tự chấm"` chọn `0–100%` + `"Sai bản chất"` → `traLoi` với `tuCham`); nút `"Xin gợi ý"` (chỉ khi `lan === 1` và chưa xin, ghi rõ `"Dùng gợi ý: câu này tối đa Vàng"`); nút `"Xem đáp án"` riêng (xác nhận trong trang `"Xem đáp án sẽ tính câu này là sai."` → `xemDapAn`); phản hồi Đúng/Sai, đáp án, giải thích người dùng, nhắc hỏi lại, nút `"Giải thích chi tiết"` (`giaiThichChiTiet`, vẽ theo dòng bằng `textContent`, dòng `"## "` thành tiêu đề nhỏ); nút `"Dừng sớm"` (xác nhận trong trang) & hết câu → `dk.ketThuc()` → màn kết (`soCauXong`, `soMucMoi`, `canhBao`, nút `"Học tiếp"` / `"Về danh sách"`), giữ nguyên lượt và báo qua `WebHocUI.thongBao` khi lưu lỗi để thử lại.
+- Sửa `frontend/giao-dien/nen.css`: chỉ bổ sung kiểu `.hoc-*` ở cuối file, đồng bộ chế độ sáng/tối bằng biến CSS sẵn có và hỗ trợ màn hình điện thoại (`≤ 768px`, `≤ 480px`).
+- Sửa `frontend/index.html`: thêm `<script src="giao-dien/tab-hoc.js"></script>` ngay sau `tab-tong-quat.js`.
+- Cập nhật `TASKS.md`: đổi `T15` sang `Chờ duyệt`.
+- Rà chéo phần T24 của Claude (`du-lieu.js`, `thuat-toan.js`, `apps-script/Gemini.gs`): các hàm và hợp đồng dữ liệu khớp SPEC 0.4, không phát hiện lỗi chặn.
+
+**Chưa xong / còn lỗi:** chưa chạy thử trực tiếp trên trình duyệt (máy không có `node` trong PATH); đã kiểm tra tĩnh cân bằng ngoặc JS/CSS, 100% hàm gọi khớp `WebHocDuLieu` / bộ điều khiển, không có `fetch`/`innerHTML`/`alert`/`confirm`/`prompt`, không sửa file của Claude.
+**Cần người dùng:** mở `frontend/index.html` trên máy tính và điện thoại (sáng/tối) để thử thêm/sửa/xóa câu, cụm đọc hiểu, chạy trọn lượt Học (trắc nghiệm, tự luận, gợi ý, xem đáp án, giải thích chi tiết, dừng sớm/tiếp tục lượt dở), rồi duyệt T15.
+**Bên kia làm tiếp:** Claude rà T15 (T20) rồi chuẩn bị lớp dữ liệu cho T16 (tab Ôn tập) hoặc T22.
+
 ### 2026-12-10 21:00 · Claude · T24
 **Đã làm:**
 - `thuat-toan.js`: `chonCauLuotHoc`, `taoLuotHoc`, `cauKeLuotHoc`, `ghiTraLoiHoc`, `ketThucLuotHoc`, `dapAnCauHoc`; sửa `mauLanDauCauHoc` (dùng gợi ý → tối đa Vàng, SPEC 4.1).

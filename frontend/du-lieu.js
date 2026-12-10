@@ -294,13 +294,17 @@
     if (!o || !o.monId || !canDuLieu().mon[o.monId]) return { loi: 'Chưa chọn môn.' };
     var cau = String(o.cauHoi || '').trim();
     if (!cau) return { loi: 'Chưa nhập câu hỏi.' };
-    var luaChon = (o.luaChon || []).map(function (x) { return String(x).trim(); }).filter(Boolean);
+    // Lựa chọn trống bị bỏ; chỉ số đáp án tính theo danh sách GỐC rồi đổi sang danh sách đã bỏ ô trống.
+    var goc = (o.luaChon || []).map(function (x) { return String(x === null || x === undefined ? '' : x).trim(); });
+    var luaChon = goc.filter(Boolean);
     var dapAn = o.dapAn;
     if (luaChon.length === 1) return { loi: 'Trắc nghiệm cần ít nhất 2 lựa chọn.' };
     if (luaChon.length) {
       if (dapAn === '' || dapAn === null || dapAn === undefined) return { loi: 'Chưa chọn đáp án đúng.' };
       dapAn = Number(dapAn);
-      if (!(dapAn >= 0 && dapAn < luaChon.length && Math.floor(dapAn) === dapAn)) return { loi: 'Đáp án trắc nghiệm không hợp lệ.' };
+      if (!(dapAn >= 0 && dapAn < goc.length && Math.floor(dapAn) === dapAn)) return { loi: 'Đáp án trắc nghiệm không hợp lệ.' };
+      if (!goc[dapAn]) return { loi: 'Đáp án đúng đang là một lựa chọn trống.' };
+      dapAn = goc.slice(0, dapAn).filter(Boolean).length;
     } else {
       dapAn = String(dapAn || '').trim();
       if (!dapAn) return { loi: 'Chưa nhập đáp án.' };

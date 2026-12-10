@@ -10,6 +10,7 @@
 - Nhận việc → đổi sang `Đang làm`. Xong → `Chờ duyệt`. Chỉ **người dùng** chuyển sang `Xong`.
 - Chỉ nhận việc của mình. Cần bên kia sửa gì → thêm một dòng vào mục **Yêu cầu giữa hai bên**, không tự sửa file của bên kia.
 - **Lỗi của ai người đó sửa.** Trong lượt của mình, mỗi bên được rà phần của bên kia; thấy lỗi thì ghi vào **Yêu cầu giữa hai bên** (file, dòng, lỗi gì, đề xuất sửa).
+- **Đề xuất cải tiến chéo.** Cũng trong lượt đó, nếu thấy phần của bên kia có thể làm tốt hơn thì ghi vào **Đề xuất cải tiến** (không bắt buộc). Không tự làm: chờ người dùng duyệt. Được duyệt → bên giữ file thêm thành việc mới.
 - Việc phát sinh → thêm dòng mới với mã kế tiếp, không xóa dòng cũ.
 
 ---
@@ -37,7 +38,7 @@
 | T12 | Rà T11; lớp dữ liệu chung `frontend/du-lieu.js` + kiểm thử | Claude | Xong | T11 |
 | T13 | Tab Môn học (thêm môn, ngày/giờ/hình thức thi, hồ sơ môn) | Gemini | Xong | T12 |
 | T14 | Tab Tổng quát (lịch thi + đếm ngược, đến hạn theo môn) | Gemini | Chờ duyệt | T13 |
-| T15 | Tab Học (nhập câu, sửa/xóa, chạy lượt Học) | Gemini | Chờ | T24 |
+| T15 | Tab Học (nhập câu, sửa/xóa, chạy lượt Học) | Gemini | Chờ duyệt | T24 |
 | T16 | Tab Ôn tập (Nhớ lại / Trắc nghiệm, gợi ý, đáp án) | Gemini | Chờ | T15 |
 | T17 | Tab Sổ lỗi | Gemini | Chờ | T16 |
 | T18 | Tab Rep | Gemini | Chờ | T12 |
@@ -54,6 +55,15 @@
 |---|---|---|---|
 | T30 | Google Tasks (SPEC mục 9) | Claude | Tạm dừng |
 | T31 | Sửa plugin Cố vấn học tập theo SPEC mục 14 | Claude | Chờ |
+
+---
+
+## Đề xuất cải tiến
+
+Trạng thái: `Chờ người dùng` · `Duyệt → Txx` · `Không duyệt`. Chỉ người dùng đổi trạng thái.
+
+| Ngày | Từ | Gửi | Phần | Đề xuất | Lợi ích · ảnh hưởng | Trạng thái |
+|---|---|---|---|---|---|---|
 
 ---
 

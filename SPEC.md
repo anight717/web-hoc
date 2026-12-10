@@ -1,6 +1,6 @@
 # SPEC — Web học
 
-> Bản 0.4 · 10/12/2026 · Claude soạn, chờ người dùng duyệt. (0.3: luật chia phiên lịch [Ôn] mục 7; nguyên tắc rà chéo mục 2. 0.4: lượt Học 4.11–4.13, sửa/xóa câu Học, `giaiThichAI`.)
+> Bản 0.5 · 10/12/2026 · Claude soạn, chờ người dùng duyệt. (0.3: luật chia phiên lịch [Ôn] mục 7; nguyên tắc rà chéo mục 2. 0.4: lượt Học 4.11–4.13, sửa/xóa câu Học, `giaiThichAI`. 0.5: đề xuất cải tiến chéo mục 2.)
 > Đây là luật chung của repo. Khi code, TASKS.md, HANDOFF.md hay lời dặn trong chat mâu thuẫn với file này thì **file này đúng**. Muốn đổi logic thì sửa SPEC.md trước, người dùng duyệt, rồi mới sửa code.
 
 ---
@@ -63,6 +63,7 @@ Khi plugin đổi luật → Claude cập nhật SPEC.md → người dùng duy�
 - Làm lần lượt, không song song. Xong lượt thì ghi HANDOFF.md.
 - Không sửa file của bên kia. Cần đổi → ghi yêu cầu vào TASKS.md.
 - **Lỗi của ai người đó sửa.** Bên nào cũng được rà phần của bên kia trong lượt mình làm; thấy lỗi thì ghi vào mục "Yêu cầu giữa hai bên" trong TASKS.md (file, dòng, lỗi gì, đề xuất sửa), không tự sửa.
+- **Đề xuất cải tiến chéo.** Mỗi lượt, khi rà phần của bên kia, bên làm việc ghi thêm đề xuất cải tiến (nếu có, không bắt buộc) vào mục "Đề xuất cải tiến" trong TASKS.md: phần nào, đề xuất gì, lợi ích, ảnh hưởng. Đề xuất **chỉ được làm sau khi người dùng duyệt**; người dùng đổi trạng thái. Việc được duyệt thì bên giữ file đó làm, như một việc mới trong TASKS.
 - Claude rà soát mọi thay đổi của Gemini trước khi người dùng dùng thật.
 - File hoặc dòng có tác động trực tiếp (đổi cách web, GitHub, Apps Script, Drive hoạt động, hoặc là chỉ dẫn AI khác làm theo) phải báo người dùng duyệt trước khi dùng.
 

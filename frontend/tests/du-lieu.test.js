@@ -78,6 +78,11 @@ async function kt(ten, fn) { await fn(); dem++; console.log('✓ ' + ten); }
     await DL.themCauHoc({ monId: 'kinh-te-vi-mo', cauHoi: 'AD là gì?', dapAn: 'Tổng cầu' });
     await assert.rejects(DL.themCauHoc({ monId: 'lich-su-dang', cauHoi: 'Q?', luaChon: ['A', 'B'], dapAn: 3 }), /không hợp lệ/);
     await assert.rejects(DL.themCauHoc({ monId: 'lich-su-dang', cauHoi: 'Q?', luaChon: ['A'], dapAn: 0 }), /ít nhất 2/);
+    // Lựa chọn trống ở giữa: đáp án vẫn trỏ đúng chữ đã chọn.
+    const r = await DL.themCauHoc({ monId: 'lich-su-dang', cauHoi: 'Q trống?', luaChon: ['A', '', 'C', 'D'], dapAn: 2 });
+    assert.deepEqual([S.cauHoi[r.cauHoiId].luaChon, S.cauHoi[r.cauHoiId].dapAn], [['A', 'C', 'D'], 1]);
+    await assert.rejects(DL.themCauHoc({ monId: 'lich-su-dang', cauHoi: 'Q?', luaChon: ['A', '', 'C'], dapAn: 1 }), /lựa chọn trống/);
+    delete S.cauHoi[r.cauHoiId]; await DL.taiLai();
     assert.equal(DL.cauHocCuaMon('lich-su-dang', true).length, 1);
     assert.equal(DL.layMon('kinh-te-vi-mo').soCauChuaHoc, 1);
   });
