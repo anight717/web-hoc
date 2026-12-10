@@ -26,7 +26,7 @@
 | T07 | Viết lại `README.md` (giới thiệu, cài đặt) | Claude | Xong | T06 |
 | T08 | Dán code vào Apps Script, đặt Script Properties, triển khai, gửi link máy chủ | Người dùng | Xong | T03 |
 | T09 | Điền link máy chủ vào `config.js`, thử kết nối | Claude | Xong | T08 |
-| T10 | Bật GitHub Pages | Người dùng | Chờ | T06 |
+| T10 | Bật GitHub Pages | Người dùng | Xong | T06 |
 
 ## Chặng 3 · Giao diện và tính năng
 
