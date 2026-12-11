@@ -41,7 +41,7 @@
 | T14 | Tab Tổng quát (lịch thi + đếm ngược, đến hạn theo môn) | Gemini | Xong | T13 |
 | T15 | Tab Học (nhập câu, sửa/xóa, chạy lượt Học) | Gemini | Xong | T24 |
 | T16 | Tab Ôn tập (Nhớ lại / Trắc nghiệm, gợi ý, đáp án) | Gemini | Xong | T27 |
-| T17 | Tab Sổ lỗi | Gemini | Chờ duyệt | T32 |
+| T17 | Tab Sổ lỗi | Gemini | Xong | T32 |
 | T18 | Tab Rep | Gemini | Chờ | T12 |
 | T19 | Góc hỏi và hộp thư Claude | Gemini | Chờ | T16 |
 | T20 | Rà và nối từng tab sau mỗi lượt Gemini | Claude | Chờ | mỗi tab |
