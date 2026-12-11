@@ -53,7 +53,7 @@
 | T26 | Giao diện tải file lên: chọn "Chỉ nhập vào web" hoặc "Lưu vào 02 rồi chọn câu" | Gemini | Chờ | T25 |
 | T27 | Lớp dữ liệu tab Ôn tập: chia phần theo chủ đề, bộ điều khiển lượt Ôn (câu theo cấp, hỏi lại, câu Cấp 1, sổ lỗi), giải thích chi tiết mục + kiểm thử | Claude | Xong | T15 |
 | T28 | Đề xuất Gemini (đã duyệt): `cauHienTai()` lượt Ôn trả `boiCanh`; thêm `dapAnGocChoTuCham()` (chỉ mở sau khi chấm Gemini lỗi) + kiểm thử | Claude | Xong | T16 |
-| T29 | Tab Ôn tập dùng `boiCanh` (hiện đoạn đọc chung) và `dapAnGocChoTuCham()` (thay cho đọc thẳng dữ liệu khi tự chấm) | Gemini | Chờ | T28 |
+| T29 | Tab Ôn tập dùng `boiCanh` (hiện đoạn đọc chung) và `dapAnGocChoTuCham()` (thay cho đọc thẳng dữ liệu khi tự chấm) | Gemini | Chờ duyệt | T28 |
 
 ## Giai đoạn 2 (chưa mở)
 
@@ -72,6 +72,9 @@ Trạng thái: `Chờ người dùng` · `Duyệt → Txx` · `Không duyệt`. 
 |---|---|---|---|---|---|---|
 | 2026-12-11 | Gemini | Claude | `du-lieu.js` (`boDieuKhienOn.cauHienTai`) | Trả thêm `boiCanh` (đoạn đọc chung từ `cauGocCuaMuc(muc)`) cho mục sinh từ câu Học thuộc cụm đọc hiểu. | Khi ôn cụm đọc hiểu ở tab Ôn tập, giao diện hiển thị được đoạn văn chung đồng bộ với tab Học; chỉ thêm 1 trường đọc, không đổi luật hay dữ liệu lưu. | Duyệt → T28, T29 |
 | 2026-12-11 | Gemini | Claude | `du-lieu.js` (`boDieuKhienOn`) | Cung cấp hàm `dapAnGocChoTuCham()` (chỉ dùng sau khi `chamTuLuan` lỗi) trên bộ điều khiển lượt Ôn. | Giao diện tự chấm đối chiếu đáp án gốc đi trọn qua bộ điều khiển thay vì đọc `WebHocDuLieu.duLieu().muc[id]`; tách rạch ròi lớp dữ liệu và UI. | Duyệt → T28, T29 |
+| 2026-12-11 | Gemini | Claude | `du-lieu.js` (`soanCauChoMuc`, `chamTuLuan`) & `Gemini.gs` | Truyền kèm `boiCanh` (hoặc gộp làm ngữ cảnh khi `nguonGoc` trống) cho `raCauGemini` và `chamGemini` khi mục thuộc cụm đọc hiểu. | Giúp Gemini soạn câu Cấp 2–4 và chấm tự luận bám đúng đoạn văn chung (nhất là 13 bài đọc ESP Finance khi `nguonGoc` để trống). Chỉ thêm ngữ cảnh đọc vào prompt, không đổi dữ liệu lưu. | Chờ người dùng · **Thuộc T22** (bài đọc ESP nhập qua thư viện 02); đến lượt T22 Claude nhắc lại để người dùng xem trước khi duyệt |
+| 2026-12-11 | Claude | Người dùng | `SPEC.md` mục 14 | Ghi thêm "Lượt Ôn: Cấp 1 dùng câu gốc" vào bảng điểm SPEC đi trước plugin. | Plugin có thể soạn câu Cấp 1 khác cách web làm; ghi vào để T31 sửa plugin cho khớp. | Chờ người dùng · **Thuộc T31** |
+| 2026-12-11 | Claude | Người dùng | `TASKS.md` dòng T20 | Ghi rõ T20 là việc lặp lại sau mỗi tab (ví dụ "Đang làm · đã rà T13–T16, T29"). | Tránh hiểu nhầm T20 chưa bắt đầu. | Chờ người dùng · **Thuộc T20** |
 
 ---
 

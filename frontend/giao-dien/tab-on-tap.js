@@ -1,5 +1,5 @@
 /**
- * Web học — Tab Ôn tập (T16, SPEC.md mục 2, 3.1, 4.1–4.7, 4.11–4.13, 6.1, 6.3–6.5, 10.1, 10.3).
+ * Web học — Tab Ôn tập (T16, T29; SPEC.md mục 2, 3.1, 4.1–4.7, 4.11–4.13, 6.1, 6.3–6.5, 10.1, 10.3).
  * Mọi đọc/ghi và mọi luật ôn đi qua WebHocDuLieu và bộ điều khiển lượt Ôn.
  * Không gọi fetch, không innerHTML, không alert/confirm/prompt, không tự tính màu/cấp/hỏi lại/chia phần.
  */
@@ -128,14 +128,6 @@
     if (!monId || !goc.WebHocDuLieu || !goc.WebHocDuLieu.daTai()) return monId || '';
     var m = goc.WebHocDuLieu.layMon(monId);
     return m ? m.ten : monId;
-  }
-
-  /** Chỉ dùng ở bước tự chấm (sau khi Gemini chấm lỗi) để người dùng tự đối chiếu đáp án gốc (SPEC 6.3). */
-  function layDapAnGocChoTuCham(mucId) {
-    if (!mucId || !goc.WebHocDuLieu || !goc.WebHocDuLieu.daTai()) return '';
-    var d = goc.WebHocDuLieu.duLieu();
-    var m = d && d.muc && d.muc[mucId];
-    return m && m.dapAnGoc ? String(m.dapAnGoc) : '';
   }
 
   function dongBoMonDangChon(dsMon) {
@@ -607,6 +599,7 @@
       loiChamTuLuan: '',
       tuChamPhanTram: 50,
       tuChamSaiBanChat: false,
+      tuChamDapAn: null,   // { dapAnGoc, nguonGoc } từ dk.dapAnGocChoTuCham() sau khi chamTuLuan lỗi
       ketQuaCham: null,
       ketQuaTraLoi: null, // { mau, hoiLai, hoiCap1, dapAn, conCau }
       daTuCham: false,
@@ -637,6 +630,7 @@
     L.loiChamTuLuan = '';
     L.tuChamPhanTram = 50;
     L.tuChamSaiBanChat = false;
+    L.tuChamDapAn = null;
     L.ketQuaCham = null;
     L.ketQuaTraLoi = null;
     L.daTuCham = false;
@@ -790,6 +784,12 @@
       cur.loiChamTuLuan = giaiThichLoi(loi);
       cur.tuChamPhanTram = 50;
       cur.tuChamSaiBanChat = false;
+      cur.tuChamDapAn = null;
+      try {
+        cur.tuChamDapAn = cur.dk.dapAnGocChoTuCham();
+      } catch (e) {
+        cur.tuChamDapAn = null;
+      }
       cur.buoc = 'tu-cham';
       veTab(true);
     });
@@ -1132,6 +1132,14 @@
       theCau.appendChild(nhanDuPhong);
     }
 
+    // Đoạn đọc chung (boiCanh) nếu có
+    if (info.boiCanh !== null && info.boiCanh !== undefined && String(info.boiCanh).trim() !== '') {
+      var khungDoan = tao('div', 'on-boi-canh');
+      khungDoan.appendChild(tao('span', 'on-boi-canh-nhan', 'Đoạn đọc'));
+      khungDoan.appendChild(tao('div', 'on-boi-canh-chu', info.boiCanh));
+      theCau.appendChild(khungDoan);
+    }
+
     // Câu hỏi
     theCau.appendChild(tao('div', 'on-cau-hoi-chinh', cau.cauHoi));
 
@@ -1300,7 +1308,12 @@
       oCuaBan.appendChild(tao('span', 'on-nhan-khoi', 'Câu trả lời của bạn'));
       oCuaBan.appendChild(tao('p', 'on-noi-dung-giu-dong', L.traLoiTL));
 
-      var dapAnGoc = layDapAnGocChoTuCham(muc.id);
+      var dapAnTC = L.tuChamDapAn || {};
+      var dapAnGoc = dapAnTC.dapAnGoc ? String(dapAnTC.dapAnGoc) : '';
+      var nguonGoc = dapAnTC.nguonGoc !== null && dapAnTC.nguonGoc !== undefined && String(dapAnTC.nguonGoc).trim() !== ''
+        ? String(dapAnTC.nguonGoc)
+        : null;
+
       var oDapAnGoc = tao('div', 'on-doi-chieu-khoi dap-an');
       oDapAnGoc.appendChild(tao('span', 'on-nhan-khoi', 'Đáp án gốc'));
       oDapAnGoc.appendChild(tao('p', 'on-noi-dung-giu-dong', dapAnGoc || '(Không có đáp án gốc)'));
@@ -1308,6 +1321,13 @@
       doiChieu.appendChild(oCuaBan);
       doiChieu.appendChild(oDapAnGoc);
       hopTC.appendChild(doiChieu);
+
+      if (nguonGoc !== null) {
+        var oNguonGoc = tao('div', 'on-tu-cham-nguon-goc');
+        oNguonGoc.appendChild(tao('span', 'on-nhan-khoi', 'Trích tài liệu gốc'));
+        oNguonGoc.appendChild(tao('p', 'on-noi-dung-giu-dong on-tu-cham-nguon-chu', nguonGoc));
+        hopTC.appendChild(oNguonGoc);
+      }
 
       // Chọn % (0–100)
       var nhomPct = tao('div', 'nhom-truong');

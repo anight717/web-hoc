@@ -5123,3 +5123,81 @@ select.o-nhap {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+
+/* ==========================================================================
+   Tab Ôn tập — Bổ sung T29: Đoạn đọc chung & Trích tài liệu gốc khi tự chấm
+   ========================================================================== */
+
+.on-boi-canh {
+  padding: 16px 18px;
+  border-radius: var(--bo-vua);
+  background-color: var(--nen-trang);
+  border: 1px solid var(--vien);
+  border-left: 3px solid var(--mat-ong);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.on-boi-canh-nhan {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--mat-ong-dam);
+}
+
+.on-boi-canh-chu {
+  font-size: 0.9375rem;
+  color: var(--chu-chinh);
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.on-tu-cham-nguon-goc {
+  padding: 13px 16px;
+  border-radius: var(--bo-vua);
+  background-color: var(--nen-phu);
+  border: 1px solid var(--vien);
+  border-left: 3px solid var(--vien-dam);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.on-tu-cham-nguon-chu {
+  font-size: 0.875rem;
+  color: var(--chu-phu);
+  line-height: 1.65;
+}
+
+@media (max-width: 768px) {
+  .on-boi-canh {
+    padding: 14px 15px;
+  }
+
+  .on-tu-cham-nguon-goc {
+    padding: 12px 14px;
+  }
+}
+
+@media (max-width: 480px) {
+  .on-boi-canh {
+    padding: 12px 14px;
+  }
+
+  .on-boi-canh-chu {
+    font-size: 0.90625rem;
+    line-height: 1.65;
+  }
+
+  .on-tu-cham-nguon-goc {
+    padding: 11px 13px;
+  }
+
+  .on-tu-cham-nguon-chu {
+    font-size: 0.84375rem;
+  }
+}

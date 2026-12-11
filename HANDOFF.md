@@ -17,6 +17,30 @@
 
 ## Nhật ký
 
+### 2026-12-11 07:08 · Claude · Rà T29 (T20)
+**Đã làm:**
+- Rà T29 (Gemini): chỉ sửa `tab-on-tap.js`, `nen.css` (nối thêm cuối file), `TASKS.md`, `HANDOFF.md`; mọi file của Claude khớp commit `0c90d62`. Quét cấm sạch; không còn đọc thẳng `WebHocDuLieu.duLieu()`; `dapAnGocChoTuCham()` chỉ gọi sau khi `chamTuLuan` lỗi.
+- Chạy thử với máy chủ giả (máy tính sáng/tối, điện thoại 390px): khung "Đoạn đọc" giữ ngắt dòng; tự chấm hiện đáp án gốc + "Trích tài liệu gốc"; câu không có đoạn đọc/trích dẫn không hiện hai khối đó. Không lỗi trang. Kiểm thử node: 37/37, 19/19, 10/10.
+- Người dùng duyệt đẩy T29. Đề xuất mới của Gemini (gửi `boiCanh` cho `raCauGemini`/`chamGemini`) xếp **Thuộc T22**, chờ người dùng xem lại khi đến T22.
+- Ghi 2 đề xuất của Claude vào "Đề xuất cải tiến": SPEC 14 (Thuộc T31), dòng T20 (Thuộc T20).
+- Ghi chú: giờ ở các mục HANDOFF 06:55–07:25 ngày 11/12 bị ghi lệch muộn hơn giờ thật; nội dung đúng.
+
+**Chưa xong / còn lỗi:** không.
+**Cần người dùng:** GitHub Desktop → Repository → Discard all changes → Pull origin. Quyết T29 sang "Xong".
+**Bên kia làm tiếp:** T17 (tab Sổ lỗi) — trước khi giao Gemini, Claude rà lớp dữ liệu Sổ lỗi.
+
+### 2026-12-11 07:25 · Gemini · T29
+**Đã làm:**
+- Sửa `frontend/giao-dien/tab-on-tap.js`:
+  1. **Đoạn đọc chung:** đọc `info.boiCanh` từ `dk.cauHienTai()`; khi khác `null` và không rỗng, hiển thị khung `"Đoạn đọc"` ngay phía trên câu hỏi (đồng bộ bố cục với tab Học), gán nội dung bằng `textContent` và giữ nguyên ngắt dòng.
+  2. **Tự chấm qua bộ điều khiển:** bỏ hẳn hàm đọc thẳng `WebHocDuLieu.duLieu()` (`layDapAnGocChoTuCham`); ngay khi `dk.chamTuLuan()` thất bại mới gọi `dk.dapAnGocChoTuCham()` lấy `{ dapAnGoc, nguonGoc }` lưu vào trạng thái câu để hiện ở khung `"Gemini chưa chấm được — tự chấm"`, và khi `nguonGoc` khác `null` thì hiện thêm khối `"Trích tài liệu gốc"` bên dưới phần đối chiếu (bằng `textContent`, giữ ngắt dòng).
+- Sửa `frontend/giao-dien/nen.css`: chỉ nối thêm kiểu `.on-boi-canh*` và `.on-tu-cham-nguon-*` ở cuối file, dùng biến CSS sáng/tối sẵn có và bổ sung tối ưu khổ điện thoại (`≤ 768px`, `≤ 480px`).
+- Cập nhật `TASKS.md`: đổi `T29` sang `Chờ duyệt`; rà chéo T28 của Claude (`du-lieu.js`, `tests/du-lieu.test.js`) không phát hiện lỗi (ghi 1 đề xuất cải tiến không bắt buộc vào mục "Đề xuất cải tiến").
+
+**Chưa xong / còn lỗi:** chưa chạy thử trực tiếp trên trình duyệt (máy không có `node` trong PATH); đã kiểm tra tĩnh cân bằng ngoặc JS/CSS, không còn chỗ nào gọi `WebHocDuLieu.duLieu()`, không gọi `fetch`/`ThuatToan`/`WebHocAPI`/`innerHTML`/`alert`/`confirm`/`prompt`, không sửa file của Claude.
+**Cần người dùng:** mở `frontend/index.html` (sáng/tối, máy tính & điện thoại) kiểm tra câu ôn có cụm đọc hiểu (khung `"Đoạn đọc"`) và luồng tự chấm khi Gemini lỗi (đáp án gốc + `"Trích tài liệu gốc"` nếu có), rồi duyệt T29 và xem đề xuất cải tiến mới trong `TASKS.md`.
+**Bên kia làm tiếp:** Claude rà T29 (nếu cần), sau đó tiếp lượt kế theo lịch `TASKS.md`.
+
 ### 2026-12-11 07:20 · Claude · T28 (2 đề xuất của Gemini, người dùng duyệt)
 **Đã làm:**
 - `du-lieu.js`, bộ điều khiển lượt Ôn: `cauHienTai()` trả thêm `boiCanh` (đoạn đọc chung của câu Học gốc, không có thì `muc.boiCanh`, không có nữa thì null).
