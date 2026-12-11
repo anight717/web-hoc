@@ -17,6 +17,32 @@
 
 ## Nhật ký
 
+### 2026-12-11 08:03 · Claude · Rà T17 (T20) + sửa lỗi T32 + đề xuất Gemini
+**Đã làm:**
+- Rà T17 (Gemini): chỉ thêm `tab-so-loi.js`, một dòng script trong `index.html`, nối cuối `nen.css`, cập nhật `TASKS.md`/`HANDOFF.md`; file của Claude khớp `88c4aaf`. Quét cấm sạch. Chạy thử với máy chủ giả (máy tính sáng/tối, điện thoại 390px): thứ tự lỗi, nhãn, nút mờ khi mục đã xóa, "Xem cách đúng" mặc định đóng, làm lại → tự chấm → Xanh đóng lỗi, làm lại có gợi ý → Vàng giữ mở; mục ôn không đổi; không lỗi trang.
+- Sửa lỗi T32 do Gemini rà chéo (`du-lieu.js`, `batDauLamLai`): các hàm trả Promise không còn ném lỗi đồng bộ (bọc `hua`); thêm kiểm thử.
+- Đề xuất Gemini (người dùng duyệt → T32): `cauDaSai` lấy câu gần nhất trong lần sai đầu, `lanSai`, `lamLai` để Gemini không hỏi lặp; thêm kiểm thử.
+- Kiểm thử: thuật toán 40/40, lớp dữ liệu 20/20 (lặp 10 lần), máy chủ thư viện 10/10. T32 → Xong (người dùng duyệt).
+
+**Chưa xong / còn lỗi:** không. Ghi chú treo cũ: thông báo nổi đôi khi che nội dung (thấy lại ở tab Sổ lỗi trên điện thoại).
+**Cần người dùng:** GitHub Desktop → Repository → Discard all changes → Pull origin. Quyết T17 sang "Xong".
+**Bên kia làm tiếp:** T18 (tab Rep) — Claude rà lớp dữ liệu Rep trước khi giao Gemini.
+
+### 2026-12-11 07:49 · Gemini · T17
+**Đã làm:**
+- Tạo `frontend/giao-dien/tab-so-loi.js` gắn vào `WebHocUI.vungTab('so-loi')`, mọi đọc/ghi và luật Sổ lỗi đi qua `WebHocDuLieu` (`soLoiCuaMon`, `demLoi`, `batDauLamLai`, `giaiThichChiTietMuc`, `danhSachMon`, `on('cap-nhat', …)` kèm vòng đời tải `daTai`/`dangTai`/`taiLai`/`on('dang-tai'|'loi')`) và `WebHocUI`; không tự tính màu, ngày làm lại, đóng lỗi hay thứ tự lỗi; không `fetch`, không `innerHTML`, không hộp thoại trình duyệt, không `localStorage`, mọi chữ bằng `textContent` và giữ ngắt dòng:
+  1. **Chọn môn & số đếm:** lọc `"Tất cả môn"` và từng môn từ `danhSachMon()`, tự chọn sẵn theo `WebHocUI.monDangChon` nếu có; hiện 4 thẻ số liệu từ `demLoi` (`Đang mở`, `Cần làm lại`, `Chắc mà sai`, `Đã đóng`), vẽ lại theo `'cap-nhat'`.
+  2. **Mục "Đang mở":** giữ nguyên thứ tự `soLoiCuaMon(monId).dangMo`; mỗi lỗi hiện `tieuDe`, `tenMon`, nhãn `"Chắc mà sai"` (`uuTien`), nhãn loại lỗi (`sai-ban-chat` → `"Sai bản chất"`, `quen` → `"Quên"`, `nham-lan` → `"Nhầm lẫn"`, `thieu-y` → `"Thiếu ý"`), `saiGi` (trống thì ẩn), câu đã hỏi (`cauHoi`) và câu trả lời (`traLoi`), `"Cần làm lại"` khi `canLamLai` còn không thì `"Làm lại từ {ngayLamLai}"`, `"Sai {soLanSai} lần"` khi `soLanSai > 1` kèm khung thu gọn xem `lanSai`, khung thu gọn `hoiLai` (nếu có) và lịch sử `lamLai` (nếu có), khung thu gọn `"Xem cách đúng"` (`cachDung`) mặc định đóng.
+  3. **Mục "Đã đóng":** mặc định thu gọn (`<details>` đóng), hiện `tieuDe`, `tenMon`, `dongLuc` và cách đóng (`dongBoi`: `"on"` → `"Ôn lại đạt Xanh"`, `"lam-lai"` → `"Làm lại đạt Xanh"`).
+  4. **Luồng "Làm lại":** nút `"Làm lại"` ở mọi lỗi đang mở (`coMuc === false` → nút mờ, ghi `"Mục ôn không còn"`); `batDauLamLai(id)` → hiện `"Đang soạn câu…"` trong lúc `await dk.cauHienTai()`; hiện khung `"Đoạn đọc"` khi `boiCanh` khác `null`, câu hỏi `cau.cauHoi`, nhãn `"Câu gốc (Gemini chưa soạn được câu mới)"` khi `cau.nguon === 'cau-goc-du-phong'`; ô trả lời (không mức chắc chắn, không lưu tạm — rời màn giữa chừng không ghi gì); nút `"Xin gợi ý"` một lần kèm dòng `"Dùng gợi ý: lần làm lại này tối đa Vàng"` → `dk.xinGoiY()`; nút `"Xem đáp án"` có hộp xác nhận trong trang `"Lần làm lại này tính Đỏ, lỗi vẫn mở."` → `dk.xemDapAn(traLoiDangGo)`; `"Nộp"` → `dk.chamTuLuan(traLoi)` rồi `dk.traLoi({ traLoi, cham })`; khi `chamTuLuan` lỗi → khung `"Gemini chưa chấm được — tự chấm"` gọi `dk.dapAnGocChoTuCham()` (chỉ sau khi chấm lỗi, có `"Trích tài liệu gốc"` khi `nguonGoc` khác `null`), chọn `0–100%` + `"Sai bản chất"` → `dk.traLoi({ traLoi, tuCham })`; màn kết quả hiện màu (`Xanh`/`Vàng`/`Đỏ`), `"Đã đóng lỗi"` hoặc `"Lỗi vẫn mở · làm lại từ {ngayLamLai}"`, `dapAn` & `nguonGoc` nếu có, nút `"Giải thích chi tiết"` (`giaiThichChiTietMuc(mucId)`, vẽ từng dòng bằng `textContent`, `"## "` thành tiêu đề nhỏ) và `"Quay lại Sổ lỗi"`; khi `traLoi`/`xemDapAn` lỗi (`XUNG_DOT`, mất mạng) báo qua `WebHocUI.thongBao`, giữ nguyên màn và có nút `"Thử lưu lại"` gọi lại đúng lệnh đó.
+- Sửa `frontend/index.html`: thêm `<script src="giao-dien/tab-so-loi.js"></script>` ngay sau `giao-dien/tab-on-tap.js`.
+- Sửa `frontend/giao-dien/nen.css`: chỉ nối thêm kiểu `.sl-*` ở cuối file, đồng bộ biến sáng/tối và hỗ trợ khổ điện thoại (`≤ 768px`, `≤ 480px`).
+- Cập nhật `TASKS.md`: đổi `T17` sang `Chờ duyệt`; rà chéo T32 của Claude và ghi 1 lỗi vào "Yêu cầu giữa hai bên" (`batDauLamLai` trong `du-lieu.js` dòng 1018–1084 có thể ném lỗi đồng bộ thay vì `Promise.reject` khi thử lưu lại sau `XUNG_DOT`) cùng 1 đề xuất cải tiến vào "Đề xuất cải tiến" (`cauDaSai` xét thêm `lamLai` gần nhất).
+
+**Chưa xong / còn lỗi:** chưa chạy thử trực tiếp trên trình duyệt (máy không có `node`/`git` trong PATH); đã kiểm tra tĩnh cân bằng ngoặc JS/CSS, đúng phạm vi hàm `WebHocDuLieu`/`WebHocUI`, không có lệnh cấm, không sửa file của Claude.
+**Cần người dùng:** mở `frontend/index.html` (máy tính & điện thoại, sáng/tối) để kiểm tra tab Sổ lỗi (lọc môn, đếm lỗi, mục Đang mở / Đã đóng, các khung thu gọn, luồng Làm lại gồm gợi ý, xem đáp án, chấm Gemini, tự chấm, giải thích chi tiết và thử lưu lại khi lỗi mạng), rồi duyệt T17 và xem mục rà chéo T32 trong `TASKS.md`.
+**Bên kia làm tiếp:** Claude rà T17 (T20) và xem mục rà chéo T32 trong "Yêu cầu giữa hai bên" (`TASKS.md`).
+
 ### 2026-12-11 07:42 · Claude · T32 (lớp dữ liệu tab Sổ lỗi)
 **Đã làm:**
 - `thuat-toan.js`: `saiGiTuKetQua`, `loaiLoiTuKetQua`, `loiDangMoCuaMuc`, `gopLanSai`, `ketQuaLamLai`, `LOAI_LOI`; `ghiTraLoiOn` lưu `saiGi`, `loaiLoi` vào lần trả lời; `ketThucLuotOn` trả thêm `capNhatLoi` (gộp lần sai vào lỗi đang mở; Xanh lần đầu → đóng mọi lỗi mở của mục, `dongBoi "on"`).

@@ -1011,9 +1011,19 @@
       return m;
     }
     function canCau() { if (!cau) throw new Error('Câu chưa được soạn — gọi cauHienTai() trước.'); return cau; }
+    // Gemini rà chéo T32: hàm trả Promise thì lỗi kiểm tra đầu hàm cũng phải thành Promise.reject, không ném đồng bộ.
+    function hua(fn) {
+      return function () {
+        try { return Promise.resolve(fn.apply(null, arguments)); } catch (e) { return Promise.reject(e); }
+      };
+    }
+    /** Câu hỏi gần nhất của lỗi (lần sai đầu, các lần sai thêm, các lần làm lại) để Gemini không hỏi lặp (6.5). */
     function cauDaSai(l) {
-      var ls = l.lanSai || [];
-      return (ls.length && ls[ls.length - 1].cauHoi) || l.cauHoi || null;
+      var ds = [{ ngay: l.ngay || '', cauHoi: l.cauHoi }].concat(l.lanSai || [], l.lamLai || [])
+        .filter(function (x) { return x && x.cauHoi; });
+      var gan = null;
+      ds.forEach(function (x) { if (!gan || (x.ngay || '') >= (gan.ngay || '')) gan = x; });
+      return gan ? gan.cauHoi : null;
     }
     function ghi(kq) {
       if (ketQua) return Promise.resolve(ketQua);
@@ -1030,7 +1040,7 @@
 
     return {
       /** Promise { loi: { id, tieuDe, tenMon, saiGi, loaiLoi, soLanSai, uuTien }, muc: { id, tieuDe, chuDe, mauHienTai }, boiCanh, cau: { cauHoi, cap, nguon } }. */
-      cauHienTai: function () {
+      cauHienTai: hua(function () {
         var l = loiHienTai(), m = mucHienTai(), mon = canDuLieu().mon[m.monId] || {};
         var goc = cauGocCuaMuc(m);
         var cap = TT().capCauOn(m, 'chinh');
@@ -1051,21 +1061,21 @@
             cau: { cauHoi: c.cauHoi, cap: c.cap, nguon: c.nguon }
           };
         });
-      },
+      }),
       /** "Xin gợi ý": lần làm lại này tối đa Vàng (không đóng được lỗi). Promise chuỗi gợi ý. */
-      xinGoiY: function () {
+      xinGoiY: hua(function () {
         var c = canCau(), m = mucHienTai();
         dungGoiY = true;
         return layGoiY({ monId: m.monId, cap: c.cap, cauHoi: c.cauHoi, luaChon: null, dapAn: m.dapAnGoc });
-      },
+      }),
       /** Chấm bằng Gemini (chưa ghi). Lỗi → giao diện cho tự chấm rồi gọi traLoi({ tuCham }). */
-      chamTuLuan: function (traLoi) {
+      chamTuLuan: hua(function (traLoi) {
         var c = canCau(), m = mucHienTai(), mon = canDuLieu().mon[m.monId] || {};
         return API().chamGemini({
           monTen: mon.ten, cap: c.cap, cauHoi: c.cauHoi, dapAnGoc: m.dapAnGoc, nguonGoc: m.nguonGoc,
           dungGoiY: dungGoiY, traLoi: traLoi
         }).catch(function (e) { choTuCham = true; throw e; });
-      },
+      }),
       /** Đáp án gốc để tự chấm — chỉ sau khi chamTuLuan lỗi. Trả { dapAnGoc, nguonGoc }. */
       dapAnGocChoTuCham: function () {
         if (!choTuCham) throw new Error('Chỉ xem đáp án gốc để tự chấm khi Gemini chưa chấm được câu này.');
@@ -1073,15 +1083,15 @@
         return { dapAnGoc: m.dapAnGoc, nguonGoc: m.nguonGoc || null };
       },
       /** Ghi câu trả lời: { traLoi, cham } hoặc { traLoi, tuCham: { phanTram, saiBanChat } }. Promise { mau, dong, ngayLamLai, dapAn, nguonGoc }. */
-      traLoi: function (o) {
+      traLoi: hua(function (o) {
         var kq = { traLoi: o.traLoi };
         if (o.cham) { kq.phanTram = o.cham.phanTram; kq.saiBanChat = o.cham.saiBanChat; kq.nguoiCham = o.cham.nguoiCham || 'gemini'; }
         else if (o.tuCham) { kq.phanTram = o.tuCham.phanTram; kq.saiBanChat = o.tuCham.saiBanChat; kq.nguoiCham = 'tu-cham'; }
-        else return Promise.reject(new Error('Thiếu kết quả chấm.'));
+        else throw new Error('Thiếu kết quả chấm.');
         return ghi(kq);
-      },
+      }),
       /** "Xem đáp án": lần làm lại này Đỏ, lỗi giữ mở. */
-      xemDapAn: function (traLoiDangGo) { return ghi({ traLoi: traLoiDangGo, xemDapAn: true }); },
+      xemDapAn: hua(function (traLoiDangGo) { return ghi({ traLoi: traLoiDangGo, xemDapAn: true }); }),
       daXong: function () { return !!ketQua; },
       huy: function () {}
     };

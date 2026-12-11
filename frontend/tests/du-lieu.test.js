@@ -398,6 +398,7 @@ async function kt(ten, fn) { await fn(); dem++; console.log('✓ ' + ten); }
     LL = DL.batDauLamLai(loiId);
     cl = await LL.cauHienTai();
     assert.deepEqual([cl.cau.nguon, cl.cau.cauHoi], ['cau-goc-du-phong', 'Câu gốc lỗi?']);
+    assert.equal(raCauDaGoi[raCauDaGoi.length - 1].cauTruoc, S.soLoi[loiId].lamLai[0].cauHoi, 'đề xuất Gemini T17: gửi câu của lần làm lại gần nhất');
     assert.throws(() => LL.dapAnGocChoTuCham(), /Gemini chưa chấm/);
     await assert.rejects(LL.chamTuLuan('được'));
     assert.deepEqual(LL.dapAnGocChoTuCham(), { dapAnGoc: 'đáp', nguonGoc: 'Trích' });
@@ -406,6 +407,17 @@ async function kt(ten, fn) { await fn(); dem++; console.log('✓ ' + ten); }
     assert.deepEqual([S.soLoi[loiId].daLamLai, S.soLoi[loiId].dongBoi, S.soLoi[loiId].dongLuc], [true, 'lam-lai', t]);
     assert.equal(JSON.stringify(S.muc['loi-thu-m']), mucTruoc);
     assert.throws(() => DL.batDauLamLai(loiId), /đã đóng/);
+    // Gemini rà chéo T32: lỗi kiểm tra đầu hàm trả Promise.reject, không ném đồng bộ
+    S.soLoi['loi-thu-tam'] = { mucId: 'loi-thu-m', monId: 'loi-thu', ngay: hq, ngayLamLai: t, daLamLai: false, _v: 1 };
+    await DL.taiLai();
+    const LX = DL.batDauLamLai('loi-thu-tam');
+    const chuaSoan = LX.traLoi({ traLoi: 'x', tuCham: { phanTram: 90 } });
+    assert.ok(chuaSoan instanceof Promise); await assert.rejects(chuaSoan, /chưa được soạn/);
+    await LX.cauHienTai();
+    delete S.soLoi['loi-thu-tam']; await DL.taiLai();
+    const daXoa = LX.xemDapAn('');
+    assert.ok(daXoa instanceof Promise); await assert.rejects(daXoa, /đã bị xóa/);
+    await assert.rejects(LX.cauHienTai(), /đã bị xóa/);
     assert.deepEqual(DL.demLoi('loi-thu'), { dangMo: 0, canLamLai: 0, uuTien: 0, daDong: 1 });
 
     // Lượt Ôn Xanh lần đầu → đóng lỗi mở của mục (dongBoi "on")

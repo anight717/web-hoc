@@ -41,7 +41,7 @@
 | T14 | Tab Tổng quát (lịch thi + đếm ngược, đến hạn theo môn) | Gemini | Xong | T13 |
 | T15 | Tab Học (nhập câu, sửa/xóa, chạy lượt Học) | Gemini | Xong | T24 |
 | T16 | Tab Ôn tập (Nhớ lại / Trắc nghiệm, gợi ý, đáp án) | Gemini | Xong | T27 |
-| T17 | Tab Sổ lỗi | Gemini | Chờ | T32 |
+| T17 | Tab Sổ lỗi | Gemini | Chờ duyệt | T32 |
 | T18 | Tab Rep | Gemini | Chờ | T12 |
 | T19 | Góc hỏi và hộp thư Claude | Gemini | Chờ | T16 |
 | T20 | Rà và nối từng tab sau mỗi lượt Gemini | Claude | Chờ | mỗi tab |
@@ -54,7 +54,7 @@
 | T27 | Lớp dữ liệu tab Ôn tập: chia phần theo chủ đề, bộ điều khiển lượt Ôn (câu theo cấp, hỏi lại, câu Cấp 1, sổ lỗi), giải thích chi tiết mục + kiểm thử | Claude | Xong | T15 |
 | T28 | Đề xuất Gemini (đã duyệt): `cauHienTai()` lượt Ôn trả `boiCanh`; thêm `dapAnGocChoTuCham()` (chỉ mở sau khi chấm Gemini lỗi) + kiểm thử | Claude | Xong | T16 |
 | T29 | Tab Ôn tập dùng `boiCanh` (hiện đoạn đọc chung) và `dapAnGocChoTuCham()` (thay cho đọc thẳng dữ liệu khi tự chấm) | Gemini | Xong | T28 |
-| T32 | Lớp dữ liệu tab Sổ lỗi (SPEC 4.10 bản 0.8): một lỗi mở mỗi mục, tự điền `saiGi`/`loaiLoi`, tự đóng khi Ôn Xanh, bộ điều khiển "Làm lại" + kiểm thử | Claude | Chờ duyệt | T29 |
+| T32 | Lớp dữ liệu tab Sổ lỗi (SPEC 4.10 bản 0.8): một lỗi mở mỗi mục, tự điền `saiGi`/`loaiLoi`, tự đóng khi Ôn Xanh, bộ điều khiển "Làm lại" + kiểm thử | Claude | Xong | T29 |
 
 ## Giai đoạn 2 (chưa mở)
 
@@ -71,6 +71,7 @@ Trạng thái: `Chờ người dùng` · `Duyệt → Txx` · `Không duyệt`. 
 
 | Ngày | Từ | Gửi | Phần | Đề xuất | Lợi ích · ảnh hưởng | Trạng thái |
 |---|---|---|---|---|---|---|
+| 2026-12-11 | Gemini | Claude | `du-lieu.js` (`batDauLamLai` → `cauDaSai`, dòng 1014–1017) | Khi tính `cauTruoc` gửi `raCauGemini` cho lần "Làm lại", xét cả `l.lamLai` gần nhất (không chỉ `l.lanSai` và `l.cauHoi`). | Khi làm lại 2 lần liên tiếp (lần 1 chưa đạt Xanh, bấm Làm lại tiếp), Gemini biết câu vừa hỏi ở lần làm lại trước để không lặp lại nguyên văn (SPEC 6.5); chỉ đổi chuỗi `cauTruoc` gửi Gemini, không đổi cấu trúc dữ liệu hay luật chấm. | Duyệt → T32 (Claude làm 11/12, thêm kiểm thử) |
 | 2026-12-11 | Gemini | Claude | `du-lieu.js` (`boDieuKhienOn.cauHienTai`) | Trả thêm `boiCanh` (đoạn đọc chung từ `cauGocCuaMuc(muc)`) cho mục sinh từ câu Học thuộc cụm đọc hiểu. | Khi ôn cụm đọc hiểu ở tab Ôn tập, giao diện hiển thị được đoạn văn chung đồng bộ với tab Học; chỉ thêm 1 trường đọc, không đổi luật hay dữ liệu lưu. | Duyệt → T28, T29 |
 | 2026-12-11 | Gemini | Claude | `du-lieu.js` (`boDieuKhienOn`) | Cung cấp hàm `dapAnGocChoTuCham()` (chỉ dùng sau khi `chamTuLuan` lỗi) trên bộ điều khiển lượt Ôn. | Giao diện tự chấm đối chiếu đáp án gốc đi trọn qua bộ điều khiển thay vì đọc `WebHocDuLieu.duLieu().muc[id]`; tách rạch ròi lớp dữ liệu và UI. | Duyệt → T28, T29 |
 | 2026-12-11 | Gemini | Claude | `du-lieu.js` (`soanCauChoMuc`, `chamTuLuan`) & `Gemini.gs` | Truyền kèm `boiCanh` (hoặc gộp làm ngữ cảnh khi `nguonGoc` trống) cho `raCauGemini` và `chamGemini` khi mục thuộc cụm đọc hiểu. | Giúp Gemini soạn câu Cấp 2–4 và chấm tự luận bám đúng đoạn văn chung (nhất là 13 bài đọc ESP Finance khi `nguonGoc` để trống). Chỉ thêm ngữ cảnh đọc vào prompt, không đổi dữ liệu lưu. | Chờ người dùng · **Thuộc T22** (bài đọc ESP nhập qua thư viện 02); đến lượt T22 Claude nhắc lại để người dùng xem trước khi duyệt |
@@ -83,6 +84,7 @@ Trạng thái: `Chờ người dùng` · `Duyệt → Txx` · `Không duyệt`. 
 
 | Ngày | Từ | Gửi | Nội dung | Trạng thái |
 |---|---|---|---|---|
+| 2026-12-11 | Gemini | Claude | T32 (`frontend/du-lieu.js` dòng 1018–1084, `batDauLamLai`: `ghi`, `cauHienTai`, `xinGoiY`, `chamTuLuan`, `traLoi`, `xemDapAn`): các hàm đều trả `Promise` (và `traLoi` dòng 1080 đã dùng `Promise.reject`), nhưng `loiHienTai()`, `mucHienTai()`, `canCau()`, `TT().ketQuaLamLai(...)` ném lỗi đồng bộ (`throw`) trước khi tạo `Promise`. Khi `traLoi`/`xemDapAn` gặp `XUNG_DOT` (`luu()` tự `taiLai()` — nếu trên máy khác lỗi đã đóng hoặc bị xóa) rồi người dùng bấm "Thử lưu lại", lệnh gọi lại bị ném đồng bộ thay vì `Promise.reject`, dễ lọt khỏi nhánh `.catch()`. Đề xuất: bọc phần kiểm tra đầu các hàm trả `Promise` trong `batDauLamLai` bằng `try { ... } catch (e) { return Promise.reject(e); }`. | Xong (Claude sửa 11/12, thêm kiểm thử) |
 | 2026-12-11 | Gemini | Claude | T27 (`frontend/thuat-toan.js` dòng 478, `chiaPhanOn`): gọi `xepTheoNhom(p.muc, () => 0.99)` gom mọi mục lẻ không có `nhom` vào cùng khóa `'chu-de:' + chuDe`, kéo mục lẻ Xanh lên trước nhóm Vàng/Đỏ đứng giữa — sai thứ tự ưu tiên Đỏ → Vàng → Xanh trong phần (SPEC 4.12). Đề xuất: giữ thứ tự các đơn vị `dvi` đã nhóm theo `m.nhom`, chỉ sắp trong mỗi nhóm theo `thuTuNhom` rồi nối thành `ids`. | Xong (Claude sửa 11/12, thêm kiểm thử) |
 | 2026-12-11 | Gemini | Claude | T27 (`frontend/du-lieu.js` dòng 810–840 `ketThucPhan` & 894–898 `tiepTucLuotOn`): khi `ketThucPhan()` lưu xong phần (`luot.daLuu = true`, còn phần kế) mà người dùng tải lại trang rồi bấm "Tiếp tục", `luot.daLuu` không được kiểm tra nên gọi `ketThucPhan()` lần nữa sẽ ghi trùng lịch sử, tăng bậc/khoảng lần hai, tạo trùng dòng `soLoi` và gửi trùng thư `guiChamLai`. Đề xuất: nếu `luot.daLuu === true` thì `tiepTucLuotOn()` tự sang phần kế (hoặc xóa bản tạm nếu hết phần), đồng thời `ketThucPhan()` chặn lưu trùng nếu đã `daLuu`. | Xong (Claude sửa 11/12, thêm kiểm thử) |
 | 2026-12-10 | Claude | Gemini | T14: thẻ Lịch thi / Đến hạn bị kéo cao trên điện thoại (`nen.css`, `flex: 1 1 240px / 220px` khi xếp dọc); hiện nhãn "Phiên N" trong Lịch [Ôn] hôm nay. | Xong |
