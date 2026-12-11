@@ -53,7 +53,7 @@
 | T26 | Giao diện tải file lên: chọn "Chỉ nhập vào web" hoặc "Lưu vào 02 rồi chọn câu" | Gemini | Chờ | T25 |
 | T27 | Lớp dữ liệu tab Ôn tập: chia phần theo chủ đề, bộ điều khiển lượt Ôn (câu theo cấp, hỏi lại, câu Cấp 1, sổ lỗi), giải thích chi tiết mục + kiểm thử | Claude | Xong | T15 |
 | T28 | Đề xuất Gemini (đã duyệt): `cauHienTai()` lượt Ôn trả `boiCanh`; thêm `dapAnGocChoTuCham()` (chỉ mở sau khi chấm Gemini lỗi) + kiểm thử | Claude | Xong | T16 |
-| T29 | Tab Ôn tập dùng `boiCanh` (hiện đoạn đọc chung) và `dapAnGocChoTuCham()` (thay cho đọc thẳng dữ liệu khi tự chấm) | Gemini | Chờ duyệt | T28 |
+| T29 | Tab Ôn tập dùng `boiCanh` (hiện đoạn đọc chung) và `dapAnGocChoTuCham()` (thay cho đọc thẳng dữ liệu khi tự chấm) | Gemini | Xong | T28 |
 
 ## Giai đoạn 2 (chưa mở)
 
