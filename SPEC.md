@@ -1,6 +1,6 @@
 # SPEC — Web học
 
-> Bản 0.7 · 11/12/2026 · Claude soạn, chờ người dùng duyệt. (0.3: luật chia phiên lịch [Ôn] mục 7; nguyên tắc rà chéo mục 2. 0.4: lượt Học 4.11–4.13, sửa/xóa câu Học, `giaiThichAI`. 0.5: đề xuất cải tiến chéo mục 2. 0.6: nguồn dữ liệu mục 3.3; đề xuất trong mọi lần trao đổi mục 2. 0.7: lượt Ôn 4.11, 4.12, 6.5, sổ lỗi `hoiLai`.)
+> Bản 0.8 · 11/12/2026 · Claude soạn, chờ người dùng duyệt. (0.3: luật chia phiên lịch [Ôn] mục 7; nguyên tắc rà chéo mục 2. 0.4: lượt Học 4.11–4.13, sửa/xóa câu Học, `giaiThichAI`. 0.5: đề xuất cải tiến chéo mục 2. 0.6: nguồn dữ liệu mục 3.3; đề xuất trong mọi lần trao đổi mục 2. 0.7: lượt Ôn 4.11, 4.12, 6.5, sổ lỗi `hoiLai`. 0.8: Sổ lỗi 4.10 — đóng lỗi, làm lại, `saiGi`, `loaiLoi`.)
 > Đây là luật chung của repo. Khi code, TASKS.md, HANDOFF.md hay lời dặn trong chat mâu thuẫn với file này thì **file này đúng**. Muốn đổi logic thì sửa SPEC.md trước, người dùng duyệt, rồi mới sửa code.
 
 ---
@@ -137,7 +137,11 @@ Mục mới: `cap 1, bac 0, khoang null, heSo 1, mau null, ngayOnKe null, lanCuo
 
 **`nguonNhap`** (trên `cauHoi` và `muc` nhập từ thư viện 02 hoặc từ file): `{ loai ("thu-vien-02" · "tai-len"), fileId, tenFile, maCau, nhapLuc }`. Không có trường `kho` riêng: kho nguồn là thư mục 02 (mục 3.3).
 
-**`soLoi`**: `mucId, cauHoiId, monId, tieuDe, ngay, cauHoi, traLoi, saiGi, chacChan, uuTien, loaiLoi, cachDung, ngayLamLai, daLamLai, taskId, hoiLai`.
+**`soLoi`**: `mucId, cauHoiId, monId, tieuDe, ngay, cauHoi, traLoi, saiGi, chacChan, uuTien, loaiLoi, cachDung, ngayLamLai, daLamLai, taskId, hoiLai, soLanSai, lanSai, lamLai, dongLuc, dongBoi`.
+- `saiGi`, `loaiLoi`: tự điền theo 4.10.
+- `soLanSai`, `lanSai`: số lần và các lần sai thêm khi mục vẫn còn lỗi đang mở `[{ ngay, cauHoi, traLoi, saiGi, loaiLoi, mau }]` (4.10).
+- `lamLai`: các lần làm lại trong tab Sổ lỗi `[{ ngay, cauHoi, traLoi, phanTram, saiBanChat, mau, nguoiCham }]`.
+- `dongLuc` (ngày), `dongBoi` ("on" · "lam-lai"): khi lỗi được đóng (`daLamLai: true`).
 - `hoiLai` (lượt Ôn): kết quả lần hỏi thứ hai trong cùng lượt `{ kieu ("hoi-lai" · "cap1"), mau, phanTram, traLoi, cauHoi }`; không có nếu chưa kịp hỏi.
 
 **`ngay`**: `{ngay, luot, xanh, vang, do}`.
@@ -278,7 +282,17 @@ Sau mỗi lượt, xét các lượt `loai "on"` của môn trong 14 ngày (cầ
 
 ### 4.10 Sổ lỗi
 
-Mục không Xanh → ghi lỗi; `ngayLamLai` = `t + 1` nếu Đỏ, `t + 2` nếu Vàng; `uuTien` = Chắc mà sai. Lỗi của mục làm lại theo cách hỏi khác; lỗi của câu Học làm lại đúng câu đó.
+Mục không Xanh → ghi lỗi; `ngayLamLai` = `t + 1` nếu Đỏ, `t + 2` nếu Vàng; `uuTien` = Chắc mà sai. Chỉ lượt Ôn ghi sổ lỗi (Học không ghi, 4.12).
+
+*(người dùng chốt 11/12/2026)*
+- **Một lỗi mở cho mỗi mục:** mục đang có lỗi chưa đóng mà lại không Xanh → không tạo dòng mới; thêm một phần tử vào `lanSai`, tăng `soLanSai`, cập nhật `saiGi`, `loaiLoi`, `ngayLamLai`; `uuTien` giữ true nếu đã từng true.
+- **Sai gì (`saiGi`) — tự điền:** nhớ lại do Gemini chấm → nối các ý `sai` rồi `thieu` của kết quả chấm (6.3); trắc nghiệm → "Chọn: {phương án đã chọn}"; xem đáp án → "Xem đáp án"; tự chấm hoặc Claude chưa chấm → để trống.
+- **Loại lỗi (`loaiLoi`) — tự gán, theo thứ tự ưu tiên:** "sai-ban-chat" (`saiBanChat`) → "quen" (xem đáp án, hoặc bỏ trống không trả lời) → "nham-lan" (trắc nghiệm chọn sai) → "thieu-y" (còn lại).
+- **Đóng lỗi — hai đường:**
+  1. *Tự đóng qua lượt Ôn:* lần đầu của mục trong một lượt Ôn đạt Xanh → mọi lỗi đang mở của mục đóng (`dongBoi "on"`).
+  2. *Làm lại trong tab Sổ lỗi:* nút "Làm lại" ở mọi lỗi đang mở (không cần đến `ngayLamLai`). Hỏi **một câu nhớ lại theo cách khác**: Gemini soạn ở cấp hiện tại của mục, khác câu đã sai (6.5); Gemini lỗi → câu gốc. Chấm như 4.1 / 6.3 (gợi ý → tối đa Vàng; xem đáp án → Đỏ). Xanh → đóng (`dongBoi "lam-lai"`); không Xanh → giữ mở, `ngayLamLai` = `t + 1` nếu Đỏ, `t + 2` nếu Vàng. Mỗi lần ghi vào `lamLai`.
+- **Làm lại không đổi mục:** không đổi màu, cấp, bậc, hệ số, lịch, `lichSu` của mục — tránh tính hai lần với lịch ôn lặp.
+- **Danh sách "cần làm lại"** (Tổng quát, Sổ lỗi): lỗi đang mở có `ngayLamLai ≤ t`; "chắc mà sai" lên đầu, rồi `ngayLamLai` sớm hơn.
 
 ### 4.11 Hỏi lại trong lượt — chỉ một lần
 
@@ -504,7 +518,7 @@ Tổng quát · Học · Ôn tập · Rep · Môn học · Sổ lỗi · Góc h�
 - **Học / Ôn tập:** chọn môn trước; một lượt chỉ một môn. Ôn có hai chế độ mỗi lượt: *Ở nhà · Nhớ lại* / *Ở ngoài · Trắc nghiệm* (chỉ lấy mục được ôn trắc nghiệm, 4.5). Chọn mức chắc chắn trước khi xem kết quả. Có hai nút riêng "Xin gợi ý" và "Xem đáp án".
 - **Rep:** theo *Quy chuẩn rep*: chọn trạng thái Cao / Bình thường / Yếu / Cạn → gợi ý độ dài và nghỉ; đếm ngược; chuông; gia hạn ở phút 50 khi Cao (một lần, tối đa 90); phép thử 2 phút; đóng rep ghi điểm dừng, bước sau, mục tiêu / đạt; tổng giờ tập trung hôm nay so với `tran`. Cạn → không mở rep tập trung.
 - **Môn học:** danh sách môn, hồ sơ từng môn theo chủ đề (mục, câu hỏi, lịch sử, `R`), thư viện 02 Tài liệu gốc (mục 3.3), nhập ngày/giờ/hình thức thi.
-- **Sổ lỗi:** theo môn, "chắc mà sai" lên đầu.
+- **Sổ lỗi:** theo môn, "chắc mà sai" lên đầu; lỗi đang mở và đã đóng tách riêng; nút "Làm lại" (4.10).
 - **Góc hỏi:** mục 6.2; xem thư Claude đã trả lời.
 
 ### 10.2 Phong cách (mô tả ngắn — Gemini tự thiết kế phần còn lại)

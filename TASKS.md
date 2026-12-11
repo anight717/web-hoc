@@ -41,7 +41,7 @@
 | T14 | Tab Tổng quát (lịch thi + đếm ngược, đến hạn theo môn) | Gemini | Xong | T13 |
 | T15 | Tab Học (nhập câu, sửa/xóa, chạy lượt Học) | Gemini | Xong | T24 |
 | T16 | Tab Ôn tập (Nhớ lại / Trắc nghiệm, gợi ý, đáp án) | Gemini | Xong | T27 |
-| T17 | Tab Sổ lỗi | Gemini | Chờ | T16 |
+| T17 | Tab Sổ lỗi | Gemini | Chờ | T32 |
 | T18 | Tab Rep | Gemini | Chờ | T12 |
 | T19 | Góc hỏi và hộp thư Claude | Gemini | Chờ | T16 |
 | T20 | Rà và nối từng tab sau mỗi lượt Gemini | Claude | Chờ | mỗi tab |
@@ -54,6 +54,7 @@
 | T27 | Lớp dữ liệu tab Ôn tập: chia phần theo chủ đề, bộ điều khiển lượt Ôn (câu theo cấp, hỏi lại, câu Cấp 1, sổ lỗi), giải thích chi tiết mục + kiểm thử | Claude | Xong | T15 |
 | T28 | Đề xuất Gemini (đã duyệt): `cauHienTai()` lượt Ôn trả `boiCanh`; thêm `dapAnGocChoTuCham()` (chỉ mở sau khi chấm Gemini lỗi) + kiểm thử | Claude | Xong | T16 |
 | T29 | Tab Ôn tập dùng `boiCanh` (hiện đoạn đọc chung) và `dapAnGocChoTuCham()` (thay cho đọc thẳng dữ liệu khi tự chấm) | Gemini | Xong | T28 |
+| T32 | Lớp dữ liệu tab Sổ lỗi (SPEC 4.10 bản 0.8): một lỗi mở mỗi mục, tự điền `saiGi`/`loaiLoi`, tự đóng khi Ôn Xanh, bộ điều khiển "Làm lại" + kiểm thử | Claude | Chờ | T29 |
 
 ## Giai đoạn 2 (chưa mở)
 

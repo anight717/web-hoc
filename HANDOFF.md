@@ -17,6 +17,15 @@
 
 ## Nhật ký
 
+### 2026-12-11 07:20 · Claude · SPEC 0.8 (Sổ lỗi) + thêm T32
+**Đã làm:**
+- `SPEC.md` 0.8: 3.1 thêm trường `soLanSai, lanSai, lamLai, dongLuc, dongBoi` cho `soLoi`; 4.10 viết lại (một lỗi mở mỗi mục; tự điền `saiGi`; tự gán `loaiLoi`; đóng lỗi qua lượt Ôn Xanh hoặc "Làm lại" trong tab Sổ lỗi; làm lại không đổi mục; bỏ câu lỗi của câu Học); 10.1 Sổ lỗi. Người dùng chốt 4 điểm qua câu hỏi lựa chọn và duyệt bản nháp.
+- `TASKS.md`: thêm T32 (lớp dữ liệu tab Sổ lỗi); T17 nay cần T32.
+
+**Chưa xong / còn lỗi:** chưa viết code T32.
+**Cần người dùng:** cho bắt đầu T32.
+**Bên kia làm tiếp:** Claude T32; sau đó Gemini T17.
+
 ### 2026-12-11 07:08 · Claude · Rà T29 (T20)
 **Đã làm:**
 - Rà T29 (Gemini): chỉ sửa `tab-on-tap.js`, `nen.css` (nối thêm cuối file), `TASKS.md`, `HANDOFF.md`; mọi file của Claude khớp commit `0c90d62`. Quét cấm sạch; không còn đọc thẳng `WebHocDuLieu.duLieu()`; `dapAnGocChoTuCham()` chỉ gọi sau khi `chamTuLuan` lỗi.
