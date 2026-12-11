@@ -17,6 +17,15 @@
 
 ## Nhật ký
 
+### 2026-12-11 08:15 · Claude · SPEC 0.9 (Rep) + thêm T33
+**Đã làm:**
+- `SPEC.md` 0.9: 3.1 trường `rep` mới (`viecKhac, soMucTieu, doDai, phutVuot, phepThu`; pha "hoc"·"vuot"·"nghi"·"xong"); mục 4.15 mới "Rep — luật cho web" (gợi ý theo trạng thái trong khoảng plugin, trần ngày rút ngắn/chặn dưới 10 phút, mở rep môn hoặc việc khác, mục tiêu chữ + số, nhắc dở 3 rep, gia hạn Cao một lần đến tối đa 90, phép thử 2 phút, giờ vượt tính đủ và ghi riêng, đóng rep, nghỉ); 10.1 Rep. Người dùng chốt 8 điểm qua câu hỏi lựa chọn và duyệt bản nháp (kể cả 4 điểm Claude thêm).
+- `TASKS.md`: thêm T33 (lớp dữ liệu tab Rep); T18 nay cần T33.
+
+**Chưa xong / còn lỗi:** chưa viết code T33.
+**Cần người dùng:** cho bắt đầu T33.
+**Bên kia làm tiếp:** Claude T33; sau đó Gemini T18.
+
 ### 2026-12-11 08:03 · Claude · Rà T17 (T20) + sửa lỗi T32 + đề xuất Gemini
 **Đã làm:**
 - Rà T17 (Gemini): chỉ thêm `tab-so-loi.js`, một dòng script trong `index.html`, nối cuối `nen.css`, cập nhật `TASKS.md`/`HANDOFF.md`; file của Claude khớp `88c4aaf`. Quét cấm sạch. Chạy thử với máy chủ giả (máy tính sáng/tối, điện thoại 390px): thứ tự lỗi, nhãn, nút mờ khi mục đã xóa, "Xem cách đúng" mặc định đóng, làm lại → tự chấm → Xanh đóng lỗi, làm lại có gợi ý → Vàng giữ mở; mục ôn không đổi; không lỗi trang.

@@ -1,6 +1,6 @@
 # SPEC — Web học
 
-> Bản 0.8 · 11/12/2026 · Claude soạn, chờ người dùng duyệt. (0.3: luật chia phiên lịch [Ôn] mục 7; nguyên tắc rà chéo mục 2. 0.4: lượt Học 4.11–4.13, sửa/xóa câu Học, `giaiThichAI`. 0.5: đề xuất cải tiến chéo mục 2. 0.6: nguồn dữ liệu mục 3.3; đề xuất trong mọi lần trao đổi mục 2. 0.7: lượt Ôn 4.11, 4.12, 6.5, sổ lỗi `hoiLai`. 0.8: Sổ lỗi 4.10 — đóng lỗi, làm lại, `saiGi`, `loaiLoi`.)
+> Bản 0.9 · 11/12/2026 · Claude soạn, chờ người dùng duyệt. (0.3: luật chia phiên lịch [Ôn] mục 7; nguyên tắc rà chéo mục 2. 0.4: lượt Học 4.11–4.13, sửa/xóa câu Học, `giaiThichAI`. 0.5: đề xuất cải tiến chéo mục 2. 0.6: nguồn dữ liệu mục 3.3; đề xuất trong mọi lần trao đổi mục 2. 0.7: lượt Ôn 4.11, 4.12, 6.5, sổ lỗi `hoiLai`. 0.8: Sổ lỗi 4.10 — đóng lỗi, làm lại, `saiGi`, `loaiLoi`. 0.9: Rep 4.15, trường `rep`.)
 > Đây là luật chung của repo. Khi code, TASKS.md, HANDOFF.md hay lời dặn trong chat mâu thuẫn với file này thì **file này đúng**. Muốn đổi logic thì sửa SPEC.md trước, người dùng duyệt, rồi mới sửa code.
 
 ---
@@ -148,7 +148,11 @@ Mục mới: `cap 1, bac 0, khoang null, heSo 1, mau null, ngayOnKe null, lanCuo
 
 **`lich`**: một sự kiện [Ôn] của **một môn** `{monId, ngay, gio, phut, ids, sig, eventId}`.
 
-**`rep`**: `{ngay, monId, tenMon, mucTieu, trangThai, batDau, ketThucDuKien, phutNghi, pha ("hoc"·"dong"·"nghi"·"xong"), giaHan, ketThuc, phutHoc, dungSom, diemDung, buocSau, dat, batDauNghi, ketThucNghi, eventId, taskId}`.
+**`rep`**: `{ngay, monId, tenMon, viecKhac, mucTieu, soMucTieu, dat, trangThai, doDai, batDau, ketThucDuKien, giaHan, pha ("hoc"·"vuot"·"nghi"·"xong"), ketThuc, phutHoc, phutVuot, dungSom, phepThu, diemDung, buocSau, phutNghi, batDauNghi, ketThucNghi, eventId, taskId}` (4.15).
+- `monId` null khi là việc khác; `viecKhac`: tên việc tự nhập; `tenMon`: tên môn hoặc tên việc.
+- `trangThai`: "cao" · "binh-thuong" · "yeu". `doDai`: phút dự kiến lúc mở (sau khi rút theo trần).
+- `soMucTieu`, `dat`: hai con số mục tiêu / đạt được. `phepThu`: `[{ luc, troiChay }]`.
+- `phutHoc`: phút tập trung thật (kể cả giờ vượt); `phutVuot`: phần vượt giờ dự kiến.
 
 **Cỡ file:** vượt 5 MB thì tách `lichSu`, `lanLam` ra file riêng theo năm (sửa SPEC trước).
 
@@ -347,6 +351,28 @@ Mục không Xanh → ghi lỗi; `ngayLamLai` = `t + 1` nếu Đỏ, `t + 2` n�
 - **Ước còn nhớ của môn / chủ đề** = trung bình `R` các mục đã ôn.
 - **Thanh tiến độ** = số mục "chac" + "roi-vong" trên tổng số mục.
 
+
+### 4.15 Rep — luật cho web *(Quy chuẩn rep; người dùng chốt 11/12/2026)*
+
+Chạy trong lớp dữ liệu (`du-lieu.js`, `thuat-toan.js`); giao diện chỉ hiển thị và gọi.
+
+- **Trạng thái → gợi ý** (chỉnh được nhưng không ra ngoài khoảng):
+
+  | Trạng thái | Độ dài (mặc định · khoảng) | Nghỉ (mặc định · khoảng) |
+  |---|---|---|
+  | Cao | 60 · 60 | 25 · 20–30; rep thật > 75 phút → 35 · 30–45 |
+  | Bình thường | 45 · 45–50 | 10 · 10–15 |
+  | Yếu | 25 · 25 | 5 · 5; rep Yếu thứ 4, 8… liên tiếp trong ngày → 20 · 15–25 |
+  | Cạn | Không mở rep tập trung; hiện lời khuyên: nghỉ, vận động nhẹ, ngủ ngắn, hoặc việc hành chính ≤ 15 phút | — |
+
+- **Trần ngày:** phần còn lại = `tran` − tổng `phutHoc` hôm nay. Rep dài hơn phần còn lại → rút ngắn bằng phần còn lại (được ngắn hơn khoảng); còn dưới 10 phút → không mở rep.
+- **Mở rep:** một lúc chỉ một rep chưa `xong`. Chọn một môn trên web hoặc "Việc khác" (tên tự nhập). Mục tiêu bằng chữ + `soMucTieu` > 0, bắt buộc. Hiện `diemDung`, `buocSau` của rep gần nhất cùng môn/việc. Ba rep đã đóng gần nhất cùng môn/việc đều `dat < soMucTieu` → nhắc (chia việc nhỏ hơn, đổi khung giờ tỉnh táo hơn, hoặc làm phần nền trước), không chặn. Tạo [Set] từ `batDau` đến `ketThucDuKien` (mục 7).
+- **Gia hạn:** chỉ rep Cao, một lần, mở từ phút 50 đến trước giờ kết thúc dự kiến; chọn độ dài mới đến tối đa 90 phút tính từ `batDau` (mặc định 90). Không trừ vào trần lúc gia hạn.
+- **Muốn dừng sớm — phép thử 2 phút:** đếm ngược 2 phút để nói lại phần vừa làm, rồi hỏi "Nói trôi chảy?". Có → sang đóng rep, `dungSom: true`. Không → làm tiếp đến hết rep. Mỗi lần ghi vào `phepThu`.
+- **Đến giờ kết thúc dự kiến** (hoặc mở lại trang sau mốc mà chưa trả lời): hỏi "Đã dừng đúng giờ" → `ketThuc` = `ketThucDuKien`; "Vẫn đang làm" → `pha "vuot"`, tiếp tục tính đến khi bấm "Xong" hoặc "Dừng" → `ketThuc` = lúc bấm, `phutVuot` = phần vượt. Giờ vượt tính vào `phutHoc` và trần ngày; [Set] kéo đến lúc dừng thật. Cả rep quá 90 phút → nhắc, không tự đóng.
+- **Đóng rep:** `diemDung`, `buocSau` (bắt buộc), `dat` ≥ 0. `phutHoc` = từ `batDau` đến `ketThuc`, làm tròn phút. Máy chủ cắt [Set] về `ketThuc`.
+- **Nghỉ:** sau khi đóng → `pha "nghi"`, đếm ngược `phutNghi` theo bảng trên (theo độ dài thật). Được kết thúc nghỉ sớm; ghi `batDauNghi`, `ketThucNghi`. Đóng trang trong lúc nghỉ → coi như nghỉ xong đúng giờ dự kiến. Nghỉ không ghi lịch, không tính vào trần. Xong nghỉ → `pha "xong"`, mới mở được rep kế.
+
 ---
 
 ## 5. Máy chủ (Apps Script)
@@ -517,7 +543,7 @@ Tổng quát · Học · Ôn tập · Rep · Môn học · Sổ lỗi · Góc h�
 
 - **Tổng quát:** đầu trang là **lịch thi các môn**: tên môn, ngày và giờ thi, hình thức thi, **đếm ngược ngày + giờ**. Tiếp theo: đến hạn hôm nay theo từng môn, lỗi cần làm lại, giờ tập trung hôm nay so với trần, lịch [Ôn] hôm nay, nhịp ôn 14 ngày.
 - **Học / Ôn tập:** chọn môn trước; một lượt chỉ một môn. Ôn có hai chế độ mỗi lượt: *Ở nhà · Nhớ lại* / *Ở ngoài · Trắc nghiệm* (chỉ lấy mục được ôn trắc nghiệm, 4.5). Chọn mức chắc chắn trước khi xem kết quả. Có hai nút riêng "Xin gợi ý" và "Xem đáp án".
-- **Rep:** theo *Quy chuẩn rep*: chọn trạng thái Cao / Bình thường / Yếu / Cạn → gợi ý độ dài và nghỉ; đếm ngược; chuông; gia hạn ở phút 50 khi Cao (một lần, tối đa 90); phép thử 2 phút; đóng rep ghi điểm dừng, bước sau, mục tiêu / đạt; tổng giờ tập trung hôm nay so với `tran`. Cạn → không mở rep tập trung.
+- **Rep:** theo *Quy chuẩn rep* và 4.15: chọn trạng thái Cao / Bình thường / Yếu / Cạn → gợi ý độ dài và nghỉ; đếm ngược; chuông; gia hạn ở phút 50 khi Cao (một lần, tối đa 90); phép thử 2 phút; hỏi khi đến giờ (dừng đúng giờ / vẫn đang làm); đóng rep ghi điểm dừng, bước sau, mục tiêu / đạt; nghỉ; tổng giờ tập trung hôm nay so với `tran`. Cạn → không mở rep tập trung.
 - **Môn học:** danh sách môn, hồ sơ từng môn theo chủ đề (mục, câu hỏi, lịch sử, `R`), thư viện 02 Tài liệu gốc (mục 3.3), nhập ngày/giờ/hình thức thi.
 - **Sổ lỗi:** theo môn, "chắc mà sai" lên đầu; lỗi đang mở và đã đóng tách riêng; nút "Làm lại" (4.10).
 - **Góc hỏi:** mục 6.2; xem thư Claude đã trả lời.
