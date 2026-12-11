@@ -678,6 +678,95 @@
     return { loi: c, mau: mau, dong: mau === 'xanh' };
   }
 
+  /* ===================== 4.15 Rep (Quy chuẩn rep) ===================== */
+
+  var TRANG_THAI_REP = ['cao', 'binh-thuong', 'yeu', 'can'];
+  var BANG_REP = {
+    'cao': { doDai: 60, doDaiMin: 60, doDaiMax: 60, nghi: 25, nghiMin: 20, nghiMax: 30, nghiDai: 35, nghiDaiMin: 30, nghiDaiMax: 45 },
+    'binh-thuong': { doDai: 45, doDaiMin: 45, doDaiMax: 50, nghi: 10, nghiMin: 10, nghiMax: 15 },
+    'yeu': { doDai: 25, doDaiMin: 25, doDaiMax: 25, nghi: 5, nghiMin: 5, nghiMax: 5, nghiDai: 20, nghiDaiMin: 15, nghiDaiMax: 25 }
+  };
+  var REP_TOI_THIEU = 10, REP_GIA_HAN_TU = 50, REP_TOI_DA = 90, REP_NGHI_DAI_SAU = 75, REP_YEU_NGHI_DAI_MOI = 4;
+  var LOI_KHUYEN_CAN = 'Trạng thái Cạn: không mở rep tập trung. Nghỉ, vận động nhẹ, ngủ ngắn 10–20 phút, hoặc làm việc hành chính không quá 15 phút.';
+  var LOI_NHAC_DO_3_REP = 'Việc này đã dở 3 rep liên tiếp — dấu hiệu phải đổi cách, không phải thêm giờ: chia việc nhỏ hơn, đổi sang khung giờ tỉnh táo hơn, hoặc quay về làm phần nền trước.';
+
+  /**
+   * Gợi ý độ dài rep theo trạng thái và phần trần còn lại (phút).
+   * Trả { moDuoc, lyDo ("can"·"het-tran"·null), doDai, min, max, rutNgan, loiKhuyen }.
+   */
+  function goiYDoDaiRep(trangThai, conLaiTran) {
+    if (TRANG_THAI_REP.indexOf(trangThai) < 0) throw new Error('Trạng thái không hợp lệ.');
+    if (trangThai === 'can') return { moDuoc: false, lyDo: 'can', doDai: 0, min: 0, max: 0, rutNgan: false, loiKhuyen: LOI_KHUYEN_CAN };
+    var b = BANG_REP[trangThai], con = Math.max(0, Math.floor(Number(conLaiTran) || 0));
+    if (con < REP_TOI_THIEU) {
+      return { moDuoc: false, lyDo: 'het-tran', doDai: 0, min: 0, max: 0, rutNgan: false,
+        loiKhuyen: 'Đã gần chạm trần tập trung hôm nay (còn ' + con + ' phút): không mở thêm rep tập trung.' };
+    }
+    return { moDuoc: true, lyDo: null, doDai: Math.min(b.doDai, con), min: Math.min(b.doDaiMin, con), max: Math.min(b.doDaiMax, con),
+      rutNgan: con < b.doDai, loiKhuyen: null };
+  }
+
+  /** Kiểm độ dài người dùng chọn: số nguyên trong [min, max] của gợi ý. Trả số phút hoặc ném lỗi. */
+  function kiemDoDaiRep(trangThai, phut, conLaiTran) {
+    var g = goiYDoDaiRep(trangThai, conLaiTran);
+    if (!g.moDuoc) throw new Error(g.loiKhuyen);
+    var x = phut === undefined || phut === null || phut === '' ? g.doDai : Number(phut);
+    if (!isFinite(x) || Math.round(x) !== x || x < g.min || x > g.max) {
+      throw new Error('Độ dài rep phải từ ' + g.min + ' đến ' + g.max + ' phút.');
+    }
+    return x;
+  }
+
+  /** Số rep Yếu liên tiếp ở cuối danh sách rep trong ngày (đã xếp theo batDau tăng dần). */
+  function soRepYeuLienTiep(cacRep) {
+    var n = 0;
+    for (var i = cacRep.length - 1; i >= 0; i--) { if (cacRep[i].trangThai === 'yeu') n++; else break; }
+    return n;
+  }
+
+  /**
+   * Gợi ý nghỉ sau rep. phutHocThat: độ dài thật của rep vừa đóng. soYeuLienTiep: tính cả rep vừa đóng.
+   * Trả { phut, min, max, dai }.
+   */
+  function goiYNghiRep(trangThai, phutHocThat, soYeuLienTiep) {
+    var b = BANG_REP[trangThai];
+    if (!b) throw new Error('Trạng thái không hợp lệ.');
+    var dai = (trangThai === 'cao' && phutHocThat > REP_NGHI_DAI_SAU) ||
+      (trangThai === 'yeu' && soYeuLienTiep > 0 && soYeuLienTiep % REP_YEU_NGHI_DAI_MOI === 0);
+    return dai ? { phut: b.nghiDai, min: b.nghiDaiMin, max: b.nghiDaiMax, dai: true }
+      : { phut: b.nghi, min: b.nghiMin, max: b.nghiMax, dai: false };
+  }
+
+  /** Khóa "cùng việc" của rep: môn, hoặc tên việc khác (bỏ dấu, chữ thường). */
+  function khoaViecRep(o) {
+    if (o.monId) return 'mon:' + o.monId;
+    var ten = String(o.viecKhac || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D')
+      .toLowerCase().replace(/\s+/g, ' ').trim();
+    return 'khac:' + ten;
+  }
+
+  /** Nhắc "dở 3 rep": 3 rep đã đóng gần nhất (mới nhất trước) đều đạt dưới mục tiêu. */
+  function nhacDo3Rep(cacRepDaDongMoiTruoc) {
+    var ba = cacRepDaDongMoiTruoc.slice(0, 3);
+    return ba.length === 3 && ba.every(function (r) {
+      return typeof r.soMucTieu === 'number' && typeof r.dat === 'number' && r.dat < r.soMucTieu;
+    });
+  }
+
+  /** Phút học và phút vượt khi rep kết thúc lúc ketThucMs. */
+  function tinhPhutRep(rep, ketThucMs) {
+    return {
+      phutHoc: Math.max(0, Math.round((ketThucMs - rep.batDau) / 60000)),
+      phutVuot: Math.max(0, Math.round((ketThucMs - rep.ketThucDuKien) / 60000))
+    };
+  }
+
+  /** Được gia hạn lúc nowMs không: rep Cao, chưa gia hạn, đang học, từ phút 50 đến trước giờ kết thúc dự kiến. */
+  function coTheGiaHanRep(rep, nowMs) {
+    return rep.trangThai === 'cao' && !rep.giaHan && rep.pha === 'hoc' &&
+      nowMs >= rep.batDau + REP_GIA_HAN_TU * 60000 && nowMs < rep.ketThucDuKien;
+  }
+
   /* ===================== 4.5 Được ôn trắc nghiệm ===================== */
 
   function duocOnTracNghiem(muc, mon, t) {
@@ -1063,7 +1152,12 @@
     ghiTraLoiOn: ghiTraLoiOn, ketThucLuotOn: ketThucLuotOn,
     // 4.10 Sổ lỗi
     LOAI_LOI: LOAI_LOI, saiGiTuKetQua: saiGiTuKetQua, loaiLoiTuKetQua: loaiLoiTuKetQua,
-    loiDangMoCuaMuc: loiDangMoCuaMuc, gopLanSai: gopLanSai, ketQuaLamLai: ketQuaLamLai
+    loiDangMoCuaMuc: loiDangMoCuaMuc, gopLanSai: gopLanSai, ketQuaLamLai: ketQuaLamLai,
+    // 4.15 Rep
+    TRANG_THAI_REP: TRANG_THAI_REP, BANG_REP: BANG_REP, REP_TOI_THIEU: REP_TOI_THIEU, REP_GIA_HAN_TU: REP_GIA_HAN_TU,
+    REP_TOI_DA: REP_TOI_DA, LOI_KHUYEN_CAN: LOI_KHUYEN_CAN, LOI_NHAC_DO_3_REP: LOI_NHAC_DO_3_REP,
+    goiYDoDaiRep: goiYDoDaiRep, kiemDoDaiRep: kiemDoDaiRep, soRepYeuLienTiep: soRepYeuLienTiep, goiYNghiRep: goiYNghiRep,
+    khoaViecRep: khoaViecRep, nhacDo3Rep: nhacDo3Rep, tinhPhutRep: tinhPhutRep, coTheGiaHanRep: coTheGiaHanRep
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = ThuatToan;

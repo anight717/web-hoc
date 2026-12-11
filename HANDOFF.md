@@ -17,6 +17,17 @@
 
 ## Nhật ký
 
+### 2026-12-11 08:20 · Claude · T33 (lớp dữ liệu tab Rep)
+**Đã làm:**
+- `thuat-toan.js`: `BANG_REP`, `TRANG_THAI_REP`, `goiYDoDaiRep`, `kiemDoDaiRep`, `soRepYeuLienTiep`, `goiYNghiRep`, `khoaViecRep`, `nhacDo3Rep`, `tinhPhutRep`, `coTheGiaHanRep`, hằng `REP_*`, `LOI_KHUYEN_CAN`, `LOI_NHAC_DO_3_REP`.
+- `du-lieu.js`: `repDangMo` nay trả rep chưa `xong` mới nhất (kể cả đang nghỉ, kể cả ngày trước); thêm `repHomNay`, `goiYRep(trangThai)`, `thongTinMoRep({ monId | viecKhac })`, `moRep(o)` (Promise bộ điều khiển; tự kết thúc nghỉ đã hết giờ của rep trước), `repHienTai()`; bộ điều khiển rep: `trangThai()` (buoc "hoc"·"hoi-den-gio"·"vuot"·"dong"·"nghi"·"xong", giây đếm ngược/vượt, `qua90`, `coTheGiaHan`, `nghi`), `giaHan`, `ghiPhepThu`, `denGio`, `xongVuot`, `boDong`, `xemTruocDong`, `dong`, `xongNghi`; `_datDongHo` chỉ cho kiểm thử.
+- `SPEC.md` 4.15: thêm 2 chi tiết người dùng duyệt (lưu ngay phép thử/giờ vượt; đổi ý sau phép thử).
+- Kiểm thử: thuật toán 43/43, lớp dữ liệu 21/21 (lặp 10 lần), máy chủ thư viện 10/10; mở thử 6 tab: không lỗi trang. Máy chủ không đổi.
+
+**Chưa xong / còn lỗi:** không.
+**Cần người dùng:** duyệt lời giao việc T18 cho Gemini; quyết T33 sang "Xong".
+**Bên kia làm tiếp:** Gemini T18 — tab Rep chỉ gọi lớp dữ liệu và bộ điều khiển rep; không tự tính độ dài, nghỉ, trần, gia hạn hay giờ vượt.
+
 ### 2026-12-11 08:15 · Claude · SPEC 0.9 (Rep) + thêm T33
 **Đã làm:**
 - `SPEC.md` 0.9: 3.1 trường `rep` mới (`viecKhac, soMucTieu, doDai, phutVuot, phepThu`; pha "hoc"·"vuot"·"nghi"·"xong"); mục 4.15 mới "Rep — luật cho web" (gợi ý theo trạng thái trong khoảng plugin, trần ngày rút ngắn/chặn dưới 10 phút, mở rep môn hoặc việc khác, mục tiêu chữ + số, nhắc dở 3 rep, gia hạn Cao một lần đến tối đa 90, phép thử 2 phút, giờ vượt tính đủ và ghi riêng, đóng rep, nghỉ); 10.1 Rep. Người dùng chốt 8 điểm qua câu hỏi lựa chọn và duyệt bản nháp (kể cả 4 điểm Claude thêm).

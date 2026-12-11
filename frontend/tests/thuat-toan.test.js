@@ -438,4 +438,48 @@ kt('4.10 Sổ lỗi · làm lại: Xanh đóng lỗi; không Xanh giữ mở, d�
   assert.throws(() => T.ketQuaLamLai(a.loi, { phanTram: 90 }, NOW_ON), /đã đóng/);
 });
 
+kt('4.15 Rep · gợi ý độ dài theo trạng thái, rút theo trần, Cạn và hết trần không mở', () => {
+  assert.deepEqual(T.goiYDoDaiRep('cao', 240), { moDuoc: true, lyDo: null, doDai: 60, min: 60, max: 60, rutNgan: false, loiKhuyen: null });
+  assert.deepEqual([T.goiYDoDaiRep('binh-thuong', 240).doDai, T.goiYDoDaiRep('binh-thuong', 240).max], [45, 50]);
+  assert.deepEqual([T.goiYDoDaiRep('yeu', 240).doDai, T.goiYDoDaiRep('yeu', 240).max], [25, 25]);
+  const rut = T.goiYDoDaiRep('cao', 30);
+  assert.deepEqual([rut.moDuoc, rut.doDai, rut.min, rut.max, rut.rutNgan], [true, 30, 30, 30, true]);
+  assert.deepEqual([T.goiYDoDaiRep('yeu', 9).moDuoc, T.goiYDoDaiRep('yeu', 9).lyDo], [false, 'het-tran']);
+  assert.deepEqual([T.goiYDoDaiRep('can', 240).moDuoc, T.goiYDoDaiRep('can', 240).lyDo], [false, 'can']);
+  assert.equal(T.kiemDoDaiRep('binh-thuong', 50, 240), 50);
+  assert.equal(T.kiemDoDaiRep('binh-thuong', undefined, 240), 45);
+  assert.throws(() => T.kiemDoDaiRep('binh-thuong', 55, 240), /từ 45 đến 50/);
+  assert.throws(() => T.kiemDoDaiRep('cao', 90, 240), /từ 60 đến 60/, 'không xếp sẵn rep 90');
+  assert.throws(() => T.goiYDoDaiRep('met', 240), /không hợp lệ/);
+});
+
+kt('4.15 Rep · nghỉ: Cao > 75 phút nghỉ dài; Yếu thứ 4, 8 liên tiếp nghỉ dài', () => {
+  assert.deepEqual(T.goiYNghiRep('cao', 60, 0), { phut: 25, min: 20, max: 30, dai: false });
+  assert.deepEqual(T.goiYNghiRep('cao', 80, 0), { phut: 35, min: 30, max: 45, dai: true });
+  assert.deepEqual(T.goiYNghiRep('binh-thuong', 50, 0), { phut: 10, min: 10, max: 15, dai: false });
+  assert.equal(T.goiYNghiRep('yeu', 25, 3).phut, 5);
+  assert.deepEqual(T.goiYNghiRep('yeu', 25, 4), { phut: 20, min: 15, max: 25, dai: true });
+  assert.equal(T.goiYNghiRep('yeu', 25, 8).dai, true);
+  const ds = [{ trangThai: 'yeu' }, { trangThai: 'cao' }, { trangThai: 'yeu' }, { trangThai: 'yeu' }];
+  assert.equal(T.soRepYeuLienTiep(ds), 2);
+});
+
+kt('4.15 Rep · cùng việc, nhắc dở 3 rep, phút học/vượt, điều kiện gia hạn', () => {
+  assert.equal(T.khoaViecRep({ monId: 'kt' }), 'mon:kt');
+  assert.equal(T.khoaViecRep({ viecKhac: ' Viết  Bài nghiên cứu ' }), T.khoaViecRep({ viecKhac: 'viet bai NGHIEN cuu' }));
+  const r = (dat) => ({ soMucTieu: 8, dat });
+  assert.equal(T.nhacDo3Rep([r(5), r(7), r(2)]), true);
+  assert.equal(T.nhacDo3Rep([r(5), r(8), r(2), r(1)]), false, 'một rep đạt đủ thì không nhắc');
+  assert.equal(T.nhacDo3Rep([r(5), r(7)]), false);
+  const b = Date.UTC(2026, 11, 20, 1, 0);
+  const rep = { batDau: b, ketThucDuKien: b + 60 * 60000, trangThai: 'cao', pha: 'hoc', giaHan: false };
+  assert.deepEqual(T.tinhPhutRep(rep, b + 72 * 60000 + 20000), { phutHoc: 72, phutVuot: 12 });
+  assert.deepEqual(T.tinhPhutRep(rep, b + 30 * 60000), { phutHoc: 30, phutVuot: 0 });
+  assert.equal(T.coTheGiaHanRep(rep, b + 49 * 60000), false);
+  assert.equal(T.coTheGiaHanRep(rep, b + 50 * 60000), true);
+  assert.equal(T.coTheGiaHanRep(rep, b + 60 * 60000), false, 'hết giờ thì không gia hạn');
+  assert.equal(T.coTheGiaHanRep(Object.assign({}, rep, { giaHan: true }), b + 55 * 60000), false, 'một lần');
+  assert.equal(T.coTheGiaHanRep(Object.assign({}, rep, { trangThai: 'binh-thuong' }), b + 55 * 60000), false, 'chỉ Cao');
+});
+
 console.log('\nĐạt ' + dem + ' kiểm thử.');

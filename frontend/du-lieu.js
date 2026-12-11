@@ -182,19 +182,22 @@
 
   /* ===================== Đọc: rep, nhịp, lịch ===================== */
 
-  /** Giờ tập trung hôm nay so với trần. */
+  /** Đồng hồ (mili giây). Chỉ bộ kiểm thử được đặt lại qua _datDongHo. */
+  var dongHo = function () { return Date.now(); };
+
+  /** Giờ tập trung hôm nay so với trần (chỉ tính rep đã đóng). */
   function tapTrungHomNay() {
-    var t = homNay();
+    var t = TT().bayGio(dongHo()).ngay;
     var phut = danhSach('rep').filter(function (r) { return r.ngay === t; })
       .reduce(function (s, r) { return s + (Number(r.phutHoc) || 0); }, 0);
     var tran = (canDuLieu().cauHinh || {}).tran || 240;
     return { phut: phut, tran: tran, conLai: Math.max(0, tran - phut), vuotTran: phut >= tran };
   }
 
-  /** Rep đang mở (chưa đóng) hôm nay, hoặc null. */
+  /** Rep chưa xong (đang học, vượt giờ hoặc đang nghỉ) — mới nhất, kể cả của ngày trước — hoặc null. */
   function repDangMo() {
-    var t = homNay();
-    return danhSach('rep').filter(function (r) { return r.ngay === t && r.pha !== 'xong'; })[0] || null;
+    return danhSach('rep').filter(function (r) { return r.pha !== 'xong'; })
+      .sort(function (a, b) { return (b.batDau || 0) - (a.batDau || 0); })[0] || null;
   }
 
   /** Nhịp ôn N ngày gần nhất (mặc định 14), cũ trước: [{ ngay, luot, xanh, vang, do }]. */
@@ -1097,6 +1100,220 @@
     };
   }
 
+  /* ===================== Rep (4.15) ===================== */
+
+  /** Các rep hôm nay, theo giờ bắt đầu. */
+  function repHomNay() {
+    var t = TT().bayGio(dongHo()).ngay;
+    return danhSach('rep').filter(function (r) { return r.ngay === t; })
+      .sort(function (a, b) { return (a.batDau || 0) - (b.batDau || 0); });
+  }
+
+  /**
+   * Gợi ý khi chọn trạng thái: { moDuoc, lyDo, doDai, min, max, rutNgan, loiKhuyen, conLaiTran, nghi: { phut, min, max } | null }.
+   */
+  function goiYRep(trangThai) {
+    var con = tapTrungHomNay().conLai;
+    var g = TT().goiYDoDaiRep(trangThai, con);
+    var b = TT().BANG_REP[trangThai];
+    return Object.assign({}, g, { conLaiTran: con, nghi: b ? { phut: b.nghi, min: b.nghiMin, max: b.nghiMax } : null });
+  }
+
+  /**
+   * Thông tin trước khi mở rep cho một môn ({ monId }) hoặc việc khác ({ viecKhac }):
+   * { repTruoc: { ngay, mucTieu, soMucTieu, dat, diemDung, buocSau } | null, nhacDo3Rep, loiNhac }.
+   */
+  function thongTinMoRep(o) {
+    var khoa = TT().khoaViecRep(o || {});
+    var daDong = danhSach('rep').filter(function (r) { return r.ketThuc && TT().khoaViecRep(r) === khoa; })
+      .sort(function (a, b) { return (b.batDau || 0) - (a.batDau || 0); });
+    var t = daDong[0] || null;
+    var nhac = TT().nhacDo3Rep(daDong);
+    return {
+      repTruoc: t ? { ngay: t.ngay, mucTieu: t.mucTieu, soMucTieu: t.soMucTieu, dat: t.dat, diemDung: t.diemDung || '', buocSau: t.buocSau || '' } : null,
+      nhacDo3Rep: nhac, loiNhac: nhac ? TT().LOI_NHAC_DO_3_REP : null
+    };
+  }
+
+  /** Gọi một lệnh rep của máy chủ rồi tải lại; lỗi thì phát 'loi' (XUNG_DOT: tải lại rồi ném). */
+  function goiRep(hua) {
+    return hua.then(function (kq) { return taiLai().then(function () { return kq; }); }, function (loi) {
+      phat('loi', loi);
+      if (loi && loi.ma === 'XUNG_DOT') return taiLai().then(function () { throw loi; });
+      throw loi;
+    });
+  }
+
+  function hetGioNghi(r, now) { return r.pha === 'nghi' && now >= (r.batDauNghi || 0) + (r.phutNghi || 0) * 60000; }
+
+  function ketThucNghi_(id, r, now) {
+    var kt = Math.min(now, (r.batDauNghi || now) + (r.phutNghi || 0) * 60000);
+    return goiRep(API().dongRep(id, { pha: 'xong', ketThucNghi: kt }, r._v || 0));
+  }
+
+  /**
+   * Mở rep (4.15). o = { trangThai ("cao"·"binh-thuong"·"yeu"), monId | viecKhac, mucTieu, soMucTieu, doDai (không bắt buộc) }.
+   * Rep trước đang nghỉ mà đã hết giờ nghỉ → tự kết thúc nghỉ đúng giờ dự kiến rồi mở. Trả Promise bộ điều khiển rep.
+   */
+  function moRep(o) {
+    try {
+      o = o || {};
+      var d = canDuLieu(), now = dongHo();
+      if (TT().TRANG_THAI_REP.indexOf(o.trangThai) < 0) throw new Error('Hãy chọn trạng thái.');
+      if (o.trangThai === 'can') throw new Error(TT().LOI_KHUYEN_CAN);
+      var cu = repDangMo();
+      if (cu && !hetGioNghi(cu, now)) throw new Error('Đang có một rep chưa xong. Hãy đóng rep đó (và nghỉ) trước.');
+      var monId = o.monId || null, viecKhac = monId ? null : String(o.viecKhac || '').trim();
+      if (monId && !d.mon[monId]) throw new Error('Không có môn này.');
+      if (!monId && !viecKhac) throw new Error('Hãy chọn môn hoặc nhập tên việc khác.');
+      var mucTieu = String(o.mucTieu || '').trim();
+      var so = Number(o.soMucTieu);
+      if (!mucTieu) throw new Error('Hãy ghi mục tiêu của rep.');
+      if (!isFinite(so) || so <= 0) throw new Error('Mục tiêu cần một con số lớn hơn 0.');
+      var batDau = function () {
+        var n = dongHo();
+        var doDai = TT().kiemDoDaiRep(o.trangThai, o.doDai, tapTrungHomNay().conLai);
+        var r = {
+          ngay: TT().bayGio(n).ngay, monId: monId, tenMon: monId ? d.mon[monId].ten : viecKhac, viecKhac: viecKhac,
+          mucTieu: mucTieu, soMucTieu: so, dat: null, trangThai: o.trangThai, doDai: doDai,
+          batDau: n, ketThucDuKien: n + doDai * 60000, giaHan: false, pha: 'hoc', phepThu: [], dungSom: false
+        };
+        return goiRep(API().moRep(r)).then(function (kq) { return boDieuKhienRep(kq.repId); });
+      };
+      if (cu) return ketThucNghi_(cu.id, cu, now).then(batDau);
+      TT().kiemDoDaiRep(o.trangThai, o.doDai, tapTrungHomNay().conLai);
+      return batDau();
+    } catch (e) { return Promise.reject(e); }
+  }
+
+  /** Bộ điều khiển của rep chưa xong (mở lại trang), hoặc null. */
+  function repHienTai() {
+    var r = repDangMo();
+    return r ? boDieuKhienRep(r.id) : null;
+  }
+
+  /**
+   * Bộ điều khiển một rep. Giao diện gọi trangThai() mỗi giây để vẽ đếm ngược; mọi luật nằm ở đây.
+   * buoc: "hoc" · "hoi-den-gio" (đến giờ, chưa trả lời) · "vuot" · "dong" (đang ghi điểm dừng) · "nghi" · "xong".
+   */
+  function boDieuKhienRep(repId) {
+    var choDong = null;   // { ketThuc, dungSom } — chờ người dùng ghi điểm dừng
+    function lay() {
+      var r = canDuLieu().rep[repId];
+      if (!r) throw new Error('Không có rep này.');
+      return Object.assign({ id: repId }, r);
+    }
+    function hua(fn) {
+      return function () { try { return Promise.resolve(fn.apply(null, arguments)); } catch (e) { return Promise.reject(e); } };
+    }
+    function capNhat(r, them) {
+      return luu([API().ThaoTac.update('rep/' + repId, them, r._v || 0)]);
+    }
+    function phutDuKien(r) { return Math.round((r.ketThucDuKien - r.batDau) / 60000); }
+
+    var dk = {
+      id: repId,
+      /** Trạng thái để vẽ. Không gọi máy chủ. */
+      trangThai: function () {
+        var r = lay(), now = dongHo();
+        var buoc = r.pha === 'xong' ? 'xong' : r.pha === 'nghi' ? 'nghi' : choDong ? 'dong'
+          : r.pha === 'vuot' ? 'vuot' : now >= r.ketThucDuKien ? 'hoi-den-gio' : 'hoc';
+        var nghi = null;
+        if (r.pha === 'nghi') {
+          var hetNghi = (r.batDauNghi || now) + (r.phutNghi || 0) * 60000;
+          nghi = { phutNghi: r.phutNghi, conLaiGiay: Math.max(0, Math.ceil((hetNghi - now) / 1000)), hetGio: now >= hetNghi };
+        }
+        var dangTinh = buoc === 'hoc' || buoc === 'vuot' || buoc === 'hoi-den-gio';
+        return {
+          buoc: buoc,
+          rep: { id: repId, ngay: r.ngay, tenMon: r.tenMon, monId: r.monId || null, viecKhac: r.viecKhac || null, mucTieu: r.mucTieu,
+            soMucTieu: r.soMucTieu, trangThai: r.trangThai, doDai: phutDuKien(r), batDau: r.batDau, ketThucDuKien: r.ketThucDuKien,
+            giaHan: !!r.giaHan, soPhepThu: (r.phepThu || []).length },
+          conLaiGiay: buoc === 'hoc' ? Math.max(0, Math.ceil((r.ketThucDuKien - now) / 1000)) : 0,
+          daHocGiay: dangTinh ? Math.max(0, Math.floor((now - r.batDau) / 1000)) : null,
+          vuotGiay: buoc === 'vuot' ? Math.max(0, Math.floor((now - r.ketThucDuKien) / 1000)) : 0,
+          qua90: dangTinh && now - r.batDau > TT().REP_TOI_DA * 60000,
+          coTheGiaHan: !choDong && TT().coTheGiaHanRep(r, now),
+          giaHanToiDa: TT().REP_TOI_DA,
+          nghi: nghi
+        };
+      },
+      /** Gia hạn rep Cao ở phút 50 (một lần), đến tối đa 90 phút tính từ lúc bắt đầu (mặc định 90). */
+      giaHan: hua(function (doDaiMoi) {
+        var r = lay(), now = dongHo();
+        if (!TT().coTheGiaHanRep(r, now)) throw new Error('Chỉ gia hạn rep Cao, một lần, từ phút 50 đến trước giờ kết thúc.');
+        var x = doDaiMoi === undefined || doDaiMoi === null || doDaiMoi === '' ? TT().REP_TOI_DA : Number(doDaiMoi);
+        var kt = r.batDau + x * 60000;
+        if (!isFinite(x) || Math.round(x) !== x || x > TT().REP_TOI_DA || kt <= r.ketThucDuKien || kt <= now) {
+          throw new Error('Độ dài mới phải lớn hơn hiện tại và không quá ' + TT().REP_TOI_DA + ' phút.');
+        }
+        return goiRep(API().giaHanRep(repId, kt, r._v || 0)).then(function () { return true; });
+      }),
+      /** Kết quả phép thử 2 phút (giao diện đếm 2 phút rồi hỏi). troiChay → sang đóng rep sớm. Promise { dong }. */
+      ghiPhepThu: hua(function (troiChay) {
+        var r = lay(), now = dongHo();
+        if (r.pha !== 'hoc' || choDong) throw new Error('Phép thử chỉ dùng khi rep đang học.');
+        return capNhat(r, { phepThu: (r.phepThu || []).concat([{ luc: now, troiChay: !!troiChay }]) }).then(function () {
+          if (troiChay) choDong = { ketThuc: now, dungSom: true };
+          return { dong: !!troiChay };
+        });
+      }),
+      /** Đến giờ kết thúc dự kiến: dungDungGio true → đóng tại giờ dự kiến; false → tính giờ vượt (pha "vuot"). */
+      denGio: hua(function (dungDungGio) {
+        var r = lay(), now = dongHo();
+        if (r.pha !== 'hoc' || now < r.ketThucDuKien) throw new Error('Chưa đến giờ kết thúc dự kiến.');
+        if (dungDungGio) { choDong = { ketThuc: r.ketThucDuKien, dungSom: false }; return true; }
+        return capNhat(r, { pha: 'vuot' }).then(function () { return true; });
+      }),
+      /** Đang vượt giờ: bấm "Xong" / "Dừng" → đóng tại lúc bấm. */
+      xongVuot: function () {
+        var r = lay();
+        if (r.pha !== 'vuot') throw new Error('Rep không ở giờ vượt.');
+        choDong = { ketThuc: dongHo(), dungSom: false };
+        return true;
+      },
+      /** Bỏ bước đóng (chỉ khi chưa đến giờ kết thúc, vd. vừa qua phép thử mà muốn làm tiếp). */
+      boDong: function () {
+        var r = lay();
+        if (!choDong || r.pha !== 'hoc' || dongHo() >= r.ketThucDuKien) return false;
+        choDong = null; return true;
+      },
+      /** Xem trước khi đóng: { ketThuc, phutHoc, phutVuot, dungSom, nghi: { phut, min, max, dai } }. */
+      xemTruocDong: function () {
+        var r = lay();
+        if (!choDong) throw new Error('Chưa đến bước đóng rep.');
+        var p = TT().tinhPhutRep(r, choDong.ketThuc);
+        var soYeu = TT().soRepYeuLienTiep(repHomNay().filter(function (x) { return x.id !== repId; }).concat([r]));
+        return Object.assign({ ketThuc: choDong.ketThuc, dungSom: choDong.dungSom }, p, { nghi: TT().goiYNghiRep(r.trangThai, p.phutHoc, soYeu) });
+      },
+      /** Đóng rep: { diemDung, buocSau, dat, phutNghi (không bắt buộc) } → sang nghỉ. */
+      dong: hua(function (o) {
+        o = o || {};
+        var r = lay();
+        if (!choDong) throw new Error('Chưa đến bước đóng rep.');
+        var diemDung = String(o.diemDung || '').trim(), buocSau = String(o.buocSau || '').trim(), dat = Number(o.dat);
+        if (!diemDung) throw new Error('Hãy ghi điểm dừng.');
+        if (!buocSau) throw new Error('Hãy ghi bước đầu tiên của rep sau.');
+        if (o.dat === '' || o.dat === null || o.dat === undefined || !isFinite(dat) || dat < 0) throw new Error('Hãy ghi số đã đạt (từ 0).');
+        var xt = dk.xemTruocDong();
+        var phutNghi = o.phutNghi === undefined || o.phutNghi === null || o.phutNghi === '' ? xt.nghi.phut : Number(o.phutNghi);
+        if (!isFinite(phutNghi) || Math.round(phutNghi) !== phutNghi || phutNghi < xt.nghi.min || phutNghi > xt.nghi.max) {
+          throw new Error('Thời gian nghỉ phải từ ' + xt.nghi.min + ' đến ' + xt.nghi.max + ' phút.');
+        }
+        var cn = { ketThuc: xt.ketThuc, phutHoc: xt.phutHoc, phutVuot: xt.phutVuot, dungSom: xt.dungSom,
+          diemDung: diemDung, buocSau: buocSau, dat: dat, pha: 'nghi', phutNghi: phutNghi, batDauNghi: dongHo() };
+        return goiRep(API().dongRep(repId, cn, r._v || 0)).then(function () { choDong = null; return true; });
+      }),
+      /** Kết thúc nghỉ (được sớm; trễ thì tính đúng giờ dự kiến) → rep xong. */
+      xongNghi: hua(function () {
+        var r = lay();
+        if (r.pha !== 'nghi') throw new Error('Rep không ở giờ nghỉ.');
+        return ketThucNghi_(repId, r, dongHo()).then(function () { return true; });
+      })
+    };
+    return dk;
+  }
+
   /* ===================== Xuất ===================== */
 
   goc.WebHocDuLieu = {
@@ -1108,7 +1325,9 @@
     danhSachMon: danhSachMon, layMon: layMon, lichThi: lichThi, HINH_THUC: HINH_THUC.slice(),
     cacMucCuaMon: cacMucCuaMon, denHanCuaMon: denHanCuaMon, cauHocCuaMon: cauHocCuaMon,
     loiCanLamLai: loiCanLamLai, soLoi: soLoi, soLoiCuaMon: soLoiCuaMon, demLoi: demLoi, batDauLamLai: batDauLamLai,
-    tapTrungHomNay: tapTrungHomNay, repDangMo: repDangMo, nhipOn: nhipOn, lichOn: lichOn, cauHinh: cauHinh,
+    tapTrungHomNay: tapTrungHomNay, repDangMo: repDangMo,
+    repHomNay: repHomNay, goiYRep: goiYRep, thongTinMoRep: thongTinMoRep, moRep: moRep, repHienTai: repHienTai,
+    _datDongHo: function (fn) { dongHo = fn || function () { return Date.now(); }; }, nhipOn: nhipOn, lichOn: lichOn, cauHinh: cauHinh,
 
     luuMon: luuMon, xoaMon: xoaMon, demKhiXoaMon: demKhiXoaMon,
     luuCauHinh: luuCauHinh,

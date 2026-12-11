@@ -372,6 +372,7 @@ Chạy trong lớp dữ liệu (`du-lieu.js`, `thuat-toan.js`); giao diện ch�
 - **Đến giờ kết thúc dự kiến** (hoặc mở lại trang sau mốc mà chưa trả lời): hỏi "Đã dừng đúng giờ" → `ketThuc` = `ketThucDuKien`; "Vẫn đang làm" → `pha "vuot"`, tiếp tục tính đến khi bấm "Xong" hoặc "Dừng" → `ketThuc` = lúc bấm, `phutVuot` = phần vượt. Giờ vượt tính vào `phutHoc` và trần ngày; [Set] kéo đến lúc dừng thật. Cả rep quá 90 phút → nhắc, không tự đóng.
 - **Đóng rep:** `diemDung`, `buocSau` (bắt buộc), `dat` ≥ 0. `phutHoc` = từ `batDau` đến `ketThuc`, làm tròn phút. Máy chủ cắt [Set] về `ketThuc`.
 - **Nghỉ:** sau khi đóng → `pha "nghi"`, đếm ngược `phutNghi` theo bảng trên (theo độ dài thật). Được kết thúc nghỉ sớm; ghi `batDauNghi`, `ketThucNghi`. Đóng trang trong lúc nghỉ → coi như nghỉ xong đúng giờ dự kiến. Nghỉ không ghi lịch, không tính vào trần. Xong nghỉ → `pha "xong"`, mới mở được rep kế.
+- **Chi tiết (người dùng duyệt 11/12/2026, T33):** mỗi lần ghi phép thử hoặc chuyển sang giờ vượt được lưu ngay lên máy chủ (tải lại trang không mất); phép thử trôi chảy rồi đổi ý thì được quay lại học tiếp nếu chưa đến giờ kết thúc (lần thử vẫn được ghi).
 
 ---
 

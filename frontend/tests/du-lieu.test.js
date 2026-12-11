@@ -38,10 +38,23 @@ global.fetch = async (url, o) => {
   else if (yc.lenh === 'xinGoiY') kq = { ok: true, ketQua: { goiY: 'Nghĩ tới tổng chi tiêu', loai: 'gemini' } };
   else if (yc.lenh === 'chamGemini') kq = global.chamGia ? { ok: true, ketQua: global.chamGia(yc.duLieu) } : { ok: false, loi: 'LOI_GEMINI', thongBao: 'Hết lượt' };
   else if (yc.lenh === 'guiChamLai') { thuChamLai.push(yc.duLieu); kq = { ok: true, ketQua: { id: 'thu-1' } }; }
+  else if (yc.lenh === 'moRep') { const id = 'rep-' + (++soRep); S.rep[id] = Object.assign({}, yc.duLieu.rep, { eventId: 'ev-' + id, _v: 1 }); S.banSua++; kq = { ok: true, ketQua: { repId: id, rep: S.rep[id] } }; }
+  else if (yc.lenh === 'giaHanRep' || yc.lenh === 'dongRep') {
+    const r = S.rep[yc.duLieu.repId];
+    if (!r) kq = { ok: false, loi: 'KHONG_TIM_THAY', thongBao: 'x' };
+    else if ((r._v || 0) !== yc.duLieu.vGoc) kq = { ok: false, loi: 'XUNG_DOT', thongBao: 'x' };
+    else if (yc.lenh === 'giaHanRep' && r.giaHan) kq = { ok: false, loi: 'DA_GIA_HAN', thongBao: 'x' };
+    else {
+      if (yc.lenh === 'giaHanRep') { r.ketThucDuKien = yc.duLieu.ketThucDuKien; r.giaHan = true; }
+      else { Object.assign(r, yc.duLieu.capNhat); if (!r.ketThuc) r.ketThuc = Date.now(); }
+      r._v++; S.banSua++; kq = { ok: true, ketQua: { rep: r } };
+    }
+  }
   else if (yc.lenh === 'soanGiaiThich') kq = { ok: true, ketQua: { giaiThich: '## Câu hỏi\n...', nguon: [], nguoiSoan: 'gemini', soanLuc: 'x' } };
   return { text: async () => JSON.stringify(kq) };
 };
 const thuChamLai = [];
+let soRep = 0;
 const raCauDaGoi = [];
 
 let dem = 0;
@@ -430,6 +443,101 @@ async function kt(ten, fn) { await fn(); dem++; console.log('✓ ' + ten); }
     p = await L.ketThucPhan(); L.sangPhanKe();
     assert.deepEqual([p.soLoi, p.soLoiDong, S.soLoi['loi-thu-mo'].daLamLai, S.soLoi['loi-thu-mo'].dongBoi], [0, 1, true, 'on']);
     assert.equal(choLoi().length, 2, 'lỗi đã đóng vẫn giữ trong sổ');
+  });
+
+  await kt('Rep (T33): gợi ý, mở, gia hạn, phép thử, giờ vượt, đóng, nghỉ, trần, nhắc dở 3 rep, Yếu thứ 4 nghỉ dài', async () => {
+    S.rep = {}; S.cauHinh.tran = 400; await DL.taiLai();
+    const B = Date.parse(t + 'T01:00:00Z');                // 08:00 hôm nay (giờ VN)
+    let now = B; DL._datDongHo(() => now);
+    const p = (phut) => { now = B + phut * 60000; };
+    assert.deepEqual([DL.goiYRep('cao').doDai, DL.goiYRep('cao').nghi.phut, DL.goiYRep('can').moDuoc], [60, 25, false]);
+    await assert.rejects(DL.moRep({ trangThai: 'can', monId: 'on-thu', mucTieu: 'x', soMucTieu: 1 }), /Cạn/);
+    await assert.rejects(DL.moRep({ trangThai: 'cao', monId: 'on-thu', mucTieu: '', soMucTieu: 8 }), /mục tiêu/);
+    await assert.rejects(DL.moRep({ trangThai: 'cao', monId: 'on-thu', mucTieu: 'Làm 8 bài', soMucTieu: 0 }), /con số/);
+    await assert.rejects(DL.moRep({ trangThai: 'cao', mucTieu: 'Làm 8 bài', soMucTieu: 8 }), /môn hoặc/);
+    await assert.rejects(DL.moRep({ trangThai: 'binh-thuong', monId: 'on-thu', mucTieu: 'x', soMucTieu: 1, doDai: 55 }), /45 đến 50/);
+
+    // Rep A — Cao, gia hạn ở phút 50, phép thử không trôi chảy, vượt giờ
+    const A = await DL.moRep({ trangThai: 'cao', monId: 'on-thu', mucTieu: 'Làm 8 bài dạng A', soMucTieu: 8 });
+    let st = A.trangThai();
+    assert.deepEqual([st.buoc, st.conLaiGiay, st.rep.tenMon, st.rep.doDai, S.rep[A.id].ngay], ['hoc', 3600, 'Ôn thử', 60, t]);
+    await assert.rejects(DL.moRep({ trangThai: 'yeu', monId: 'on-thu', mucTieu: 'x', soMucTieu: 1 }), /chưa xong/);
+    p(49); assert.equal(A.trangThai().coTheGiaHan, false); await assert.rejects(A.giaHan(), /phút 50/);
+    p(50); assert.equal(A.trangThai().coTheGiaHan, true);
+    await assert.rejects(A.giaHan(95), /không quá 90/);
+    await A.giaHan(75);
+    assert.deepEqual([S.rep[A.id].giaHan, A.trangThai().rep.doDai], [true, 75]);
+    await assert.rejects(A.giaHan(90), /một lần/);
+    p(60); assert.deepEqual(await A.ghiPhepThu(false), { dong: false });
+    assert.deepEqual([A.trangThai().buoc, S.rep[A.id].phepThu.length, S.rep[A.id].phepThu[0].troiChay], ['hoc', 1, false]);
+    p(75); assert.equal(A.trangThai().buoc, 'hoi-den-gio');
+    await A.denGio(false);
+    p(82); st = A.trangThai();
+    assert.deepEqual([st.buoc, st.vuotGiay, st.qua90, S.rep[A.id].pha], ['vuot', 420, false, 'vuot']);
+    p(92); assert.equal(A.trangThai().qua90, true, 'cả rep quá 90 phút → nhắc');
+    p(82); A.xongVuot();
+    const xt = A.xemTruocDong();
+    assert.deepEqual([xt.phutHoc, xt.phutVuot, xt.dungSom, xt.nghi.phut, xt.nghi.dai], [82, 7, false, 35, true]);
+    await assert.rejects(A.dong({ diemDung: 'Bài 6', dat: 6 }), /bước đầu tiên/);
+    await assert.rejects(A.dong({ diemDung: 'Bài 6', buocSau: 'Làm bài 7', dat: 6, phutNghi: 50 }), /30 đến 45/);
+    p(83); await A.dong({ diemDung: 'Bài 6', buocSau: 'Làm bài 7', dat: 6 });
+    let r = S.rep[A.id];
+    assert.deepEqual([r.pha, r.ketThuc, r.phutHoc, r.phutVuot, r.phutNghi, r.batDauNghi, r.dat], ['nghi', B + 82 * 60000, 82, 7, 35, B + 83 * 60000, 6]);
+    assert.equal(DL.tapTrungHomNay().phut, 82);
+    st = A.trangThai(); assert.deepEqual([st.buoc, st.nghi.conLaiGiay], ['nghi', 35 * 60]);
+
+    // Đang nghỉ chưa hết giờ → chưa mở rep mới; hết giờ nghỉ → tự kết thúc nghỉ đúng giờ dự kiến rồi mở
+    p(100); await assert.rejects(DL.moRep({ trangThai: 'yeu', monId: 'on-thu', mucTieu: 'x', soMucTieu: 3 }), /chưa xong/);
+    const tt = DL.thongTinMoRep({ monId: 'on-thu' });
+    assert.deepEqual([tt.repTruoc.diemDung, tt.repTruoc.buocSau, tt.nhacDo3Rep], ['Bài 6', 'Làm bài 7', false]);
+    p(130);
+    const Rb = await DL.moRep({ trangThai: 'yeu', monId: 'on-thu', mucTieu: 'Ôn 3 thẻ', soMucTieu: 3 });
+    assert.deepEqual([S.rep[A.id].pha, S.rep[A.id].ketThucNghi], ['xong', B + 118 * 60000]);
+    // Rep B — Yếu, phép thử trôi chảy → đóng sớm; đổi ý thì quay lại; nghỉ xong sớm
+    p(140); assert.deepEqual(await Rb.ghiPhepThu(true), { dong: true });
+    assert.equal(Rb.trangThai().buoc, 'dong');
+    assert.equal(Rb.boDong(), true); assert.equal(Rb.trangThai().buoc, 'hoc');
+    await Rb.ghiPhepThu(true);
+    assert.deepEqual([Rb.xemTruocDong().phutHoc, Rb.xemTruocDong().dungSom, Rb.xemTruocDong().nghi.phut], [10, true, 5]);
+    await Rb.dong({ diemDung: 'Thẻ 1', buocSau: 'Thẻ 2', dat: 1 });
+    p(141); await Rb.xongNghi();
+    assert.deepEqual([S.rep[Rb.id].pha, S.rep[Rb.id].ketThucNghi, S.rep[Rb.id].dungSom, S.rep[Rb.id].phepThu.length], ['xong', B + 141 * 60000, true, 2]);
+
+    // Rep C — Yếu, việc khác, dừng đúng giờ
+    p(150);
+    const C = await DL.moRep({ trangThai: 'yeu', viecKhac: 'Viết bài nghiên cứu', mucTieu: 'Viết 300 chữ', soMucTieu: 300 });
+    assert.deepEqual([S.rep[C.id].monId, S.rep[C.id].tenMon], [null, 'Viết bài nghiên cứu']);
+    p(190); assert.equal(C.trangThai().buoc, 'hoi-den-gio');
+    await C.denGio(true);
+    assert.deepEqual([C.xemTruocDong().phutHoc, C.xemTruocDong().phutVuot], [25, 0]);
+    await C.dong({ diemDung: 'Mục 2.1', buocSau: 'Mục 2.2', dat: 300 });
+    await C.xongNghi();
+    assert.equal(DL.tapTrungHomNay().phut, 117);
+
+    // Trần: còn 8 phút → không mở; còn 23 → rút ngắn
+    S.cauHinh.tran = 125; await DL.taiLai();
+    assert.deepEqual([DL.goiYRep('yeu').moDuoc, DL.goiYRep('yeu').lyDo], [false, 'het-tran']);
+    S.cauHinh.tran = 140; await DL.taiLai();
+    assert.deepEqual([DL.goiYRep('yeu').doDai, DL.goiYRep('yeu').rutNgan], [23, true]);
+    p(200);
+    const D = await DL.moRep({ trangThai: 'yeu', monId: 'on-thu', mucTieu: 'Ôn 5 thẻ', soMucTieu: 5 });
+    assert.equal(S.rep[D.id].doDai, 23);
+    // Mở lại trang: repHienTai trả bộ điều khiển của rep chưa xong
+    assert.equal(DL.repHienTai().id, D.id);
+    p(223); await D.denGio(true);
+    assert.equal(D.xemTruocDong().nghi.phut, 5, 'Yếu thứ 3 liên tiếp (B, C, D) → nghỉ thường');
+    await D.dong({ diemDung: 'Thẻ 2', buocSau: 'Thẻ 3', dat: 2 }); await D.xongNghi();
+    // Dở 3 rep cùng môn (A 6/8, B 1/3, D 2/5) → nhắc
+    const nh = DL.thongTinMoRep({ monId: 'on-thu' });
+    assert.deepEqual([nh.nhacDo3Rep, typeof nh.loiNhac], [true, 'string']);
+    assert.equal(DL.thongTinMoRep({ viecKhac: 'viet bai nghien cuu' }).repTruoc.diemDung, 'Mục 2.1', 'việc khác so theo tên bỏ dấu');
+    // Rep Yếu thứ 4 liên tiếp → nghỉ dài
+    S.cauHinh.tran = 400; await DL.taiLai();
+    p(230);
+    const E = await DL.moRep({ trangThai: 'yeu', monId: 'on-thu', mucTieu: 'Ôn 4 thẻ', soMucTieu: 4 });
+    p(255); await E.denGio(true);
+    assert.deepEqual([E.xemTruocDong().nghi.phut, E.xemTruocDong().nghi.dai], [20, true]);
+    DL._datDongHo(null);
   });
 
   await kt('Giải thích chi tiết mục ôn: soạn một lần rồi dùng lại', async () => {
