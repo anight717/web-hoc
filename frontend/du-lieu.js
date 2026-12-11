@@ -1234,6 +1234,8 @@
           vuotGiay: buoc === 'vuot' ? Math.max(0, Math.floor((now - r.ketThucDuKien) / 1000)) : 0,
           qua90: dangTinh && now - r.batDau > TT().REP_TOI_DA * 60000,
           coTheGiaHan: !choDong && TT().coTheGiaHanRep(r, now),
+          // Đề xuất Gemini T18: được bỏ bước đóng để học tiếp (vừa qua phép thử, chưa đến giờ kết thúc)
+          coTheBoDong: !!choDong && r.pha === 'hoc' && now < r.ketThucDuKien,
           giaHanToiDa: TT().REP_TOI_DA,
           nghi: nghi
         };
@@ -1249,13 +1251,16 @@
         }
         return goiRep(API().giaHanRep(repId, kt, r._v || 0)).then(function () { return true; });
       }),
-      /** Kết quả phép thử 2 phút (giao diện đếm 2 phút rồi hỏi). troiChay → sang đóng rep sớm. Promise { dong }. */
+      /** Kết quả phép thử 2 phút (giao diện đếm 2 phút rồi hỏi). troiChay → sang đóng rep sớm. Promise { dong, hetGio }. */
       ghiPhepThu: hua(function (troiChay) {
         var r = lay(), now = dongHo();
         if (r.pha !== 'hoc' || choDong) throw new Error('Phép thử chỉ dùng khi rep đang học.');
+        // Gemini rà chéo T33: phép thử xong khi đã qua giờ kết thúc dự kiến → không tính dừng sớm;
+        // vẫn ghi lần thử, rep chuyển sang bước hỏi "Đã dừng đúng giờ / Vẫn đang làm".
+        var hetGio = now >= r.ketThucDuKien;
         return capNhat(r, { phepThu: (r.phepThu || []).concat([{ luc: now, troiChay: !!troiChay }]) }).then(function () {
-          if (troiChay) choDong = { ketThuc: now, dungSom: true };
-          return { dong: !!troiChay };
+          if (troiChay && !hetGio) choDong = { ketThuc: now, dungSom: true };
+          return { dong: !!troiChay && !hetGio, hetGio: hetGio };
         });
       }),
       /** Đến giờ kết thúc dự kiến: dungDungGio true → đóng tại giờ dự kiến; false → tính giờ vượt (pha "vuot"). */

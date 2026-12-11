@@ -468,7 +468,7 @@ async function kt(ten, fn) { await fn(); dem++; console.log('✓ ' + ten); }
     await A.giaHan(75);
     assert.deepEqual([S.rep[A.id].giaHan, A.trangThai().rep.doDai], [true, 75]);
     await assert.rejects(A.giaHan(90), /một lần/);
-    p(60); assert.deepEqual(await A.ghiPhepThu(false), { dong: false });
+    p(60); assert.deepEqual(await A.ghiPhepThu(false), { dong: false, hetGio: false });
     assert.deepEqual([A.trangThai().buoc, S.rep[A.id].phepThu.length, S.rep[A.id].phepThu[0].troiChay], ['hoc', 1, false]);
     p(75); assert.equal(A.trangThai().buoc, 'hoi-den-gio');
     await A.denGio(false);
@@ -494,9 +494,9 @@ async function kt(ten, fn) { await fn(); dem++; console.log('✓ ' + ten); }
     const Rb = await DL.moRep({ trangThai: 'yeu', monId: 'on-thu', mucTieu: 'Ôn 3 thẻ', soMucTieu: 3 });
     assert.deepEqual([S.rep[A.id].pha, S.rep[A.id].ketThucNghi], ['xong', B + 118 * 60000]);
     // Rep B — Yếu, phép thử trôi chảy → đóng sớm; đổi ý thì quay lại; nghỉ xong sớm
-    p(140); assert.deepEqual(await Rb.ghiPhepThu(true), { dong: true });
-    assert.equal(Rb.trangThai().buoc, 'dong');
-    assert.equal(Rb.boDong(), true); assert.equal(Rb.trangThai().buoc, 'hoc');
+    p(140); assert.deepEqual(await Rb.ghiPhepThu(true), { dong: true, hetGio: false });
+    assert.deepEqual([Rb.trangThai().buoc, Rb.trangThai().coTheBoDong], ['dong', true]);
+    assert.equal(Rb.boDong(), true); assert.deepEqual([Rb.trangThai().buoc, Rb.trangThai().coTheBoDong], ['hoc', false]);
     await Rb.ghiPhepThu(true);
     assert.deepEqual([Rb.xemTruocDong().phutHoc, Rb.xemTruocDong().dungSom, Rb.xemTruocDong().nghi.phut], [10, true, 5]);
     await Rb.dong({ diemDung: 'Thẻ 1', buocSau: 'Thẻ 2', dat: 1 });
@@ -507,8 +507,12 @@ async function kt(ten, fn) { await fn(); dem++; console.log('✓ ' + ten); }
     p(150);
     const C = await DL.moRep({ trangThai: 'yeu', viecKhac: 'Viết bài nghiên cứu', mucTieu: 'Viết 300 chữ', soMucTieu: 300 });
     assert.deepEqual([S.rep[C.id].monId, S.rep[C.id].tenMon], [null, 'Viết bài nghiên cứu']);
+    // Gemini rà chéo T33: phép thử trôi chảy nhưng đã qua giờ kết thúc → không tính dừng sớm, sang bước hỏi đến giờ
+    p(176); assert.deepEqual(await C.ghiPhepThu(true), { dong: false, hetGio: true });
+    assert.deepEqual([C.trangThai().buoc, S.rep[C.id].phepThu.length], ['hoi-den-gio', 1]);
     p(190); assert.equal(C.trangThai().buoc, 'hoi-den-gio');
     await C.denGio(true);
+    assert.equal(C.trangThai().coTheBoDong, false, 'đã hết giờ thì không quay lại học');
     assert.deepEqual([C.xemTruocDong().phutHoc, C.xemTruocDong().phutVuot], [25, 0]);
     await C.dong({ diemDung: 'Mục 2.1', buocSau: 'Mục 2.2', dat: 300 });
     await C.xongNghi();
