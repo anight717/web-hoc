@@ -17,6 +17,18 @@
 
 ## Nhật ký
 
+### 2026-12-11 07:42 · Claude · T32 (lớp dữ liệu tab Sổ lỗi)
+**Đã làm:**
+- `thuat-toan.js`: `saiGiTuKetQua`, `loaiLoiTuKetQua`, `loiDangMoCuaMuc`, `gopLanSai`, `ketQuaLamLai`, `LOAI_LOI`; `ghiTraLoiOn` lưu `saiGi`, `loaiLoi` vào lần trả lời; `ketThucLuotOn` trả thêm `capNhatLoi` (gộp lần sai vào lỗi đang mở; Xanh lần đầu → đóng mọi lỗi mở của mục, `dongBoi "on"`).
+- `api.js`: `taoThaoTacLuot` ghi `capNhatLoi` bằng `update` có `vGoc`.
+- `du-lieu.js`: lượt Ôn truyền `sai`/`thieu` của Gemini; `ketThucPhan` trả thêm `soLoiDong`; đọc `soLoiCuaMon(monId)` → `{ dangMo, daDong }`, `demLoi(monId)`; `batDauLamLai(loiId)` → bộ điều khiển `cauHienTai` (Promise), `xinGoiY`, `chamTuLuan`, `dapAnGocChoTuCham`, `traLoi` (Promise), `xemDapAn` (Promise), `daXong`, `huy`.
+- `SPEC.md` 4.10: thêm 3 chi tiết làm lại người dùng duyệt (không gửi Claude, không lưu tạm, Cấp 1 vẫn Gemini soạn).
+- Kiểm thử: thuật toán 40/40, lớp dữ liệu 20/20 (lặp 12 lần), máy chủ thư viện 10/10; mở thử các tab với dữ liệu giả: không lỗi trang. Máy chủ không đổi.
+
+**Chưa xong / còn lỗi:** không.
+**Cần người dùng:** duyệt lời giao việc T17 cho Gemini; quyết T32 sang "Xong".
+**Bên kia làm tiếp:** Gemini T17 — tab Sổ lỗi chỉ gọi `soLoiCuaMon`, `demLoi`, `batDauLamLai`, `giaiThichChiTietMuc`, `danhSachMon`; không tự tính màu, ngày làm lại, đóng lỗi.
+
 ### 2026-12-11 07:20 · Claude · SPEC 0.8 (Sổ lỗi) + thêm T32
 **Đã làm:**
 - `SPEC.md` 0.8: 3.1 thêm trường `soLanSai, lanSai, lamLai, dongLuc, dongBoi` cho `soLoi`; 4.10 viết lại (một lỗi mở mỗi mục; tự điền `saiGi`; tự gán `loaiLoi`; đóng lỗi qua lượt Ôn Xanh hoặc "Làm lại" trong tab Sổ lỗi; làm lại không đổi mục; bỏ câu lỗi của câu Học); 10.1 Sổ lỗi. Người dùng chốt 4 điểm qua câu hỏi lựa chọn và duyệt bản nháp.

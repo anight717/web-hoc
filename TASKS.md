@@ -54,7 +54,7 @@
 | T27 | Lớp dữ liệu tab Ôn tập: chia phần theo chủ đề, bộ điều khiển lượt Ôn (câu theo cấp, hỏi lại, câu Cấp 1, sổ lỗi), giải thích chi tiết mục + kiểm thử | Claude | Xong | T15 |
 | T28 | Đề xuất Gemini (đã duyệt): `cauHienTai()` lượt Ôn trả `boiCanh`; thêm `dapAnGocChoTuCham()` (chỉ mở sau khi chấm Gemini lỗi) + kiểm thử | Claude | Xong | T16 |
 | T29 | Tab Ôn tập dùng `boiCanh` (hiện đoạn đọc chung) và `dapAnGocChoTuCham()` (thay cho đọc thẳng dữ liệu khi tự chấm) | Gemini | Xong | T28 |
-| T32 | Lớp dữ liệu tab Sổ lỗi (SPEC 4.10 bản 0.8): một lỗi mở mỗi mục, tự điền `saiGi`/`loaiLoi`, tự đóng khi Ôn Xanh, bộ điều khiển "Làm lại" + kiểm thử | Claude | Chờ | T29 |
+| T32 | Lớp dữ liệu tab Sổ lỗi (SPEC 4.10 bản 0.8): một lỗi mở mỗi mục, tự điền `saiGi`/`loaiLoi`, tự đóng khi Ôn Xanh, bộ điều khiển "Làm lại" + kiểm thử | Claude | Chờ duyệt | T29 |
 
 ## Giai đoạn 2 (chưa mở)
 

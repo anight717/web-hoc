@@ -789,6 +789,7 @@
           kq.traLoi = o.traLoi;
           if (o.cham) {
             kq.phanTram = o.cham.phanTram; kq.saiBanChat = o.cham.saiBanChat; kq.nguoiCham = o.cham.nguoiCham || 'gemini';
+            kq.sai = o.cham.sai || []; kq.thieu = o.cham.thieu || [];   // "sai gì" tự điền (4.10)
             if (o.cham.nenChuyenClaude) { kq.choClaude = true; kq.lyDoClaude = o.cham.lyDoChuyen || 'kho'; }
           } else if (o.tuCham) {
             kq.phanTram = o.tuCham.phanTram; kq.saiBanChat = o.tuCham.saiBanChat; kq.nguoiCham = 'tu-cham';
@@ -821,7 +822,8 @@
       },
       /**
        * Kết thúc phần đang làm (hết câu hoặc dừng sớm): lưu phần này, gửi thư chấm lại nếu có.
-       * Trả Promise { soMuc, xanh, vang, do, soLoi, chuaLuu: [mucId], conPhan, phanKe: { chuDe, soMuc } | null, canhBao }.
+       * Trả Promise { soMuc, xanh, vang, do, soLoi, soLoiDong, chuaLuu: [mucId], conPhan, phanKe: { chuDe, soMuc } | null, canhBao }.
+       * soLoi = số mục có lỗi trong phần (dòng mới + gộp vào lỗi đang mở); soLoiDong = số lỗi được đóng vì mục Xanh.
        */
       ketThucPhan: function () {
         if (dangKetThuc) return Promise.reject(new Error('Đang lưu phần này.'));
@@ -829,7 +831,9 @@
         if (luot.daLuu) return Promise.resolve(Object.assign({}, luot.tomTat || {}, { daLuuTruoc: true }));
         var d = canDuLieu();
         var kq = TT().ketThucLuotOn(luot, d);
-        var tom = { soMuc: kq.cacMuc.length, xanh: 0, vang: 0, do: 0, soLoi: kq.cacLoi.length, chuaLuu: kq.boQua };
+        var gop = kq.capNhatLoi.filter(function (x) { return !x.dong; }).length;
+        var tom = { soMuc: kq.cacMuc.length, xanh: 0, vang: 0, do: 0, soLoi: kq.cacLoi.length + gop,
+          soLoiDong: kq.capNhatLoi.length - gop, chuaLuu: kq.boQua };
         kq.cacMuc.forEach(function (x) { tom[x.muc.mau] = (tom[x.muc.mau] || 0) + 1; });
         var ke = luot.cacPhan[luot.soPhan + 1] || null;
         tom.conPhan = !!ke;
@@ -937,6 +941,152 @@
     });
   }
 
+  /* ===================== Sổ lỗi (4.10) ===================== */
+
+  /** Một lỗi kèm thông tin hiển thị: id, tenMon, canLamLai (ngayLamLai ≤ hôm nay), soLanSai, coMuc. */
+  function moRongLoi(l, t) {
+    var d = canDuLieu();
+    return Object.assign({}, l, {
+      tenMon: (d.mon[l.monId] || {}).ten || l.monId,
+      canLamLai: !l.daLamLai && (!l.ngayLamLai || l.ngayLamLai <= t),
+      soLanSai: l.soLanSai || 1, lanSai: l.lanSai || [], lamLai: l.lamLai || [],
+      coMuc: !!(l.mucId && d.muc[l.mucId])
+    });
+  }
+
+  /**
+   * Sổ lỗi của một môn (monId không bắt buộc): { dangMo, daDong }.
+   * dangMo: "chắc mà sai" lên đầu, rồi ngayLamLai sớm hơn. daDong: đóng gần nhất trước.
+   */
+  function soLoiCuaMon(monId) {
+    var t = homNay();
+    var ds = danhSach('soLoi').filter(function (l) { return !monId || l.monId === monId; })
+      .map(function (l) { return moRongLoi(l, t); });
+    return {
+      dangMo: ds.filter(function (l) { return !l.daLamLai; }).sort(function (a, b) {
+        if (!!a.uuTien !== !!b.uuTien) return a.uuTien ? -1 : 1;
+        if ((a.ngayLamLai || '') !== (b.ngayLamLai || '')) return (a.ngayLamLai || '') < (b.ngayLamLai || '') ? -1 : 1;
+        return (a.ngay || '') < (b.ngay || '') ? 1 : -1;
+      }),
+      daDong: ds.filter(function (l) { return l.daLamLai; }).sort(function (a, b) {
+        return (a.dongLuc || '') < (b.dongLuc || '') ? 1 : (a.dongLuc || '') > (b.dongLuc || '') ? -1 : 0;
+      })
+    };
+  }
+
+  /** Đếm sổ lỗi theo môn (monId không bắt buộc): { dangMo, canLamLai, uuTien, daDong }. */
+  function demLoi(monId) {
+    var s = soLoiCuaMon(monId);
+    return {
+      dangMo: s.dangMo.length,
+      canLamLai: s.dangMo.filter(function (l) { return l.canLamLai; }).length,
+      uuTien: s.dangMo.filter(function (l) { return l.uuTien; }).length,
+      daDong: s.daDong.length
+    };
+  }
+
+  /**
+   * "Làm lại" một lỗi đang mở (4.10): một câu nhớ lại theo cách khác — Gemini soạn ở cấp hiện tại của mục,
+   * khác câu đã sai; Gemini lỗi → câu gốc. Xanh → đóng lỗi; không Xanh → giữ mở, dời ngày làm lại.
+   * KHÔNG đổi mục ôn (màu, cấp, bậc, hệ số, lịch, lichSu). Không gửi Claude chấm lại.
+   * Trả bộ điều khiển: cauHienTai (Promise), xinGoiY, chamTuLuan, dapAnGocChoTuCham, traLoi (Promise),
+   * xemDapAn (Promise), daXong, huy.
+   */
+  function batDauLamLai(loiId) {
+    var d = canDuLieu(), l0 = d.soLoi[loiId];
+    if (!l0) throw new Error('Không có lỗi này.');
+    if (l0.daLamLai) throw new Error('Lỗi này đã đóng.');
+    if (!l0.mucId || !d.muc[l0.mucId]) throw new Error('Mục ôn của lỗi này không còn.');
+    var cau = null, dangSoan = null, dungGoiY = false, choTuCham = false, ketQua = null, dangLuu = false;
+
+    function loiHienTai() {
+      var l = canDuLieu().soLoi[loiId];
+      if (!l) throw new Error('Lỗi này đã bị xóa.');
+      if (l.daLamLai && !ketQua) throw new Error('Lỗi này đã đóng.');
+      return Object.assign({ id: loiId }, l);
+    }
+    function mucHienTai() {
+      var m = mucGoc(l0.mucId);
+      if (!m) throw new Error('Mục ôn của lỗi này không còn.');
+      return m;
+    }
+    function canCau() { if (!cau) throw new Error('Câu chưa được soạn — gọi cauHienTai() trước.'); return cau; }
+    function cauDaSai(l) {
+      var ls = l.lanSai || [];
+      return (ls.length && ls[ls.length - 1].cauHoi) || l.cauHoi || null;
+    }
+    function ghi(kq) {
+      if (ketQua) return Promise.resolve(ketQua);
+      if (dangLuu) return Promise.reject(new Error('Đang lưu.'));
+      var l = loiHienTai(), m = mucHienTai();
+      var r = TT().ketQuaLamLai(l, Object.assign({ cauHoi: canCau().cauHoi, dungGoiY: dungGoiY }, kq));
+      dangLuu = true;
+      return luu([API().ThaoTac.update('soLoi/' + loiId, r.loi, l._v || 0)]).then(function () {
+        dangLuu = false;
+        ketQua = { mau: r.mau, dong: r.dong, ngayLamLai: r.dong ? null : r.loi.ngayLamLai, dapAn: m.dapAnGoc, nguonGoc: m.nguonGoc || null };
+        return ketQua;
+      }, function (e) { dangLuu = false; throw e; });
+    }
+
+    return {
+      /** Promise { loi: { id, tieuDe, tenMon, saiGi, loaiLoi, soLanSai, uuTien }, muc: { id, tieuDe, chuDe, mauHienTai }, boiCanh, cau: { cauHoi, cap, nguon } }. */
+      cauHienTai: function () {
+        var l = loiHienTai(), m = mucHienTai(), mon = canDuLieu().mon[m.monId] || {};
+        var goc = cauGocCuaMuc(m);
+        var cap = TT().capCauOn(m, 'chinh');
+        if (!dangSoan) {
+          dangSoan = API().raCauGemini({
+            cheDo: 'nho-lai', monTen: mon.ten, cap: cap, tieuDe: m.tieuDe, dapAnGoc: m.dapAnGoc,
+            nguonGoc: m.nguonGoc, cauTruoc: cauDaSai(l)
+          }).then(function (r) { return { cauHoi: r.cauHoi, cap: cap, nguon: 'gemini' }; },
+            function () { return { cauHoi: goc ? goc.cauHoi : m.tieuDe, cap: cap, nguon: 'cau-goc-du-phong' }; })
+            .then(function (c) { cau = c; return c; });
+        }
+        return dangSoan.then(function (c) {
+          var e = moRongLoi(l, homNay());
+          return {
+            loi: { id: loiId, tieuDe: e.tieuDe, tenMon: e.tenMon, saiGi: e.saiGi || '', loaiLoi: e.loaiLoi || null, soLanSai: e.soLanSai, uuTien: !!e.uuTien },
+            muc: { id: m.id, tieuDe: m.tieuDe, chuDe: m.chuDe, mauHienTai: TT().mauHienTai(m, homNay()) },
+            boiCanh: (goc && goc.boiCanh) || m.boiCanh || null,
+            cau: { cauHoi: c.cauHoi, cap: c.cap, nguon: c.nguon }
+          };
+        });
+      },
+      /** "Xin gợi ý": lần làm lại này tối đa Vàng (không đóng được lỗi). Promise chuỗi gợi ý. */
+      xinGoiY: function () {
+        var c = canCau(), m = mucHienTai();
+        dungGoiY = true;
+        return layGoiY({ monId: m.monId, cap: c.cap, cauHoi: c.cauHoi, luaChon: null, dapAn: m.dapAnGoc });
+      },
+      /** Chấm bằng Gemini (chưa ghi). Lỗi → giao diện cho tự chấm rồi gọi traLoi({ tuCham }). */
+      chamTuLuan: function (traLoi) {
+        var c = canCau(), m = mucHienTai(), mon = canDuLieu().mon[m.monId] || {};
+        return API().chamGemini({
+          monTen: mon.ten, cap: c.cap, cauHoi: c.cauHoi, dapAnGoc: m.dapAnGoc, nguonGoc: m.nguonGoc,
+          dungGoiY: dungGoiY, traLoi: traLoi
+        }).catch(function (e) { choTuCham = true; throw e; });
+      },
+      /** Đáp án gốc để tự chấm — chỉ sau khi chamTuLuan lỗi. Trả { dapAnGoc, nguonGoc }. */
+      dapAnGocChoTuCham: function () {
+        if (!choTuCham) throw new Error('Chỉ xem đáp án gốc để tự chấm khi Gemini chưa chấm được câu này.');
+        var m = mucHienTai();
+        return { dapAnGoc: m.dapAnGoc, nguonGoc: m.nguonGoc || null };
+      },
+      /** Ghi câu trả lời: { traLoi, cham } hoặc { traLoi, tuCham: { phanTram, saiBanChat } }. Promise { mau, dong, ngayLamLai, dapAn, nguonGoc }. */
+      traLoi: function (o) {
+        var kq = { traLoi: o.traLoi };
+        if (o.cham) { kq.phanTram = o.cham.phanTram; kq.saiBanChat = o.cham.saiBanChat; kq.nguoiCham = o.cham.nguoiCham || 'gemini'; }
+        else if (o.tuCham) { kq.phanTram = o.tuCham.phanTram; kq.saiBanChat = o.tuCham.saiBanChat; kq.nguoiCham = 'tu-cham'; }
+        else return Promise.reject(new Error('Thiếu kết quả chấm.'));
+        return ghi(kq);
+      },
+      /** "Xem đáp án": lần làm lại này Đỏ, lỗi giữ mở. */
+      xemDapAn: function (traLoiDangGo) { return ghi({ traLoi: traLoiDangGo, xemDapAn: true }); },
+      daXong: function () { return !!ketQua; },
+      huy: function () {}
+    };
+  }
+
   /* ===================== Xuất ===================== */
 
   goc.WebHocDuLieu = {
@@ -947,7 +1097,7 @@
 
     danhSachMon: danhSachMon, layMon: layMon, lichThi: lichThi, HINH_THUC: HINH_THUC.slice(),
     cacMucCuaMon: cacMucCuaMon, denHanCuaMon: denHanCuaMon, cauHocCuaMon: cauHocCuaMon,
-    loiCanLamLai: loiCanLamLai, soLoi: soLoi,
+    loiCanLamLai: loiCanLamLai, soLoi: soLoi, soLoiCuaMon: soLoiCuaMon, demLoi: demLoi, batDauLamLai: batDauLamLai,
     tapTrungHomNay: tapTrungHomNay, repDangMo: repDangMo, nhipOn: nhipOn, lichOn: lichOn, cauHinh: cauHinh,
 
     luuMon: luuMon, xoaMon: xoaMon, demKhiXoaMon: demKhiXoaMon,

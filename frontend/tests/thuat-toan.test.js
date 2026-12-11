@@ -378,4 +378,64 @@ kt('Ôn · kết thúc phần: cập nhật mục, Cấp 1 quyết cấp, sổ l
   assert.deepEqual([kq2.cacLoi.length, kq2.cacLoi[0].hoiLai.mau, kq2.cacLoi[0].hoiLai.kieu], [1, 'xanh', 'hoi-lai']);
 });
 
+kt('4.10 Sổ lỗi · tự điền "sai gì" và tự gán loại lỗi', () => {
+  assert.equal(T.saiGiTuKetQua({ nguoiCham: 'gemini', sai: ['Nhầm GDP với GNP'], thieu: ['Thiếu khấu hao', ' '] }), 'Nhầm GDP với GNP; Thiếu khấu hao');
+  assert.equal(T.saiGiTuKetQua({ nguoiCham: 'tu-cham', sai: ['x'] }), '', 'tự chấm để trống');
+  assert.equal(T.saiGiTuKetQua({ tracNghiem: true, chuLuaChon: 'Lãi suất' }), 'Chọn: Lãi suất');
+  assert.equal(T.saiGiTuKetQua({ xemDapAn: true, tracNghiem: true }), 'Xem đáp án');
+  assert.equal(T.loaiLoiTuKetQua({ saiBanChat: true, xemDapAn: true }), 'sai-ban-chat', 'sai bản chất ưu tiên nhất');
+  assert.equal(T.loaiLoiTuKetQua({ xemDapAn: true, traLoi: 'có gõ' }), 'quen');
+  assert.equal(T.loaiLoiTuKetQua({ traLoi: '  ' }), 'quen', 'bỏ trống');
+  assert.equal(T.loaiLoiTuKetQua({ tracNghiem: true, traLoi: 2, dung: false }), 'nham-lan');
+  assert.equal(T.loaiLoiTuKetQua({ tracNghiem: true, traLoi: null }), 'quen');
+  assert.equal(T.loaiLoiTuKetQua({ traLoi: 'thiếu', dung: false }), 'thieu-y');
+  // ghiTraLoiOn lưu sẵn vào lần trả lời
+  const L = T.taoLuotOn('m', 'nho-lai', [{ chuDe: 'A', ids: ['s1'] }], 0, NOW_ON);
+  T.ghiTraLoiOn(L, mucOnT('s1'), { traLoi: 'abc', phanTram: 40, nguoiCham: 'gemini', sai: ['Ý sai'], thieu: ['Ý thiếu'] });
+  assert.deepEqual([L.ds.s1.lan[0].saiGi, L.ds.s1.lan[0].loaiLoi], ['Ý sai; Ý thiếu', 'thieu-y']);
+});
+
+kt('4.10 Sổ lỗi · một lỗi mở mỗi mục: sai tiếp thì gộp; Ôn Xanh lần đầu thì đóng mọi lỗi mở', () => {
+  const duLieu = { cauHinh: { nganSach: 60 }, mon: { m: { ten: 'M' } }, muc: { p: mucOnT('p'), q: mucOnT('q'), r: mucOnT('r') },
+    soLoi: {
+      lp: { mucId: 'p', monId: 'm', ngay: '2026-12-01', cauHoi: 'Q cũ', saiGi: 'cũ', uuTien: true, ngayLamLai: '2026-12-02', daLamLai: false, soLanSai: 1, lanSai: [], lamLai: [], _v: 3 },
+      lq1: { mucId: 'q', monId: 'm', ngay: '2026-12-01', daLamLai: false, _v: 1 },
+      lq2: { mucId: 'q', monId: 'm', ngay: '2026-12-05', daLamLai: false, _v: 2 },
+      lqDong: { mucId: 'q', monId: 'm', ngay: '2026-11-01', daLamLai: true, dongBoi: 'on', _v: 1 } } };
+  ['p', 'q', 'r'].forEach((k) => delete duLieu.muc[k].id);
+  const g = (id) => Object.assign({ id }, duLieu.muc[id]);
+  const L = T.taoLuotOn('m', 'nho-lai', [{ chuDe: 'A', ids: ['p', 'q', 'r'] }], 0, NOW_ON);
+  T.ghiTraLoiOn(L, g('p'), { traLoi: 'x', phanTram: 60, cauHoi: 'Q mới', chacChan: 'khong-chac', nguoiCham: 'gemini', sai: ['Sai mới'] });  // Vàng
+  T.ghiTraLoiOn(L, g('q'), { traLoi: 'y', phanTram: 95, cauHoi: 'Qq' });                       // Xanh
+  T.ghiTraLoiOn(L, g('r'), { traLoi: 'z', phanTram: 10, cauHoi: 'Qr', chacChan: 'chac' });     // Đỏ, chưa có lỗi
+  const kq = T.ketThucLuotOn(L, duLieu, NOW_ON);
+  const ngay = T.bayGio(NOW_ON).ngay;
+  // p: gộp vào lỗi mở, không tạo dòng mới
+  const gp = kq.capNhatLoi.find((x) => x.id === 'lp');
+  assert.deepEqual([gp.dong, gp.vGoc, gp.loi.soLanSai, gp.loi.lanSai.length, gp.loi.lanSai[0].cauHoi, gp.loi.cauHoi],
+    [false, 3, 2, 1, 'Q mới', 'Q cũ'], 'dòng chính giữ lần đầu, lần sai thêm vào lanSai');
+  assert.deepEqual([gp.loi.saiGi, gp.loi.uuTien, gp.loi.ngayLamLai, gp.loi.lanSai[0].mau], ['Sai mới', true, T.congNgay(ngay, 2), 'vang']);
+  assert.equal(gp.loi._v, undefined);
+  // q: Xanh → đóng cả hai lỗi mở, không đụng lỗi đã đóng
+  const dongQ = kq.capNhatLoi.filter((x) => x.dong).map((x) => x.id).sort();
+  assert.deepEqual(dongQ, ['lq1', 'lq2']);
+  assert.deepEqual(kq.capNhatLoi.filter((x) => x.dong).map((x) => [x.loi.daLamLai, x.loi.dongBoi, x.loi.dongLuc]),
+    [[true, 'on', ngay], [true, 'on', ngay]]);
+  // r: dòng mới
+  assert.deepEqual(kq.cacLoi.map((l) => [l.mucId, l.soLanSai, l.lanSai.length, l.loaiLoi, l.uuTien]), [['r', 1, 0, 'thieu-y', true]]);
+});
+
+kt('4.10 Sổ lỗi · làm lại: Xanh đóng lỗi; không Xanh giữ mở, dời ngày; gợi ý tối đa Vàng; lỗi đã đóng thì báo lỗi', () => {
+  const ngay = T.bayGio(NOW_ON).ngay;
+  const loi = { mucId: 'p', ngayLamLai: '2026-12-01', daLamLai: false, lamLai: [], _v: 4, id: 'lp' };
+  const a = T.ketQuaLamLai(loi, { cauHoi: 'Q khác', traLoi: 'đủ ý', phanTram: 90, nguoiCham: 'gemini' }, NOW_ON);
+  assert.deepEqual([a.mau, a.dong, a.loi.daLamLai, a.loi.dongBoi, a.loi.dongLuc, a.loi.lamLai.length, a.loi._v, a.loi.id],
+    ['xanh', true, true, 'lam-lai', ngay, 1, undefined, undefined]);
+  const b = T.ketQuaLamLai(loi, { cauHoi: 'Q', traLoi: 'đủ ý', phanTram: 90, dungGoiY: true }, NOW_ON);
+  assert.deepEqual([b.mau, b.dong, b.loi.daLamLai, b.loi.ngayLamLai, b.loi.lamLai[0].nguoiCham], ['vang', false, false, T.congNgay(ngay, 2), 'tu-cham']);
+  const c = T.ketQuaLamLai(loi, { cauHoi: 'Q', traLoi: '', xemDapAn: true }, NOW_ON);
+  assert.deepEqual([c.mau, c.loi.ngayLamLai, c.loi.lamLai[0].phanTram], ['do', T.congNgay(ngay, 1), null]);
+  assert.throws(() => T.ketQuaLamLai(a.loi, { phanTram: 90 }, NOW_ON), /đã đóng/);
+});
+
 console.log('\nĐạt ' + dem + ' kiểm thử.');

@@ -145,6 +145,7 @@
    * kq = {
    *   cacMuc:   [{ id, muc, laMoi }]   // muc sau ThuatToan.capNhatSauLuot / taoMucTuCauHoc
    *   cacLoi:   [loi]                  // bản ghi sổ lỗi mới (từ capNhatSauLuot)
+   *   capNhatLoi: [{ id, loi, vGoc }]  // gộp lần sai / đóng lỗi đang mở (4.10)
    *   cacCauHoi:[{ id, cauHoi }]       // câu Học đã cập nhật (lanLam, daHoc, mucId...)
    *   monId
    * }
@@ -167,6 +168,11 @@
     (kq.cacLoi || []).forEach(function (loi) {
       var id = (loi.monId || 'mon') + '-loi-' + Math.random().toString(36).slice(2, 10);
       tt.push(ThaoTac.set('soLoi/' + id, loi));
+    });
+
+    // Sổ lỗi 4.10: gộp lần sai vào lỗi đang mở, hoặc đóng lỗi khi mục Xanh.
+    (kq.capNhatLoi || []).forEach(function (x) {
+      tt.push(ThaoTac.update('soLoi/' + x.id, boTruongNoi(x.loi), x.vGoc || 0));
     });
 
     (kq.cacCauHoi || []).forEach(function (x) {

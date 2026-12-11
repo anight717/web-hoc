@@ -332,6 +332,94 @@ async function kt(ten, fn) { await fn(); dem++; console.log('✓ ' + ten); }
     assert.equal(S.muc['on-thu-m-a'].lichSu.slice(-1)[0].hinhThuc, 'trac-nghiem');
   });
 
+  await kt('Sổ lỗi (T32): tự điền sai gì / loại lỗi, gộp vào lỗi đang mở, làm lại không đổi mục, đóng khi Xanh', async () => {
+    const hq = T.congNgay(t, -1);
+    const datDenHan = (them) => { S.muc['loi-thu-m'] = Object.assign({}, S.muc['loi-thu-m'], { ngayOnKe: t, lanCuoi: hq, cap: 2, bac: 2, khoang: 1, mau: 'vang' }, them || {}); };
+    S.mon['loi-thu'] = { ten: 'Lỗi thử', hinhThuc: 'Tự luận', heSo: 1, _v: 1 };
+    S.cauHoi['loi-thu-c'] = { monId: 'loi-thu', chuDe: 'L', cauHoi: 'Câu gốc lỗi?', luaChon: [], dapAn: 'đáp', daHoc: true, mucId: 'loi-thu-m', boiCanh: 'Đoạn chung', _v: 1 };
+    S.muc['loi-thu-m'] = Object.assign(T.mucMoi({ monId: 'loi-thu', tieuDe: 'Câu gốc lỗi?', dapAnGoc: 'đáp', chuDe: 'L', nguonGoc: 'Trích' }),
+      { cauHoiId: 'loi-thu-c', trangThai: 'dang-on', lichSu: [{ ngay: hq, cauHoi: 'Câu gốc lỗi?' }], _v: 1 });
+    datDenHan();
+    await DL.taiLai();
+    const choLoi = () => Object.entries(S.soLoi).filter(([, l]) => l.mucId === 'loi-thu-m');
+
+    // Lượt 1: Gemini chấm 30% có ý sai/thiếu → Đỏ; hỏi lại tự chấm
+    global.raCauGia = (d) => ({ cauHoi: 'Gemini cấp ' + d.cap + ' #' + raCauDaGoi.length });
+    global.chamGia = () => ({ phanTram: 30, saiBanChat: false, nguoiCham: 'gemini', sai: ['Nhầm A với B'], thieu: ['Thiếu C'] });
+    let L = DL.batDauLuotOn('loi-thu', 'nho-lai'), c;
+    while ((c = await L.cauHienTai())) {
+      if (c.kieu === 'chinh') L.traLoi({ traLoi: 'sai', chacChan: 'khong-chac', cham: await L.chamTuLuan('sai') });
+      else L.traLoi({ traLoi: 'đúng', tuCham: { phanTram: 90, saiBanChat: false } });
+    }
+    let p = await L.ketThucPhan(); L.sangPhanKe();
+    assert.deepEqual([p.soLoi, p.soLoiDong], [1, 0]);
+    let ds = choLoi();
+    assert.equal(ds.length, 1);
+    const [loiId, l1] = ds[0];
+    assert.deepEqual([l1.saiGi, l1.loaiLoi, l1.soLanSai, l1.lanSai.length, l1.uuTien, l1.hoiLai.mau], ['Nhầm A với B; Thiếu C', 'thieu-y', 1, 0, false, 'xanh']);
+
+    // Lượt 2: xem đáp án (Chắc) → gộp vào lỗi đang mở, không tạo dòng mới
+    datDenHan(); await DL.taiLai();
+    L = DL.batDauLuotOn('loi-thu', 'nho-lai');
+    while ((c = await L.cauHienTai())) {
+      if (c.kieu === 'chinh') L.xemDapAn('', 'chac'); else L.traLoi({ traLoi: 'đúng', tuCham: { phanTram: 90, saiBanChat: false } });
+    }
+    p = await L.ketThucPhan(); L.sangPhanKe();
+    assert.deepEqual([p.soLoi, p.soLoiDong], [1, 0]);
+    ds = choLoi();
+    assert.equal(ds.length, 1, 'một lỗi mở mỗi mục');
+    const l2 = S.soLoi[loiId];
+    assert.deepEqual([l2.soLanSai, l2.lanSai.length, l2.saiGi, l2.loaiLoi, l2.uuTien, l2.ngayLamLai], [2, 1, 'Xem đáp án', 'quen', true, T.congNgay(t, 1)]);
+
+    // Đọc cho tab Sổ lỗi
+    const so = DL.soLoiCuaMon('loi-thu');
+    assert.deepEqual([so.dangMo.length, so.daDong.length, so.dangMo[0].tenMon, so.dangMo[0].canLamLai, so.dangMo[0].coMuc], [1, 0, 'Lỗi thử', false, true]);
+    assert.deepEqual(DL.demLoi('loi-thu'), { dangMo: 1, canLamLai: 0, uuTien: 1, daDong: 0 });
+
+    // Làm lại 1: Gemini soạn khác câu đã sai; xin gợi ý → tối đa Vàng → giữ mở, dời +2 ngày; mục không đổi
+    const mucTruoc = JSON.stringify(S.muc['loi-thu-m']);
+    const cauSaiCuoi = l2.lanSai[0].cauHoi;
+    let LL = DL.batDauLamLai(loiId);
+    let cl = await LL.cauHienTai();
+    // Mục Đỏ ở cấp 2 đã về cấp 1; làm lại vẫn để Gemini soạn câu khác (không dùng câu gốc đã sai)
+    assert.deepEqual([cl.cau.nguon, cl.cau.cap, cl.boiCanh, cl.loi.soLanSai], ['gemini', 1, 'Đoạn chung', 2]);
+    assert.equal(raCauDaGoi[raCauDaGoi.length - 1].cauTruoc, cauSaiCuoi, 'Gemini nhận câu đã sai để hỏi khác');
+    assert.equal(typeof (await LL.xinGoiY()), 'string');
+    global.chamGia = () => ({ phanTram: 95, saiBanChat: false, nguoiCham: 'gemini' });
+    let r = await LL.traLoi({ traLoi: 'đủ', cham: await LL.chamTuLuan('đủ') });
+    assert.deepEqual([r.mau, r.dong, r.ngayLamLai, r.dapAn], ['vang', false, T.congNgay(t, 2), 'đáp']);
+    assert.equal(JSON.stringify(S.muc['loi-thu-m']), mucTruoc, 'làm lại không đổi mục ôn');
+    assert.deepEqual([S.soLoi[loiId].daLamLai, S.soLoi[loiId].lamLai.length, S.soLoi[loiId].lamLai[0].dungGoiY], [false, 1, true]);
+    assert.equal((await LL.traLoi({ traLoi: 'lần 2', cham: { phanTram: 99 } })).mau, 'vang', 'không ghi hai lần');
+    assert.equal(S.soLoi[loiId].lamLai.length, 1);
+
+    // Làm lại 2: Gemini lỗi → câu gốc; chấm lỗi → tự chấm 90 → Xanh → đóng
+    global.raCauGia = null; global.chamGia = null;
+    LL = DL.batDauLamLai(loiId);
+    cl = await LL.cauHienTai();
+    assert.deepEqual([cl.cau.nguon, cl.cau.cauHoi], ['cau-goc-du-phong', 'Câu gốc lỗi?']);
+    assert.throws(() => LL.dapAnGocChoTuCham(), /Gemini chưa chấm/);
+    await assert.rejects(LL.chamTuLuan('được'));
+    assert.deepEqual(LL.dapAnGocChoTuCham(), { dapAnGoc: 'đáp', nguonGoc: 'Trích' });
+    r = await LL.traLoi({ traLoi: 'được', tuCham: { phanTram: 90, saiBanChat: false } });
+    assert.deepEqual([r.mau, r.dong], ['xanh', true]);
+    assert.deepEqual([S.soLoi[loiId].daLamLai, S.soLoi[loiId].dongBoi, S.soLoi[loiId].dongLuc], [true, 'lam-lai', t]);
+    assert.equal(JSON.stringify(S.muc['loi-thu-m']), mucTruoc);
+    assert.throws(() => DL.batDauLamLai(loiId), /đã đóng/);
+    assert.deepEqual(DL.demLoi('loi-thu'), { dangMo: 0, canLamLai: 0, uuTien: 0, daDong: 1 });
+
+    // Lượt Ôn Xanh lần đầu → đóng lỗi mở của mục (dongBoi "on")
+    S.soLoi['loi-thu-mo'] = { mucId: 'loi-thu-m', monId: 'loi-thu', ngay: hq, ngayLamLai: t, daLamLai: false, _v: 1 };
+    datDenHan(); await DL.taiLai();
+    global.chamGia = () => ({ phanTram: 92, saiBanChat: false, nguoiCham: 'gemini' });
+    global.raCauGia = (d) => ({ cauHoi: 'Gemini cấp ' + d.cap });
+    L = DL.batDauLuotOn('loi-thu', 'nho-lai');
+    while ((c = await L.cauHienTai())) L.traLoi({ traLoi: 'đủ', chacChan: 'chac', cham: await L.chamTuLuan('đủ') });
+    p = await L.ketThucPhan(); L.sangPhanKe();
+    assert.deepEqual([p.soLoi, p.soLoiDong, S.soLoi['loi-thu-mo'].daLamLai, S.soLoi['loi-thu-mo'].dongBoi], [0, 1, true, 'on']);
+    assert.equal(choLoi().length, 2, 'lỗi đã đóng vẫn giữ trong sổ');
+  });
+
   await kt('Giải thích chi tiết mục ôn: soạn một lần rồi dùng lại', async () => {
     const g1 = await DL.giaiThichChiTietMuc('on-thu-m-c');
     const n = lenhDaGoi.length;

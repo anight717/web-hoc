@@ -292,6 +292,7 @@ Mục không Xanh → ghi lỗi; `ngayLamLai` = `t + 1` nếu Đỏ, `t + 2` n�
   1. *Tự đóng qua lượt Ôn:* lần đầu của mục trong một lượt Ôn đạt Xanh → mọi lỗi đang mở của mục đóng (`dongBoi "on"`).
   2. *Làm lại trong tab Sổ lỗi:* nút "Làm lại" ở mọi lỗi đang mở (không cần đến `ngayLamLai`). Hỏi **một câu nhớ lại theo cách khác**: Gemini soạn ở cấp hiện tại của mục, khác câu đã sai (6.5); Gemini lỗi → câu gốc. Chấm như 4.1 / 6.3 (gợi ý → tối đa Vàng; xem đáp án → Đỏ). Xanh → đóng (`dongBoi "lam-lai"`); không Xanh → giữ mở, `ngayLamLai` = `t + 1` nếu Đỏ, `t + 2` nếu Vàng. Mỗi lần ghi vào `lamLai`.
 - **Làm lại không đổi mục:** không đổi màu, cấp, bậc, hệ số, lịch, `lichSu` của mục — tránh tính hai lần với lịch ôn lặp.
+- **Chi tiết làm lại (người dùng duyệt 11/12/2026, T32):** không gửi Claude chấm lại (kết quả tự chấm tính luôn); không lưu tạm (tải lại trang giữa câu thì câu đó bỏ, lỗi không đổi); mục ở Cấp 1 vẫn do Gemini soạn câu khác, chỉ dùng câu gốc khi Gemini lỗi.
 - **Danh sách "cần làm lại"** (Tổng quát, Sổ lỗi): lỗi đang mở có `ngayLamLai ≤ t`; "chắc mà sai" lên đầu, rồi `ngayLamLai` sớm hơn.
 
 ### 4.11 Hỏi lại trong lượt — chỉ một lần

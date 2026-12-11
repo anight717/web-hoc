@@ -542,7 +542,9 @@
       saiBanChat: !!kq.saiBanChat, xemDapAn: xemDapAn, boQua: boQua, dungGoiY: dungGoiY, goiYNho: !!dau.goiYNho,
       chacChan: kq.chacChan || null, giay: kq.giay || null,
       nguoiCham: kq.nguoiCham || (kq.tracNghiem ? null : 'tu-cham'),
-      choClaude: !!kq.choClaude, lyDoClaude: kq.lyDoClaude || null, mau: mau
+      choClaude: !!kq.choClaude, lyDoClaude: kq.lyDoClaude || null, mau: mau,
+      saiGi: saiGiTuKetQua({ xemDapAn: xemDapAn, tracNghiem: !!kq.tracNghiem, chuLuaChon: kq.chuLuaChon, nguoiCham: kq.nguoiCham, sai: kq.sai, thieu: kq.thieu }),
+      loaiLoi: loaiLoiTuKetQua({ saiBanChat: !!kq.saiBanChat, xemDapAn: xemDapAn, tracNghiem: !!kq.tracNghiem, traLoi: traLoi, dung: !!kq.dung })
     });
     luot.hangDoi.shift();
     var hoiLai = false, hoiCap1 = false;
@@ -561,13 +563,15 @@
   /**
    * Kết thúc phần đang làm (hết câu hoặc dừng sớm). Mục đã trả lời lần đầu được cập nhật theo 4.2–4.4;
    * mục Đỏ ở Cấp 3–4 mà chưa kịp trả lời câu Cấp 1 thì KHÔNG đổi (vẫn đến hạn). Mục chưa làm không đổi.
-   * Sổ lỗi: một dòng cho mục không Xanh ở lần đầu, kèm kết quả hỏi lại (hoiLai) nếu có.
-   * Trả { monId, cacMuc: [{ id, muc }], cacLoi: [loi], chamLai: [...], boQua: [mucId] }.
+   * Sổ lỗi (4.10): mục không Xanh ở lần đầu → một dòng lỗi kèm hỏi lại (hoiLai) nếu có; mục đang có lỗi mở
+   * thì gộp vào dòng đó (capNhatLoi) thay vì tạo dòng mới. Mục Xanh ở lần đầu → đóng mọi lỗi mở của mục.
+   * Trả { monId, cacMuc: [{ id, muc }], cacLoi: [loi mới], capNhatLoi: [{ id, loi, vGoc, dong }], chamLai: [...], boQua: [mucId] }.
    */
   function ketThucLuotOn(luot, duLieu, thoiDiem) {
     var mon = duLieu.mon[luot.monId];
     var ctx = boiCanhLuot(duLieu, luot.monId, null, thoiDiem);
-    var kq = { monId: luot.monId, cacMuc: [], cacLoi: [], chamLai: [], boQua: [] };
+    var t = bayGio(thoiDiem).ngay;
+    var kq = { monId: luot.monId, cacMuc: [], cacLoi: [], capNhatLoi: [], chamLai: [], boQua: [] };
     Object.keys(luot.ds).forEach(function (id) {
       var x = luot.ds[id], goc = duLieu.muc[id];
       if (!x.lan.length || !goc) return;
@@ -577,7 +581,7 @@
         hinhThuc: dau.tracNghiem ? 'trac-nghiem' : 'nho-lai',
         mau: dau.mau, chacChan: dau.chacChan, phanTram: dau.phanTram, saiBanChat: dau.saiBanChat,
         dungGoiY: dau.dungGoiY, giay: dau.giay, cauHoi: dau.cauHoi, traLoi: dau.traLoi, gio: luot.gio,
-        nguoiCham: dau.nguoiCham, choClaude: dau.choClaude
+        nguoiCham: dau.nguoiCham, choClaude: dau.choClaude, saiGi: dau.saiGi || '', loaiLoi: dau.loaiLoi || null
       };
       if (phu && phu.kieu === 'cap1') luotTinh.mauCap1 = phu.mau;
       var r = capNhatSauLuot(Object.assign({ id: id }, goc), mon, luotTinh, ctx);
@@ -586,18 +590,92 @@
       delete muc.id;
       if (muc.ngayOnKe) ctx.phutTheoNgay[muc.ngayOnKe] = (ctx.phutTheoNgay[muc.ngayOnKe] || 0) + uocLuongPhut(muc);
       kq.cacMuc.push({ id: id, muc: muc });
+      var moLoi = loiDangMoCuaMuc(duLieu, id);
       if (r.loi) {
         r.loi.mucId = id;
         if (phu) {
           r.loi.hoiLai = { kieu: phu.kieu, mau: phu.mau, phanTram: phu.phanTram, traLoi: phu.traLoi, cauHoi: phu.cauHoi };
         }
-        kq.cacLoi.push(r.loi);
+        if (moLoi.length) {
+          kq.capNhatLoi.push({ id: moLoi[0].id, loi: gopLanSai(moLoi[0], r.loi, dau.mau), vGoc: moLoi[0]._v || 0, dong: false });
+        } else {
+          r.loi.soLanSai = 1; r.loi.lanSai = []; r.loi.lamLai = [];
+          kq.cacLoi.push(r.loi);
+        }
+      } else {
+        moLoi.forEach(function (l) {
+          kq.capNhatLoi.push({ id: l.id, loi: Object.assign(boKhoa(l), { daLamLai: true, dongLuc: t, dongBoi: 'on' }), vGoc: l._v || 0, dong: true });
+        });
       }
       x.lan.forEach(function (l, i) {
         if (l.choClaude) kq.chamLai.push({ mucId: id, lan: i + 1, lyDo: l.lyDoClaude || 'kho' });
       });
     });
     return kq;
+  }
+
+  /* ===================== 4.10 Sổ lỗi ===================== */
+
+  var LOAI_LOI = ['sai-ban-chat', 'quen', 'nham-lan', 'thieu-y'];
+
+  /** "Sai gì" tự điền: nhớ lại Gemini chấm → ý sai rồi ý thiếu; trắc nghiệm → "Chọn: …"; xem đáp án → "Xem đáp án"; tự chấm → "". */
+  function saiGiTuKetQua(o) {
+    if (o.xemDapAn) return 'Xem đáp án';
+    if (o.tracNghiem) return o.chuLuaChon !== null && o.chuLuaChon !== undefined && String(o.chuLuaChon) !== '' ? 'Chọn: ' + o.chuLuaChon : '';
+    if (o.nguoiCham !== 'gemini' && o.nguoiCham !== 'gemini-nhanh') return '';
+    return [].concat(o.sai || [], o.thieu || []).map(function (y) { return String(y).trim(); })
+      .filter(function (y) { return y; }).join('; ');
+  }
+
+  /** Loại lỗi tự gán theo thứ tự: sai bản chất → quên (xem đáp án / bỏ trống) → nhầm lẫn (trắc nghiệm chọn sai) → thiếu ý. */
+  function loaiLoiTuKetQua(o) {
+    if (o.saiBanChat) return 'sai-ban-chat';
+    var trong = o.tracNghiem ? (o.traLoi === null || o.traLoi === undefined) : !String(o.traLoi || '').trim();
+    if (o.xemDapAn || trong) return 'quen';
+    if (o.tracNghiem && !o.dung) return 'nham-lan';
+    return 'thieu-y';
+  }
+
+  function boKhoa(o) { var c = Object.assign({}, o); delete c.id; delete c._v; return c; }
+
+  /** Các lỗi đang mở (chưa đóng) của một mục, mới nhất trước: [{ id, ...loi }]. */
+  function loiDangMoCuaMuc(duLieu, mucId) {
+    var so = duLieu.soLoi || {};
+    return Object.keys(so).filter(function (k) { return so[k].mucId === mucId && !so[k].daLamLai; })
+      .map(function (k) { return Object.assign({ id: k }, so[k]); })
+      .sort(function (a, b) { return (a.ngay || '') < (b.ngay || '') ? 1 : (a.ngay || '') > (b.ngay || '') ? -1 : 0; });
+  }
+
+  /** Gộp một lần sai mới vào lỗi đang mở của mục (một lỗi mở mỗi mục). Trả bản ghi mới (không có id, _v). */
+  function gopLanSai(cu, moi, mau) {
+    var c = boKhoa(cu);
+    c.lanSai = (cu.lanSai || []).concat([{ ngay: moi.ngay, cauHoi: moi.cauHoi, traLoi: moi.traLoi, saiGi: moi.saiGi,
+      loaiLoi: moi.loaiLoi, mau: mau, chacChan: moi.chacChan, hoiLai: moi.hoiLai || null }]);
+    c.soLanSai = (cu.soLanSai || 1) + 1;
+    c.saiGi = moi.saiGi; c.loaiLoi = moi.loaiLoi; c.ngayLamLai = moi.ngayLamLai;
+    c.uuTien = !!cu.uuTien || !!moi.uuTien;
+    c.tieuDe = moi.tieuDe; c.cachDung = moi.cachDung;
+    if (!c.lamLai) c.lamLai = [];
+    return c;
+  }
+
+  /**
+   * Kết quả một lần "Làm lại" trong tab Sổ lỗi (4.10). Không đổi mục ôn.
+   * kq = { cauHoi, traLoi, phanTram, saiBanChat, dungGoiY, xemDapAn, nguoiCham }
+   * Trả { loi (bản ghi mới, không có id/_v), mau, dong }.
+   */
+  function ketQuaLamLai(loi, kq, thoiDiem) {
+    if (loi.daLamLai) throw new Error('Lỗi này đã đóng.');
+    var t = bayGio(thoiDiem).ngay;
+    var xem = !!kq.xemDapAn;
+    var mau = mauTuKetQua({ phanTram: kq.phanTram, saiBanChat: kq.saiBanChat, dungGoiY: !!kq.dungGoiY, xemDapAn: xem });
+    var c = boKhoa(loi);
+    c.lamLai = (loi.lamLai || []).concat([{ ngay: t, cauHoi: kq.cauHoi || null, traLoi: String(kq.traLoi || '').trim() || null,
+      phanTram: xem ? null : (kq.phanTram === undefined || kq.phanTram === null ? null : Number(kq.phanTram)),
+      saiBanChat: !!kq.saiBanChat, xemDapAn: xem, dungGoiY: !!kq.dungGoiY, mau: mau, nguoiCham: xem ? null : (kq.nguoiCham || 'tu-cham') }]);
+    if (mau === 'xanh') { c.daLamLai = true; c.dongLuc = t; c.dongBoi = 'lam-lai'; }
+    else c.ngayLamLai = congNgay(t, mau === 'do' ? 1 : 2);
+    return { loi: c, mau: mau, dong: mau === 'xanh' };
   }
 
   /* ===================== 4.5 Được ôn trắc nghiệm ===================== */
@@ -982,7 +1060,10 @@
     dapAnCauHoc: dapAnCauHoc, chonCauLuotHoc: chonCauLuotHoc, taoLuotHoc: taoLuotHoc,
     cauKeLuotHoc: cauKeLuotHoc, ghiTraLoiHoc: ghiTraLoiHoc, ketThucLuotHoc: ketThucLuotHoc,
     chiaPhanOn: chiaPhanOn, taoLuotOn: taoLuotOn, cauKeLuotOn: cauKeLuotOn, capCauOn: capCauOn,
-    ghiTraLoiOn: ghiTraLoiOn, ketThucLuotOn: ketThucLuotOn
+    ghiTraLoiOn: ghiTraLoiOn, ketThucLuotOn: ketThucLuotOn,
+    // 4.10 Sổ lỗi
+    LOAI_LOI: LOAI_LOI, saiGiTuKetQua: saiGiTuKetQua, loaiLoiTuKetQua: loaiLoiTuKetQua,
+    loiDangMoCuaMuc: loiDangMoCuaMuc, gopLanSai: gopLanSai, ketQuaLamLai: ketQuaLamLai
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = ThuatToan;
