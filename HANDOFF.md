@@ -17,6 +17,22 @@
 
 ## Nhật ký
 
+### 2026-12-12 17:10 · Claude · Rà T19, thử tác vụ Claude, SPEC 0.10
+**Đã làm:**
+- Rà lớp dữ liệu cho T19: `du-lieu.js` chưa có hàm nào cho Góc hỏi và hộp thư; `thuat-toan.js` bỏ câu khỏi hàng đợi ngay khi trả lời, nên ở màn kết quả `hangDoi[0]` đã là câu kế chưa hiện (T37 phải tránh hạ màu nhầm câu này).
+- `SPEC.md` bản 0.10: 6.2 (sáu luật Góc hỏi; chặn lộ đáp án theo nội dung), 6.6 (Claude và Gemini bàn với nhau, quy tắc chung, ba mức xử lý, giới hạn 60%), 3.4 (kho câu đã thống nhất), 5.1 (phiếu một lần), 5.2, 5.4, 3.2, 6.3 và mục 1.
+- `TASKS.md`: thêm T36, T37, T38; T19 chờ T37. Thứ tự: T36 → T37 → T19 → T38.
+- Thử tác vụ Claude Code trên đám mây bằng gói Pro, hai lần, Opus 5.5 mức trung bình, không gắn kết nối:
+  - Lần 1 (môi trường Default): 31,5 giây; tìm đúng 2/2 lỗi cài sẵn; mạng chặn `script.google.com` (403).
+  - Lần 2 (môi trường `Web-hoc`, cho phép `script.google.com`, `script.googleusercontent.com`): 27 giây; tìm đúng 2/2 lỗi; gửi tới máy chủ bằng mã giả, nhận đúng `SAI_MA` sau 1,9 giây.
+  - Hạn mức 5 giờ: 64% → 66% và 0% → 3%, gồm cả phần phiên chat dùng; lấy 3% mỗi lần bàn làm mức tạm. Dùng hết một cửa sổ 5 giờ ứng với khoảng 15% tuần (ước tính).
+- Không đổi code, dữ liệu, máy chủ, lịch.
+
+**Lưu ý khi làm T36:** cấu hình tác vụ không nhận trường `effort` lẫn biến môi trường, nên mức trung bình phải do người dùng chọn trên trang tác vụ. Lệnh kích hoạt chỉ trả mã phiên, không trả kết quả: tác vụ phải tự gửi kết quả về máy chủ. Lệnh này không chống gửi trùng: máy chủ phải tự chặn. Tối đa 30 lần mỗi giờ cho một tác vụ. Tính năng đang thử nghiệm, cách gọi có thể đổi.
+**Chưa xong / còn lỗi:** chưa thử trọn vòng có Gemini phản biện lại; chưa đo lần chấm gom nhiều câu.
+**Cần người dùng:** xem SPEC 0.10 rồi cho commit. Tác vụ "Web hoc - thu nghiem" đang tắt, xóa được trên trang tác vụ khi không cần.
+**Bên kia làm tiếp:** chưa đến lượt Gemini. Claude làm T36 bước 1 (bộ quy tắc chung), sau đó Gemini rà bộ này.
+
 ### 2026-12-12 16:07 · Claude · Rà T34 (T20) + cài Playwright
 **Đã làm:**
 - Rà T34 (Gemini): chỉ sửa 2 điều kiện và 2 ghi chú trong `tab-rep.js`, cập nhật `TASKS.md`/`HANDOFF.md`; file của Claude, `index.html`, `nen.css` không đổi. Quét cấm sạch; `tab-rep.js` không còn `ketThucDuKien`.

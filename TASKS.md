@@ -43,7 +43,7 @@
 | T16 | Tab Ôn tập (Nhớ lại / Trắc nghiệm, gợi ý, đáp án) | Gemini | Xong | T27 |
 | T17 | Tab Sổ lỗi | Gemini | Xong | T32 |
 | T18 | Tab Rep | Gemini | Xong | T33 |
-| T19 | Góc hỏi và hộp thư Claude | Gemini | Chờ | T16 |
+| T19 | Góc hỏi và hộp thư Claude (SPEC 6.2, 6.6 bản 0.10): nút "Hỏi" và "Hỏi kỹ", cảnh báo màu, tiến độ bàn, xem tranh luận, số lần bàn còn lại; tab Học/Ôn/Sổ lỗi vẽ lại khi câu đang làm bị đổi màu từ Góc hỏi | Gemini | Chờ | T37 |
 | T20 | Rà và nối từng tab sau mỗi lượt Gemini | Claude | Chờ | mỗi tab |
 | T21 | Lịch [Ôn] trùng giờ: chia phiên nối tiếp theo luật người dùng (SPEC 7) + kiểm thử | Claude | Xong | T14 |
 | T22 | Thư viện 02 (SPEC 3.3): định dạng file có cấu trúc (theo mẫu `02-Du-lieu-web`), máy chủ liệt kê/đọc thư mục 02, lớp dữ liệu nhập câu vào Học/Ôn có `nguonNhap`, chống nhập trùng + kiểm thử. Gửi thiết kế cho người dùng duyệt trước khi viết code | Claude | Tạm dừng · xong bước 1 (máy chủ đọc 02) | T15 |
@@ -58,6 +58,9 @@
 | T33 | Lớp dữ liệu tab Rep (SPEC 4.15 bản 0.9): gợi ý độ dài/nghỉ theo trạng thái, trần ngày, bộ điều khiển rep (mở, gia hạn, phép thử 2 phút, giờ vượt, đóng, nghỉ), nhắc dở 3 rep + kiểm thử | Claude | Xong | T17 |
 | T34 | Tab Rep dùng cờ `st.coTheBoDong` của `dk.trangThai()` để hiện/ẩn nút "Làm tiếp" ở bước đóng rep (thay cho tự so `Date.now()` với `ketThucDuKien`) | Gemini | Xong | T18 |
 | T35 | Chuyển Claude sang Claude Code: `CLAUDE.md`, `.claude/settings.json` (chặn sửa file giao diện), SPEC mục 2 (luật làm lần lượt, nơi làm việc) | Claude | Xong | — (người dùng cho làm ngay 12/12) |
+| T36 | Máy chủ cho Claude và Gemini bàn với nhau (SPEC 6.6, 3.4, 5.1). Bước 1: soạn bộ quy tắc chung, Gemini rà, người dùng duyệt. Bước 2: lệnh `moBan`/`banLuan`/`xemBan`, phiếu một lần, kho câu đã thống nhất, đếm giới hạn 60%, kiểm tra lộ đáp án theo nội dung + kiểm thử. Bước 3: triển khai, người dùng dán khóa tác vụ; đo lại hạn mức mỗi lần bàn, chỉnh số 20/130 | Claude | Chờ | T34 |
+| T37 | Lớp dữ liệu Góc hỏi và hộp thư: giữ câu đang làm của Học/Ôn/Sổ lỗi, áp luật 6.2 (Vàng, Đỏ, lần hỏi lại), lưu trao đổi trên trình duyệt, theo dõi lần bàn, đọc thư + kiểm thử | Claude | Chờ | T36 |
+| T38 | Áp điểm hai bên đã thống nhất vào màu và lịch (SPEC 6.3): gom câu cần bàn theo lượt, tính lại lượt mới nhất, mục đã có lượt mới hơn thì chỉ ghi nhận xét + kiểm thử. Trước T38 web chỉ hiện điểm và nhận xét | Claude | Chờ | T19 |
 
 ## Giai đoạn 2 (chưa mở)
 
