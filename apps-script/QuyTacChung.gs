@@ -28,7 +28,7 @@ var QUY_TAC_CHUNG = {
 
   /* Chấm tự luận (SPEC 4.1, 6.3) */
   cham: {
-    ban: 1,
+    ban: 2,
     noiDung: [
       '# Chấm tự luận',
       '',
@@ -96,6 +96,7 @@ var QUY_TAC_CHUNG = {
       '6. Đúng 4/5 ý, ý còn lại định nghĩa GDP danh nghĩa là "tính theo giá năm gốc" → 80 · true · thuong · 0,9. Lấy GDP thực làm GDP danh nghĩa. Không hạ phanTram, web tự xử lý màu.',
       '7. Đáp án gốc 4 ý, đúng 3; ý thứ tư viết một câu hiểu được theo hai nghĩa, một nghĩa đúng hoàn toàn (100), một nghĩa nói sang chuyện khác (75) → ghi cách hợp lý hơn · false · kho · 0,5.',
       '8. Hỏi nguyên nhân, người học nêu một nguyên nhân không có trong đáp án gốc, nghe hợp lý nhưng không kiểm chứng được → chấm theo đáp án gốc · false · kho · 0,5.',
+      '9. Hỏi vì sao đồng nội tệ mất giá giúp tăng xuất khẩu, đáp án gốc 2 ý: hàng trong nước rẻ đi khi tính bằng ngoại tệ; người nước ngoài mua nhiều hơn nên xuất khẩu tăng. Trả lời "hàng mình dễ bán ra nước ngoài hơn nên xuất khẩu tăng" → ý đầu nêu đúng hệ quả nhưng thiếu cơ chế (giá rẻ đi): 0,5, không phải 0; ý sau 1 → 75 · false · thuong · 0,9.',
       '',
       '## Nhận xét',
       '- dung, thieu, sai: mỗi phần tử là một ý, dưới 20 từ, đọc riêng vẫn hiểu (không viết "ý 1", "chỗ này"), vì sẽ được chép vào Sổ lỗi.',

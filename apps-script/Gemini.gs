@@ -32,7 +32,7 @@ function goiGemini_(moHinh, heThong, noiDung, tuyChon) {
   if (ma === 429) nem_('HET_LUOT', 'Gemini (' + moHinh + ') đã hết lượt miễn phí.');
   if (ma !== 200) {
     console.error('Gemini ' + ma + ': ' + phanHoi.getContentText().slice(0, 500));
-    nem_('LOI_GEMINI', 'Gemini (' + moHinh + ') trả lỗi ' + ma + '.');
+    nem_('LOI_GEMINI', 'Gemini (' + moHinh + ') trả lỗi ' + ma + '.', { quaTai: ma === 503 });
   }
 
   var kq = JSON.parse(phanHoi.getContentText());
@@ -53,22 +53,35 @@ function goiGemini_(moHinh, heThong, noiDung, tuyChon) {
   return { vanBan: vanBan, nguon: nguon };
 }
 
-/** Thử lần lượt các cách gọi; hết lượt hoặc lỗi thì chuyển cách sau. */
+/** Thời gian chờ (mili giây) trước khi thử lại lúc Gemini quá tải. */
+var CHO_QUA_TAI = 4000;
+
+/**
+ * Thử lần lượt các cách gọi; hết lượt hoặc lỗi thì chuyển cách sau.
+ * Hỏng hết mà có cách báo quá tải (503) thì chờ rồi thử lại đúng các cách đó, một lần duy nhất.
+ */
 function goiCoDuPhong_(cacCach, heThong, noiDung) {
   var loiCuoi = null;
-  for (var i = 0; i < cacCach.length; i++) {
-    var c = cacCach[i];
-    var moHinh = thuocTinh_(c.moHinh);
-    if (!moHinh) continue;
-    try {
-      var kq = goiGemini_(moHinh, heThong, noiDung, c);
-      kq.nhan = c.nhan;
-      kq.moHinh = moHinh;
-      return kq;
-    } catch (err) {
-      if (!err || !err.ma) throw err;
-      loiCuoi = err;
+  var canThu = cacCach;
+  for (var luot = 0; luot < 2 && canThu.length; luot++) {
+    if (luot) Utilities.sleep(CHO_QUA_TAI);
+    var quaTai = [];
+    for (var i = 0; i < canThu.length; i++) {
+      var c = canThu[i];
+      var moHinh = thuocTinh_(c.moHinh);
+      if (!moHinh) continue;
+      try {
+        var kq = goiGemini_(moHinh, heThong, noiDung, c);
+        kq.nhan = c.nhan;
+        kq.moHinh = moHinh;
+        return kq;
+      } catch (err) {
+        if (!err || !err.ma) throw err;
+        loiCuoi = err;
+        if (err.kem && err.kem.quaTai) quaTai.push(c);
+      }
     }
+    canThu = quaTai;
   }
   if (loiCuoi) throw loiCuoi;
   nem_('THIEU_CAI_DAT', 'Chưa đặt MO_HINH_SAU / MO_HINH_NHANH trong Script Properties.');

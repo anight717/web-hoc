@@ -86,6 +86,8 @@ Trạng thái: `Chờ người dùng` · `Duyệt → Txx` · `Không duyệt`. 
 | 2026-12-11 | Claude | Người dùng | `SPEC.md` mục 14 | Ghi thêm "Lượt Ôn: Cấp 1 dùng câu gốc" vào bảng điểm SPEC đi trước plugin. | Plugin có thể soạn câu Cấp 1 khác cách web làm; ghi vào để T31 sửa plugin cho khớp. | Chờ người dùng · **Thuộc T31** |
 | 2026-12-11 | Claude | Người dùng | `TASKS.md` dòng T20 | Ghi rõ T20 là việc lặp lại sau mỗi tab (ví dụ "Đang làm · đã rà T13–T16, T29"). | Tránh hiểu nhầm T20 chưa bắt đầu. | Chờ người dùng · **Thuộc T20** |
 | 2026-12-12 | Claude | Người dùng | Lớp dữ liệu (T37), `webhoc-data.json` | Lưu các lỗi ngữ pháp tiếng Anh; lỗi lặp từ 3 lần thì nhắc trước khi viết câu trả lời tiếng Anh. | Đúng cách đánh dấu [LỖI] của plugin. Cần thêm trường dữ liệu mới. | Chờ người dùng · **Thuộc T37** |
+| 2026-12-12 | Claude | Người dùng | `Gemini.gs` (`goiCoDuPhong_`) | Khi cả hai mô hình đều báo quá tải (503), chờ vài giây rồi thử lại một lần trước khi báo lỗi. | Chấm thật gặp 5 lỗi 503 liên tiếp; hiện gặp lỗi là người học phải tự chấm. Lúc quá tải sẽ chờ thêm vài giây; không đổi dữ liệu lưu. | Duyệt → T36 bước 2a |
+| 2026-12-12 | Claude | Người dùng | `QuyTacChung.gs` (phần `cham`) | Thêm một ví dụ mẫu: nêu đúng hệ quả nhưng không nêu cơ chế của ý đó thì được 0,5, không phải 0. | Câu thử 1.2 bị chấm 33 (Đỏ) thay vì 50 (Vàng) vì chỗ này; mới thấy ở một câu. Bớt câu phải chuyển Claude. | Duyệt → T36 bước 2a |
 
 ---
 

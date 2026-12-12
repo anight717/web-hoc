@@ -17,6 +17,38 @@
 
 ## Nhật ký
 
+### 2026-12-12 19:03 · Claude · T36 bước 2a: tự thử lại khi Gemini quá tải, thêm ví dụ chấm
+**Đã làm:**
+- `apps-script/Gemini.gs` (`goiCoDuPhong_`): mọi cách gọi đều hỏng mà có mô hình báo quá tải (503) thì chờ 4 giây, thử lại đúng mô hình đó một lần. Áp dụng cho mọi lệnh gọi Gemini. Hết lượt (429) không thử lại.
+- `apps-script/QuyTacChung.gs` phần `cham` (bản 2): thêm ví dụ 9, nêu đúng hệ quả nhưng thiếu cơ chế thì ý đó 0,5. Ví dụ dùng chủ đề khác câu thử 1.2.
+- `gemini-may-chu.test.js`: thêm 4 kiểm thử quá tải, tổng 28. Bốn bộ đều đạt (43, 22, 10, 28); lặp 10 lần `du-lieu` và `gemini-may-chu` không lỗi.
+**Chưa xong / còn lỗi:** chưa commit, chưa đưa lên máy chủ, chưa chấm thật lại câu 1.2.
+**Cần người dùng:** cho phép commit, push, cập nhật máy chủ rồi chấm thật lại.
+**Bên kia làm tiếp:** Gemini chưa rà ví dụ 9; xem khi tới lượt kế (T19).
+
+### 2026-12-12 18:50 · Claude · T36 bước 2a: cập nhật máy chủ, chấm thật 10 câu thử
+**Đã làm:**
+- Apps Script "Máy chủ": thêm `QuyTacChung.gs`, thay `Gemini.gs` (người dùng cho phép). Cả 9 file `.gs` khớp `6e417fd`. Triển khai phiên bản 3 lúc 18:40, link không đổi, không xin thêm quyền. Quay lại bản cũ: chọn phiên bản 2 trong phần triển khai.
+- Chấm thật 10 câu thử từ trang thật, chỉ gọi `chamGemini` (lượt Ôn, không dùng gợi ý), không lưu gì vào dữ liệu học:
+
+| Câu | Mong đợi | Gemini chấm | Giây | Khớp màu |
+|---|---|---|---|---|
+| 1.1 Ngân hàng trung ương | 88 | 88 | 37 | Có |
+| 1.2 Lãi suất – lạm phát | 50–67 | 33, khó, chuyển Claude | 33 | Không |
+| 1.3 NPV | 63 | 63 | 32 | Có |
+| 1.4 Liquidity risk, trả lời tiếng Việt | 84 | 84 | 11 | Có |
+| 1.5 Cổ phiếu – trái phiếu | 50, sai bản chất, chuyển Claude | 50, sai bản chất, chuyển Claude | 14 | Có |
+| 2.1 Lãi đơn, chỉ ghi đáp số | 50 | 50 | 8 | Có |
+| 2.2 Chu trình kế toán đảo bước | 84 | 75 | 19 | Có |
+| 2.3 liability | 50 | 50 | 5 | Có |
+| 2.4 Diversification | 100, ngữ pháp để riêng | 100, ngữ pháp để riêng | 9 | Có |
+| 2.5 Dịch Việt – Anh | 50 | 50 | 10 | Có |
+
+- Câu 1.2: Gemini cho 0 ý "ít tiền lưu thông hơn" (mong đợi 0,5), nhưng tự đánh dấu câu khó, độ tin cậy 0,5 nên được chuyển Claude chấm lại. Câu 2.2: Gemini trừ thêm 0,5 vì bài làm thiếu "kiểm tra" chứng từ; điểm khác, màu vẫn Vàng.
+**Chưa xong / còn lỗi:** lần chấm đầu, 5 câu liên tiếp lỗi 503 (Gemini quá tải) ở cả hai mô hình; chấm lại sau khoảng một phút thì được. Máy chủ chưa tự thử lại khi gặp 503. Mỗi câu mới chấm một lần nên chưa biết điểm có ổn định giữa các lần không.
+**Cần người dùng:** quyết hai đề xuất mới trong `TASKS.md` (tự thử lại khi quá tải; thêm ví dụ cho ý nói chung chung).
+**Bên kia làm tiếp:** chưa đến lượt Gemini.
+
 ### 2026-12-12 18:32 · Claude · T36 bước 2a: bốn lệnh Gemini theo quy tắc chung; chỉ định người trả lời
 **Đã làm:**
 - `SPEC.md` bản 0.12: người dùng chỉ định Gemini hoặc Claude trả lời cho một câu hoặc cả phiên (6.2, 6.6); gợi ý câu trắc nghiệm (6.1); gửi kèm đoạn đọc chung (6.3, 6.5).

@@ -4,6 +4,7 @@ const fs = require('fs'), vm = require('vm'), path = require('path'), assert = r
 
 const hangTra = [];      // câu trả lời giả theo thứ tự; số = mã lỗi HTTP; chuỗi = trả nguyên văn
 const daGoi = [];        // { moHinh, heThong, noiDung }
+const daCho = [];        // số mili giây mỗi lần chờ
 const boNho = {};
 const ctx = {
   console: { log() {}, error() {} },
@@ -12,7 +13,7 @@ const ctx = {
     get: (k) => boNho[k] || null,
     put: (k, v) => { if (Buffer.byteLength(v, 'utf8') > 100 * 1024) throw new Error('Quá 100 KB'); boNho[k] = v; }
   }) },
-  Utilities: { getUuid: () => 'uuid-' + (daGoi.length), formatDate: () => '2026-12-12T00:00:00+07:00' },
+  Utilities: { sleep: (ms) => { daCho.push(ms); }, getUuid: () => 'uuid-' + (daGoi.length), formatDate: () => '2026-12-12T00:00:00+07:00' },
   UrlFetchApp: { fetch(url, o) {
     const than = JSON.parse(o.payload);
     daGoi.push({ moHinh: url.split('/models/')[1].split(':')[0], heThong: than.systemInstruction.parts[0].text, noiDung: than.contents[0].parts[0].text });
@@ -30,7 +31,7 @@ fs.readdirSync(thuMuc).filter((f) => f.endsWith('.gs')).forEach((f) => vm.runInC
 
 let dem = 0;
 function kt(ten, fn) {
-  hangTra.length = 0; daGoi.length = 0;
+  hangTra.length = 0; daGoi.length = 0; daCho.length = 0;
   fn();
   assert.equal(hangTra.length, 0, ten + ': còn câu trả lời giả chưa dùng');
   dem++; console.log('✓ ' + ten);
@@ -78,6 +79,24 @@ kt('Chấm: hết lượt mô hình sâu thì dùng mô hình nhanh; hỏng cả
   hangTra.push(429, diem()); assert.equal(ctx.lenhChamGemini(cauCham).nguoiCham, 'gemini-nhanh');
   hangTra.push(429, 500); assert.throws(() => ctx.lenhChamGemini(cauCham), nemMa('LOI_GEMINI'));
   hangTra.push('không phải JSON'); assert.throws(() => ctx.lenhChamGemini(cauCham), nemMa('LOI_GEMINI'));
+  assert.equal(daCho.length, 0);
+});
+kt('Quá tải (503): một mô hình còn chạy thì dùng ngay, không chờ', () => {
+  hangTra.push(503, diem()); assert.equal(ctx.lenhChamGemini(cauCham).nguoiCham, 'gemini-nhanh');
+  assert.equal(daCho.length, 0);
+});
+kt('Quá tải (503): cả hai hỏng thì chờ rồi thử lại, mô hình sâu trước', () => {
+  hangTra.push(503, 503, diem()); assert.equal(ctx.lenhChamGemini(cauCham).nguoiCham, 'gemini');
+  giong(daGoi.map((g) => g.moHinh), ['sau', 'nhanh', 'sau']); giong(daCho, [4000]);
+});
+kt('Quá tải (503): chỉ thử lại một lần, rồi báo lỗi', () => {
+  hangTra.push(503, 503, 503, 503); assert.throws(() => ctx.lenhChamGemini(cauCham), nemMa('LOI_GEMINI'));
+  giong(daCho, [4000]);
+});
+kt('Quá tải (503): chỉ thử lại mô hình quá tải, không gọi lại mô hình đã hết lượt', () => {
+  hangTra.push(503, 429, diem()); ctx.lenhChamGemini(cauCham);
+  giong(daGoi.map((g) => g.moHinh), ['sau', 'nhanh', 'sau']);
+  hangTra.push(429, 429); assert.throws(() => ctx.lenhChamGemini(cauCham), nemMa('HET_LUOT')); giong(daCho, [4000]);
 });
 
 /* ---------- Gợi ý ---------- */
