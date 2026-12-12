@@ -42,7 +42,7 @@
 | T15 | Tab Học (nhập câu, sửa/xóa, chạy lượt Học) | Gemini | Xong | T24 |
 | T16 | Tab Ôn tập (Nhớ lại / Trắc nghiệm, gợi ý, đáp án) | Gemini | Xong | T27 |
 | T17 | Tab Sổ lỗi | Gemini | Xong | T32 |
-| T18 | Tab Rep | Gemini | Chờ duyệt | T33 |
+| T18 | Tab Rep | Gemini | Xong | T33 |
 | T19 | Góc hỏi và hộp thư Claude | Gemini | Chờ | T16 |
 | T20 | Rà và nối từng tab sau mỗi lượt Gemini | Claude | Chờ | mỗi tab |
 | T21 | Lịch [Ôn] trùng giờ: chia phiên nối tiếp theo luật người dùng (SPEC 7) + kiểm thử | Claude | Xong | T14 |
@@ -57,7 +57,7 @@
 | T32 | Lớp dữ liệu tab Sổ lỗi (SPEC 4.10 bản 0.8): một lỗi mở mỗi mục, tự điền `saiGi`/`loaiLoi`, tự đóng khi Ôn Xanh, bộ điều khiển "Làm lại" + kiểm thử | Claude | Xong | T29 |
 | T33 | Lớp dữ liệu tab Rep (SPEC 4.15 bản 0.9): gợi ý độ dài/nghỉ theo trạng thái, trần ngày, bộ điều khiển rep (mở, gia hạn, phép thử 2 phút, giờ vượt, đóng, nghỉ), nhắc dở 3 rep + kiểm thử | Claude | Xong | T17 |
 | T34 | Tab Rep dùng cờ `st.coTheBoDong` của `dk.trangThai()` để hiện/ẩn nút "Làm tiếp" ở bước đóng rep (thay cho tự so `Date.now()` với `ketThucDuKien`) | Gemini | Chờ | T18 |
-| T35 | Chuyển Claude sang Claude Code: `CLAUDE.md`, `.claude/settings.json` (chặn sửa file giao diện), SPEC mục 2 (luật làm lần lượt, nơi làm việc) | Claude | Chờ duyệt | — (người dùng cho làm ngay 12/12) |
+| T35 | Chuyển Claude sang Claude Code: `CLAUDE.md`, `.claude/settings.json` (chặn sửa file giao diện), SPEC mục 2 (luật làm lần lượt, nơi làm việc) | Claude | Xong | — (người dùng cho làm ngay 12/12) |
 
 ## Giai đoạn 2 (chưa mở)
 

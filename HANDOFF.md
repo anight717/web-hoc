@@ -17,6 +17,12 @@
 
 ## Nhật ký
 
+### 2026-12-12 15:24 · Claude · Chốt T18, T35
+**Đã làm:** `TASKS.md`: T18, T35 → Xong (người dùng duyệt 12/12). Không đổi code.
+**Chưa xong / còn lỗi:** T34 (Gemini).
+**Cần người dùng:** dán lời giao việc T34 vào Antigravity.
+**Bên kia làm tiếp:** Gemini T34 (lời giao việc đã duyệt, ở mục 2026-12-11 09:15). Làm xong không commit; Claude rà tại chỗ.
+
 ### 2026-12-12 15:00 · Claude · T35 chuyển sang Claude Code
 **Đã làm:**
 - Thêm `CLAUDE.md` (luật làm việc Claude Code đọc mỗi phiên: đầu phiên, trình bày, quyền và duyệt, phân vai, quy trình rà tại chỗ, lệnh ngắn "check"/"ok"/"duyệt"/"duyệt hết", kiểm thử, hạ tầng, lỗi đã gặp).
