@@ -16,8 +16,9 @@ API.datMaBiMat('ma');
 let S = { phienBan: 1, banSua: 0, cauHinh: { nganSach: 60, tran: 240, gioNgung: '22:30', lop: {} },
   mon: {}, muc: {}, cauHoi: {}, kho: {}, soLoi: {}, ngay: {}, lich: {}, rep: {} };
 const lenhDaGoi = [];
+const guiCuoi = {};   // dữ liệu gửi gần nhất của từng lệnh
 global.fetch = async (url, o) => {
-  const yc = JSON.parse(o.body); lenhDaGoi.push(yc.lenh);
+  const yc = JSON.parse(o.body); lenhDaGoi.push(yc.lenh); guiCuoi[yc.lenh] = yc.duLieu;
   let kq;
   if (yc.lenh === 'taiDuLieu') kq = { ok: true, ketQua: JSON.parse(JSON.stringify(S)) };
   else if (yc.lenh === 'luuLuot') {
@@ -35,7 +36,7 @@ global.fetch = async (url, o) => {
     }
   }
   else if (yc.lenh === 'raCauGemini') { raCauDaGoi.push(yc.duLieu); kq = global.raCauGia ? { ok: true, ketQua: global.raCauGia(yc.duLieu) } : { ok: false, loi: 'LOI_GEMINI', thongBao: 'Hết lượt' }; }
-  else if (yc.lenh === 'xinGoiY') kq = { ok: true, ketQua: { goiY: 'Nghĩ tới tổng chi tiêu', loai: 'gemini' } };
+  else if (yc.lenh === 'xinGoiY') kq = global.goiYLoi ? { ok: false, loi: 'LOI_GEMINI', thongBao: 'Hết lượt' } : { ok: true, ketQua: { goiY: 'Nghĩ tới tổng chi tiêu', loai: 'gemini' } };
   else if (yc.lenh === 'chamGemini') kq = global.chamGia ? { ok: true, ketQua: global.chamGia(yc.duLieu) } : { ok: false, loi: 'LOI_GEMINI', thongBao: 'Hết lượt' };
   else if (yc.lenh === 'guiChamLai') { thuChamLai.push(yc.duLieu); kq = { ok: true, ketQua: { id: 'thu-1' } }; }
   else if (yc.lenh === 'moRep') { const id = 'rep-' + (++soRep); S.rep[id] = Object.assign({}, yc.duLieu.rep, { eventId: 'ev-' + id, _v: 1 }); S.banSua++; kq = { ok: true, ketQua: { repId: id, rep: S.rep[id] } }; }
@@ -550,6 +551,90 @@ async function kt(ten, fn) { await fn(); dem++; console.log('✓ ' + ten); }
     const g2 = await DL.giaiThichChiTietMuc('on-thu-m-c');
     assert.equal(g1.giaiThich, g2.giaiThich); assert.equal(lenhDaGoi.length, n);
     assert.ok(S.muc['on-thu-m-c'].giaiThich.giaiThich);
+  });
+
+  await kt('T36 2a: gửi đoạn đọc, phương án, loại lượt; bài luận không điểm thì tự chấm, không gửi Claude', async () => {
+    await DL.luuMon({ ten: 'Luận thử' });
+    await DL.themNhieuCauHoc([
+      { monId: 'luan-thu', chuDe: 'C1', nhom: 'Bài đọc 1', boiCanh: 'ĐOẠN ĐỌC', cauHoi: 'Đ1?', luaChon: ['16%', '6%', 'm', 'n'], dapAn: 0 },
+      { monId: 'luan-thu', chuDe: 'C1', nhom: 'Bài đọc 1', cauHoi: 'Đ2?', dapAn: 'ý hai' },
+      { monId: 'luan-thu', chuDe: 'C2', cauHoi: 'LUẬN?', dapAn: 'dàn ý' },
+      { monId: 'luan-thu', chuDe: 'C2', cauHoi: 'SỐ?', dapAn: '6 triệu đồng' }
+    ]);
+    const truoc = thuChamLai.length;
+    const L = DL.batDauLuotHoc('luan-thu');
+    const luan = { khongCham: true, phanTram: null, saiBanChat: false, nhanXet: 'Bố cục rõ', thieu: ['kết bài'], sai: [], nguoiCham: 'gemini', nenChuyenClaude: false };
+    const diem = { khongCham: false, phanTram: 90, saiBanChat: false, nguoiCham: 'gemini', nenChuyenClaude: false };
+    let c;
+    while ((c = L.cauHienTai())) {
+      const q = c.cau.cauHoi;
+      if (q === 'Đ1?') {
+        await L.xinGoiY();
+        assert.deepEqual([guiCuoi.xinGoiY.luaChon.length, guiCuoi.xinGoiY.boiCanh, guiCuoi.xinGoiY.goiYNho, guiCuoi.xinGoiY.dapAnGoc], [4, 'ĐOẠN ĐỌC', false, '16%']);
+        global.goiYLoi = true;
+        assert.ok(!/\d/.test(await L.xinGoiY()), 'gợi ý dự phòng trắc nghiệm không lộ');
+        global.goiYLoi = false;
+        L.traLoi({ chon: 0, chacChan: 'chac' });
+      } else if (q === 'Đ2?') {
+        global.chamGia = () => diem;
+        const r = await L.chamTuLuan('ý hai');
+        assert.deepEqual([guiCuoi.chamGemini.loaiLuot, guiCuoi.chamGemini.boiCanh], ['hoc', 'ĐOẠN ĐỌC'], 'câu cùng cụm lấy đoạn đọc chung');
+        L.traLoi({ traLoi: 'ý hai', chacChan: 'chac', cham: r });
+      } else if (q === 'SỐ?') {
+        global.goiYLoi = true;
+        assert.ok(!/\d/.test(await L.goiYNho()), 'đáp án bằng số không lộ chữ số');
+        global.goiYLoi = false;
+        // Nhận xét bài luận rồi chấm lại gặp lỗi Gemini: vẫn phải gửi Claude như cũ.
+        global.chamGia = () => luan; await assert.rejects(L.chamTuLuan('6'), (e) => e.ma === 'KHONG_CHAM');
+        global.chamGia = null; await assert.rejects(L.chamTuLuan('6'), (e) => e.ma === 'LOI_GEMINI');
+        L.traLoi({ traLoi: '6', chacChan: 'chac', tuCham: { phanTram: 90, saiBanChat: false } });
+      } else {
+        global.chamGia = () => luan;
+        await assert.rejects(L.chamTuLuan('bài viết'), (e) => e.ma === 'KHONG_CHAM' && /Bố cục rõ/.test(e.thongBao) && /kết bài/.test(e.thongBao));
+        assert.equal(guiCuoi.chamGemini.boiCanh, null);
+        L.traLoi({ traLoi: 'bài viết', chacChan: 'chac', tuCham: { phanTram: 90, saiBanChat: false } });
+      }
+    }
+    await L.ketThuc();
+    assert.deepEqual(thuChamLai.slice(truoc).map((x) => x.cauHoi + x.lyDo), ['SỐ?het-luot-gemini']);
+
+    // Lượt Ôn và Làm lại: cùng luật.
+    const mucCua = (q) => Object.values(S.cauHoi).find((x) => x.monId === 'luan-thu' && x.cauHoi === q).mucId;
+    const idLuan = mucCua('LUẬN?'), idDoc = mucCua('Đ2?');
+    Object.keys(S.muc).forEach((k) => { if (S.muc[k].monId === 'luan-thu') Object.assign(S.muc[k], { lanCuoi: T.congNgay(t, -1), ngayOnKe: t, cap: k === idDoc ? 2 : 1 }); });
+    await DL.taiLai();
+    global.raCauGia = () => ({ cauHoi: 'Câu Gemini soạn?', luaChon: null });
+    const O = DL.batDauLuotOn('luan-thu', 'nho-lai');
+    const truocOn = thuChamLai.length;
+    let o, phan = true;
+    const gap = {};
+    while (phan) {
+      while ((o = await O.cauHienTai())) {
+        if (o.muc.id === idLuan) {
+          gap.luan = true;
+          global.chamGia = () => luan;
+          await assert.rejects(O.chamTuLuan('b'), (e) => e.ma === 'KHONG_CHAM');
+          assert.equal(O.dapAnGocChoTuCham().dapAnGoc, 'dàn ý');
+          assert.equal(O.traLoi({ traLoi: 'b', chacChan: 'chac', tuCham: { phanTram: 90, saiBanChat: false } }).mau, 'xanh');
+        } else if (o.cau.tracNghiem) { O.traLoi({ chon: 0, chacChan: 'chac' }); } else {
+          global.chamGia = () => diem;
+          const r = await O.chamTuLuan('x');
+          if (o.muc.id === idDoc) { gap.doc = true; assert.deepEqual([guiCuoi.raCauGemini.boiCanh, guiCuoi.chamGemini.boiCanh, guiCuoi.chamGemini.loaiLuot], ['ĐOẠN ĐỌC', 'ĐOẠN ĐỌC', 'on']); }
+          O.traLoi({ traLoi: 'x', chacChan: 'chac', cham: r });
+        }
+      }
+      await O.ketThucPhan(); phan = O.sangPhanKe();
+    }
+    assert.deepEqual(gap, { luan: true, doc: true });
+    assert.equal(thuChamLai.length, truocOn, 'bài luận tự chấm không gửi Claude');
+
+    S.soLoi['luan-loi'] = { monId: 'luan-thu', mucId: idDoc, ngay: t, cauHoi: 'cũ', saiGi: '', loaiLoi: null, ngayLamLai: t, daLamLai: false, _v: 1 };
+    await DL.taiLai();
+    const LL = DL.batDauLamLai('luan-loi');
+    await LL.cauHienTai(); global.chamGia = () => luan;
+    await assert.rejects(LL.chamTuLuan('y'), (e) => e.ma === 'KHONG_CHAM');
+    assert.deepEqual([guiCuoi.chamGemini.loaiLuot, guiCuoi.chamGemini.boiCanh, LL.dapAnGocChoTuCham().dapAnGoc], ['lam-lai', 'ĐOẠN ĐỌC', 'ý hai']);
+    global.chamGia = null; global.raCauGia = null;
   });
 
   console.log('\nĐạt ' + dem + ' kiểm thử. Lệnh đã gọi máy chủ: ' + lenhDaGoi.length);

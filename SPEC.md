@@ -1,6 +1,6 @@
 # SPEC — Web học
 
-> Bản 0.11 · 12/12/2026 · Claude soạn, chờ người dùng duyệt. (0.3: luật chia phiên lịch [Ôn] mục 7; nguyên tắc rà chéo mục 2. 0.4: lượt Học 4.11–4.13, sửa/xóa câu Học, `giaiThichAI`. 0.5: đề xuất cải tiến chéo mục 2. 0.6: nguồn dữ liệu mục 3.3; đề xuất trong mọi lần trao đổi mục 2. 0.7: lượt Ôn 4.11, 4.12, 6.5, sổ lỗi `hoiLai`. 0.8: Sổ lỗi 4.10 — đóng lỗi, làm lại, `saiGi`, `loaiLoi`. 0.9: Rep 4.15, trường `rep`. 0.10: Góc hỏi 6.2; Claude và Gemini bàn với nhau 6.6, kho câu đã thống nhất 3.4, phiếu một lần 5.1. 0.11: chấm theo ý và theo dạng bài 6.3, hỗ trợ ngữ pháp tiếng Anh 6.2, soát câu tính toán 6.5.)
+> Bản 0.12 · 12/12/2026 · Claude soạn, chờ người dùng duyệt. (0.3: luật chia phiên lịch [Ôn] mục 7; nguyên tắc rà chéo mục 2. 0.4: lượt Học 4.11–4.13, sửa/xóa câu Học, `giaiThichAI`. 0.5: đề xuất cải tiến chéo mục 2. 0.6: nguồn dữ liệu mục 3.3; đề xuất trong mọi lần trao đổi mục 2. 0.7: lượt Ôn 4.11, 4.12, 6.5, sổ lỗi `hoiLai`. 0.8: Sổ lỗi 4.10 — đóng lỗi, làm lại, `saiGi`, `loaiLoi`. 0.9: Rep 4.15, trường `rep`. 0.10: Góc hỏi 6.2; Claude và Gemini bàn với nhau 6.6, kho câu đã thống nhất 3.4, phiếu một lần 5.1. 0.11: chấm theo ý và theo dạng bài 6.3, hỗ trợ ngữ pháp tiếng Anh 6.2, soát câu tính toán 6.5. 0.12: người dùng chỉ định người trả lời 6.2, 6.6; gợi ý trắc nghiệm 6.1; gửi kèm đoạn đọc 6.3, 6.5.)
 > Đây là luật chung của repo. Khi code, TASKS.md, HANDOFF.md hay lời dặn trong chat mâu thuẫn với file này thì **file này đúng**. Muốn đổi logic thì sửa SPEC.md trước, người dùng duyệt, rồi mới sửa code.
 
 ---
@@ -411,7 +411,7 @@ Chạy trong lớp dữ liệu (`du-lieu.js`, `thuat-toan.js`); giao diện ch�
 | `luuLuot` | Ghi thay đổi của một lượt (5.3), rồi đồng bộ Calendar, sinh lại Sheet |
 | `moRep` / `giaHanRep` / `dongRep` | Ghi rep, tạo/sửa sự kiện [Set] |
 | `xinGoiY` | Gợi ý cho câu đang làm (6.1) |
-| `hoiGemini` | Góc hỏi tự do (6.2); tự chọn mức xử lý (6.6) |
+| `hoiGemini` | Góc hỏi tự do (6.2); tự chọn mức xử lý (6.6); nhận `chiDinh` (`"gemini"`·`"claude"`·trống) |
 | `moBan` | Mở một lần bàn Claude – Gemini: kiểm tra giới hạn, cấp phiếu, kích hoạt tác vụ Claude (6.6) |
 | `banLuan` | Tác vụ Claude gửi bài và nhận bài Gemini; xác thực bằng **phiếu**, không dùng mã bí mật |
 | `xemBan` | Web hỏi tiến độ và lấy kết quả một lần bàn; trả kèm số lần bàn còn lại |
@@ -452,7 +452,8 @@ Gemini API **gói miễn phí**, chỉ gọi qua máy chủ. Được bật ch�
 
 - Lượt có gợi ý tối đa Vàng (`dungGoiY: true`).
 - Gemini chỉ được trả một gợi ý ngắn, không nêu đáp án.
-- **Kiểm tra lần hai ở máy chủ:** so gợi ý với đáp án gốc; trùng quá nhiều → bắt viết lại một lần; vẫn trùng → trả gợi ý chung (chữ cái đầu, số ý cần nêu).
+- **Kiểm tra lần hai ở máy chủ:** so gợi ý với đáp án gốc; trùng quá nhiều → bắt viết lại một lần; vẫn trùng → trả gợi ý chung (chữ cái đầu, số từ; đáp án bằng số thì không cho chữ số nào).
+- **Câu trắc nghiệm** *(12/12/2026)*: Gemini được biết các phương án để gợi ý cách phân biệt, nhưng không nêu tên, không chỉ ra, không loại phương án nào. Gợi ý nhắc tới một phương án → viết lại; gợi ý chung cũng không cho chữ cái đầu.
 - Nút "Xem đáp án" là nút riêng: lượt Đỏ, hiện đáp án và giải thích.
 
 ### 6.2 Góc hỏi — như một phiên mới *(luật 1–6 người dùng chốt 12/12/2026)*
@@ -460,6 +461,14 @@ Gemini API **gói miễn phí**, chỉ gọi qua máy chủ. Được bật ch�
 - Trả lời **mọi câu hỏi**, không giới hạn trong mục đang học; được dùng kiến thức chung. Mục/câu đang xem được nạp sẵn làm bối cảnh.
 - **Ngữ pháp tiếng Anh** *(người dùng chốt 12/12/2026)*: hỏi một điểm ngữ pháp → trả lời theo khung cố định (kết luận, công thức, vì sao, ví dụ đúng và sai, dấu hiệu nhận biết, một câu tự thử), bằng tiếng Việt, từ mức B1. Gửi câu nhờ sửa → chỉ lỗi và hướng sửa trước, người dùng tự sửa; bí hoặc ghi "sửa luôn" mới đưa câu đã sửa. Đang làm câu: hỏi quy tắc, hoặc nhờ sửa tiếng Anh cho câu trả lời nội dung (chỉ chữa ngữ pháp, không nói ý đúng hay sai) → tối đa Vàng; hỏi thẳng chỗ cần điền, gửi bài ngữ pháp hoặc bài dịch để kiểm tra → xin đáp án (điểm 3 dưới đây). Gemini tự làm, không tốn hạn mức Claude. IELTS làm riêng sau (T39).
 - **Hai nút:** *Hỏi* — web tự chọn mức xử lý (6.6): câu thường Gemini trả lời ngay, câu khó hoặc mới thì hai bên bàn trước. *Hỏi kỹ* — luôn cho hai bên bàn.
+- **Chỉ định người trả lời** *(người dùng chốt 12/12/2026)*: không chỉ định → web tự chọn như trên. Có chỉ định → người đó trả lời **một mình**, kể cả câu khó, không tự kéo bên kia vào.
+  - *Cho một câu* ("Gemini trả lời câu hỏi: …", "Claude trả lời câu hỏi: …"): chỉ hiệu lực với đúng câu đó.
+  - *Cho cả phiên* ("Phiên này Gemini phụ trách", "Phiên này Claude phụ trách"): mọi câu, đến khi bấm "Cuộc mới" hoặc người dùng đổi.
+  - Ưu tiên: chỉ định cho câu → chỉ định cho phiên → web tự chọn. Nút "Hỏi kỹ" là yêu cầu cả hai bên cho câu đó, nên thắng chỉ định của phiên.
+  - Chỉ định bằng lệnh gõ hoặc nút chọn "Tự chọn · Gemini · Claude". Web hiện tên người sẽ trả lời trước khi gửi. Câu chỉ nhắc tên ("Claude là gì?") không phải lệnh.
+  - Người được chỉ định hết lượt hoặc lỗi → báo người dùng chọn (người kia trả lời thay, gửi thư, để sau); **không tự đổi người**.
+  - Mỗi câu trả lời ghi rõ ai trả lời. Câu do một bên trả lời không lưu vào kho 3.4.
+  - Luật màu và chặn lộ đáp án dưới đây giữ nguyên, dù ai trả lời. Chỉ áp dụng cho Góc hỏi, không áp dụng cho chấm bài.
 
 **Khi đang làm một câu:**
 
@@ -478,13 +487,14 @@ Gemini API **gói miễn phí**, chỉ gọi qua máy chủ. Được bật ch�
 
 ### 6.3 Chấm tự luận
 
-- Gemini nhận: câu hỏi, cấp, đáp án gốc, nguồn gốc, câu trả lời, có dùng gợi ý không.
+- Gemini nhận: môn, loại lượt (`hoc`·`on`·`lam-lai`), câu hỏi, cấp, đáp án gốc, nguồn gốc, đoạn đọc chung của cụm (nếu có), câu trả lời, có dùng gợi ý không.
 - Chấm **theo nội dung**: ý đúng, cơ chế, lập luận, mức hiểu; không đếm từ trùng.
 - Gemini trả JSON: `{ phanTram, saiBanChat, doKho ("thuong"·"kho"), doTinCay (0–1), dung: [...], thieu: [...], sai: [...], nhanXet }`.
 - **Màu do `thuat-toan.js` quyết** từ `phanTram`, `saiBanChat`, gợi ý (mục 4.1). Gemini không tự chọn màu.
 - Gemini chấm theo **quy tắc chung** (6.6): `phanTram` tính từ số ý chính đúng, đúng một phần, sai. Bài tính ra kết quả cuối sai thì `phanTram` tối đa 84 (không thể Xanh).
 - **Theo dạng bài** *(người dùng chốt 12/12/2026)*: tính toán, học thuộc dạng viết, từ vựng, ngoại ngữ, bài dịch, bài luận có luật thêm trong quy tắc chung, phần `dangBai`. Môn ngoại ngữ: đề là câu hỏi hoàn chỉnh bằng tiếng nước ngoài mà trả lời bằng tiếng Việt → `phanTram` tối đa 84. Quy trình, trình tự mà sai thứ tự → tối đa 84. Câu trả lời bằng tiếng Anh: ngữ pháp được nhận xét riêng, không trừ điểm nội dung, trừ khi dạng bài kiểm tra ngữ pháp.
 - **Bài luận chưa có thang điểm:** Gemini trả `khongCham: true`, chỉ nhận xét; người dùng tự chọn mức (`nguoiCham "tu-cham"`), không gửi Claude chấm lại.
+- Gemini trả thiếu `phanTram` (không phải bài luận) → coi là Gemini lỗi, không tự tính thành 0.
 - **Chuyển cho hai bên bàn** (6.6; hết giới hạn hoặc lỗi → thư "cham-lai"; `choClaude: true` trong lượt) khi một trong các điều sau:
   - Người dùng bấm "Không đồng ý điểm".
   - `saiBanChat: true` (hiểu sai).
@@ -513,7 +523,8 @@ Soạn khi người dùng mở giải thích lần đầu; lưu vào `giaiThich`
 
 - Cấp 1–4 theo *Phương pháp ôn tập* mục 8. Hai lượt liền nhau của một mục không dùng nguyên văn một câu.
 - Trắc nghiệm: 4 phương án, đúng 1, bám đáp án gốc; nhiễu dựa trên khái niệm dễ nhầm; không "tất cả đều đúng/sai".
-- Câu tính toán: Gemini tự giải lại trước khi đưa ra; trắc nghiệm mà kết quả không khớp đúng một phương án thì bỏ, soạn câu khác.
+- Câu tính toán: Gemini tự giải lại trước khi đưa ra; trắc nghiệm mà kết quả không khớp đúng một phương án thì bỏ, soạn câu khác. Máy chủ kiểm tra kết quả giải lại có trùng phương án đúng không; câu không đạt thì soạn lại một lần, vẫn không đạt thì dùng câu gốc.
+- Mục thuộc cụm đọc hiểu: gửi kèm đoạn đọc chung.
 - Câu Học luôn hỏi nguyên văn, không qua Gemini.
 - **Ngoại lệ (chốt 11/12/2026):** trong lượt Ôn, Cấp 1 dùng câu gốc, không qua Gemini (4.12 "Lượt Ôn — chi tiết"); quy tắc "không dùng nguyên văn hai lượt liền" chỉ áp cho câu Gemini soạn (Cấp 2–4).
 
@@ -534,6 +545,7 @@ Soạn khi người dùng mở giải thích lần đầu; lưu vào `giaiThich`
 | Dùng lại | Đã có câu cùng ý trong kho 3.4 | Không |
 | Gemini tự làm theo quy tắc chung | Mặc định: chấm, gợi ý, ra câu, giải thích, câu hỏi thường | Không |
 | Hai bên bàn | Câu **khó** hoặc **mới**, hoặc người dùng bấm "Hỏi kỹ" / "Không đồng ý điểm" | Một lần bàn |
+| Người được chỉ định trả lời một mình (6.2) | Người dùng chỉ định | Gemini: không · Claude: tính là một lần bàn |
 
 - **Khó:** `doKho "kho"`, `doTinCay < 0,6`, hoặc `saiBanChat: true` khi chấm.
 - **Mới:** câu gắn với môn học hoặc bài đang làm, kho 3.4 chưa có câu cùng ý, tài liệu và đáp án gốc của mục không trả lời được, quy tắc chung chưa bao quát.
@@ -551,7 +563,7 @@ Soạn khi người dùng mở giải thích lần đầu; lưu vào `giaiThich`
 
 **5. Giới hạn 60%**
 - Phần bàn dùng tối đa **60% cửa sổ 5 giờ và 60% tuần** của gói Pro, chạm mức nào trước thì dừng.
-- Máy chủ không đọc được phần trăm của tài khoản nên đếm **số lần bàn**, cộng dồn: tối đa **20 lần trong 5 giờ** gần nhất và **130 lần trong 7 ngày** gần nhất. Số này tính từ khoảng 3% cửa sổ 5 giờ mỗi lần (đo 12/12/2026, tạm thời); đo lại khi có bản thật rồi chỉnh.
+- Máy chủ không đọc được phần trăm của tài khoản nên đếm **số lần bàn**, cộng dồn: tối đa **20 lần trong 5 giờ** gần nhất và **130 lần trong 7 ngày** gần nhất. Câu Claude trả lời một mình cũng tính một lần. Số này tính từ khoảng 3% cửa sổ 5 giờ mỗi lần (đo 12/12/2026, tạm thời); đo lại khi có bản thật rồi chỉnh.
 - Đủ giới hạn, gói Pro hết hạn mức, tác vụ lỗi, hoặc quá 3 phút chưa xong → đưa câu của Gemini kèm nhãn "chưa được Claude phản biện", và cho gửi thư.
 
 **6. Mô hình và an toàn**

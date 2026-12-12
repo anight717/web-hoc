@@ -450,13 +450,48 @@
     return !!mon && (mon.skill === 'ngon-ngu-anh' || /tieng-anh-chuyen-nganh/.test(maMon(mon.ten || '')));
   }
 
-  /** Gợi ý ngắn không lộ đáp án (máy chủ gọi Gemini, có lớp chặn); lỗi mạng thì gợi ý chung tại chỗ. */
-  function layGoiY(cau) {
+  /** Đoạn đọc chung của một câu Học: của chính câu, không có thì lấy của câu khác trong cùng cụm. */
+  function doanDocCuaCau(cau) {
+    if (!cau) return null;
+    if (cau.boiCanh) return cau.boiCanh;
+    if (!cau.nhom) return null;
+    var ds = canDuLieu().cauHoi, cung = Object.keys(ds).map(function (k) { return ds[k]; })
+      .filter(function (c) { return c.monId === cau.monId && c.nhom === cau.nhom && c.boiCanh; })[0];
+    return cung ? cung.boiCanh : null;
+  }
+
+  /** Đoạn đọc chung của một mục ôn (qua câu Học gốc, hoặc của chính mục). */
+  function doanDocCuaMuc(muc) { return doanDocCuaCau(cauGocCuaMuc(muc)) || muc.boiCanh || null; }
+
+  /**
+   * Chấm qua máy chủ. Bài luận chưa có thang điểm (khongCham, SPEC 6.3): không có điểm để ghi nên từ chối Promise
+   * với mã KHONG_CHAM; giao diện mở phần tự chấm sẵn có, kèm nhận xét của Gemini trong thongBao.
+   */
+  function chamQuaMayChu(yc) {
+    return API().chamGemini(yc).then(function (r) {
+      if (!r.khongCham) return r;
+      var phan = ['Đây là bài luận chưa có thang điểm nên Gemini chỉ nhận xét, bạn tự chọn mức.'];
+      if (r.nhanXet) phan.push('Nhận xét: ' + r.nhanXet);
+      if (r.thieu && r.thieu.length) phan.push('Thiếu: ' + r.thieu.join('; ') + '.');
+      if (r.sai && r.sai.length) phan.push('Sai: ' + r.sai.join('; ') + '.');
+      throw new goc.WebHocLoi('KHONG_CHAM', phan.join('\n'), r);
+    });
+  }
+
+  /** Gợi ý ngắn không lộ đáp án (máy chủ gọi Gemini, có lớp chặn); lỗi mạng thì gợi ý chung tại chỗ. goiYNho: khi hỏi lại câu đã bỏ. */
+  function layGoiY(cau, goiYNho) {
     var mon = canDuLieu().mon[cau.monId] || {};
     var dapAn = String(TT().dapAnCauHoc(cau));
-    return API().xinGoiY({ monTen: mon.ten, cap: cau.cap || 1, cauHoi: cau.cauHoi, dapAnGoc: dapAn })
+    var tracNghiem = !!(cau.luaChon && cau.luaChon.length);
+    return API().xinGoiY({
+      monTen: mon.ten, cap: cau.cap || 1, cauHoi: cau.cauHoi, dapAnGoc: dapAn,
+      luaChon: tracNghiem ? cau.luaChon : null, boiCanh: cau.boiCanh || null, goiYNho: !!goiYNho
+    })
       .then(function (r) { return r.goiY; }, function () {
+        // Cùng luật với goiYChung_ ở máy chủ: trắc nghiệm và đáp án bằng số thì không cho ký tự nào của đáp án.
+        if (tracNghiem) return 'Tìm điểm khác nhau giữa các phương án, rồi đối chiếu từng điểm với đúng điều đề hỏi.';
         var tu = dapAn.trim().split(/\s+/);
+        if (/\d/.test(tu[0])) return 'Xác định đại lượng hoặc dữ kiện đề hỏi, rồi tìm thứ cần biết trước để ra được nó.';
         return 'Đáp án có ' + tu.length + ' từ, bắt đầu bằng chữ "' + dapAn.trim().charAt(0) + '".';
       });
   }
@@ -497,23 +532,32 @@
         var dau = TT().cauKeLuotHoc(luot);
         if (!dau) return Promise.reject(new Error('Không có câu đang hỏi.'));
         if (dau.lan === 1) { luot.ds[dau.id].dungGoiY = true; luuTam(); }
-        return layGoiY(cauGoc(dau.id));
+        var cauG = cauGoc(dau.id);
+        return layGoiY(Object.assign({}, cauG, { boiCanh: doanDocCuaCau(cauG) }));
       },
       /** Gợi ý nhỏ tự hiện khi hỏi lại câu đã bỏ (không ảnh hưởng màu). Trả Promise chuỗi. */
       goiYNho: function () {
         var dau = TT().cauKeLuotHoc(luot);
-        return dau ? layGoiY(cauGoc(dau.id)) : Promise.resolve('');
+        if (!dau) return Promise.resolve('');
+        var cauG = cauGoc(dau.id);
+        return layGoiY(Object.assign({}, cauG, { boiCanh: doanDocCuaCau(cauG) }), true);
       },
       /**
        * Chấm tự luận bằng Gemini qua máy chủ (chưa ghi gì). Trả Promise kết quả chấm
        * { phanTram, saiBanChat, nhanXet, dung, thieu, sai, nguoiCham, nenChuyenClaude, lyDoChuyen }.
-       * Lỗi (hết lượt, mất mạng) → Promise bị từ chối; giao diện cho người dùng tự chấm rồi gọi traLoi với tuCham.
+       * Lỗi (hết lượt, mất mạng) hoặc bài luận chưa có thang điểm (mã KHONG_CHAM) → Promise bị từ chối;
+       * giao diện cho người dùng tự chấm rồi gọi traLoi với tuCham.
        */
       chamTuLuan: function (traLoi) {
         var dau = TT().cauKeLuotHoc(luot), cau = cauGoc(dau.id), mon = canDuLieu().mon[cau.monId] || {};
-        return API().chamGemini({
-          monTen: mon.ten, cap: 1, cauHoi: cau.cauHoi, dapAnGoc: String(TT().dapAnCauHoc(cau)),
+        var x = luot.ds[dau.id];
+        x.khongCham = null;
+        return chamQuaMayChu({
+          loaiLuot: 'hoc', boiCanh: doanDocCuaCau(cau), monTen: mon.ten, cap: 1, cauHoi: cau.cauHoi, dapAnGoc: String(TT().dapAnCauHoc(cau)),
           nguonGoc: cau.nguonGoc, dungGoiY: dau.lan === 1 && !!luot.ds[dau.id].dungGoiY, traLoi: traLoi
+        }).catch(function (loi) {
+          if (loi && loi.ma === 'KHONG_CHAM') { x.khongCham = dau.lan; luuTam(); }
+          throw loi;
         });
       },
       /**
@@ -530,7 +574,8 @@
           if (o.cham.nenChuyenClaude) { kq.choClaude = true; kq.lyDoClaude = o.cham.lyDoChuyen || 'kho'; }
         } else if (o.tuCham) {
           kq.phanTram = o.tuCham.phanTram; kq.saiBanChat = o.tuCham.saiBanChat; kq.nguoiCham = 'tu-cham';
-          kq.choClaude = true; kq.lyDoClaude = 'het-luot-gemini';
+          // Bài luận chưa có thang điểm: người dùng tự chọn mức, không gửi Claude chấm lại (SPEC 6.3).
+          if (luot.ds[dau.id].khongCham !== dau.lan) { kq.choClaude = true; kq.lyDoClaude = 'het-luot-gemini'; }
         }
         var r = TT().ghiTraLoiHoc(luot, cau, kq);
         luuTam();
@@ -689,7 +734,7 @@
     if (cap === 1 && (cheDo !== 'trac-nghiem' || coPhuongAn)) return Promise.resolve(banGoc('cau-goc'));
     return API().raCauGemini({
       cheDo: cheDo, monTen: mon.ten, cap: cap, tieuDe: muc.tieuDe, dapAnGoc: muc.dapAnGoc,
-      nguonGoc: muc.nguonGoc, cauTruoc: cauTruocCuaMuc(muc)
+      nguonGoc: muc.nguonGoc, boiCanh: doanDocCuaMuc(muc), cauTruoc: cauTruocCuaMuc(muc)
     }).then(function (r) {
       if (cheDo === 'trac-nghiem') {
         return { cauHoi: r.cauHoi, luaChon: r.luaChon, dapAn: r.dapAn, tracNghiem: true, nguon: 'gemini', cap: cap, giaiThichNgan: r.giaiThichNgan || '' };
@@ -749,22 +794,25 @@
       xinGoiY: function () {
         var o = cauDaSoan();
         if (o.dau.kieu === 'chinh' && !luot.ds[o.dau.id].lan.length) { luot.ds[o.dau.id].dungGoiY = true; luuTam(); }
-        return layGoiY({ monId: o.muc.monId, cap: o.cau.cap, cauHoi: o.cau.cauHoi, luaChon: o.cau.luaChon, dapAn: o.cau.tracNghiem ? o.cau.dapAn : o.muc.dapAnGoc });
+        return layGoiY({ boiCanh: doanDocCuaMuc(o.muc), monId: o.muc.monId, cap: o.cau.cap, cauHoi: o.cau.cauHoi, luaChon: o.cau.luaChon, dapAn: o.cau.tracNghiem ? o.cau.dapAn : o.muc.dapAnGoc });
       },
       /** Gợi ý nhỏ khi hỏi lại mục đã bỏ (không ảnh hưởng màu). */
       goiYNho: function () {
         var o = cauDaSoan();
-        return layGoiY({ monId: o.muc.monId, cap: o.cau.cap, cauHoi: o.cau.cauHoi, luaChon: o.cau.luaChon, dapAn: o.cau.tracNghiem ? o.cau.dapAn : o.muc.dapAnGoc });
+        return layGoiY({ boiCanh: doanDocCuaMuc(o.muc), monId: o.muc.monId, cap: o.cau.cap, cauHoi: o.cau.cauHoi, luaChon: o.cau.luaChon, dapAn: o.cau.tracNghiem ? o.cau.dapAn : o.muc.dapAnGoc }, true);
       },
       /** Chấm nhớ lại bằng Gemini (chưa ghi). Lỗi → giao diện cho tự chấm rồi gọi traLoi({ tuCham }). */
       chamTuLuan: function (traLoi) {
         var o = cauDaSoan(), mon = canDuLieu().mon[o.muc.monId] || {};
         var x = luot.ds[o.dau.id];
-        return API().chamGemini({
-          monTen: mon.ten, cap: o.cau.cap, cauHoi: o.cau.cauHoi, dapAnGoc: o.muc.dapAnGoc, nguonGoc: o.muc.nguonGoc,
+        x.khongCham = null;
+        return chamQuaMayChu({
+          loaiLuot: 'on', boiCanh: doanDocCuaMuc(o.muc), monTen: mon.ten, cap: o.cau.cap, cauHoi: o.cau.cauHoi, dapAnGoc: o.muc.dapAnGoc, nguonGoc: o.muc.nguonGoc,
           dungGoiY: o.dau.kieu === 'chinh' && !!x.dungGoiY, traLoi: traLoi
         }).catch(function (loi) {
-          x.choTuCham = o.dau.kieu; luuTam();
+          x.choTuCham = o.dau.kieu;
+          if (loi && loi.ma === 'KHONG_CHAM') x.khongCham = o.dau.kieu;
+          luuTam();
           throw loi;
         });
       },
@@ -796,7 +844,7 @@
             if (o.cham.nenChuyenClaude) { kq.choClaude = true; kq.lyDoClaude = o.cham.lyDoChuyen || 'kho'; }
           } else if (o.tuCham) {
             kq.phanTram = o.tuCham.phanTram; kq.saiBanChat = o.tuCham.saiBanChat; kq.nguoiCham = 'tu-cham';
-            kq.choClaude = true; kq.lyDoClaude = 'het-luot-gemini';
+            if (luot.ds[s.dau.id].khongCham !== s.dau.kieu) { kq.choClaude = true; kq.lyDoClaude = 'het-luot-gemini'; }
           }
         }
         var r = TT().ghiTraLoiOn(luot, s.muc, kq);
@@ -1050,7 +1098,7 @@
         if (!dangSoan) {
           dangSoan = API().raCauGemini({
             cheDo: 'nho-lai', monTen: mon.ten, cap: cap, tieuDe: m.tieuDe, dapAnGoc: m.dapAnGoc,
-            nguonGoc: m.nguonGoc, cauTruoc: cauDaSai(l)
+            nguonGoc: m.nguonGoc, boiCanh: doanDocCuaMuc(m), cauTruoc: cauDaSai(l)
           }).then(function (r) { return { cauHoi: r.cauHoi, cap: cap, nguon: 'gemini' }; },
             function () { return { cauHoi: goc ? goc.cauHoi : m.tieuDe, cap: cap, nguon: 'cau-goc-du-phong' }; })
             .then(function (c) { cau = c; return c; });
@@ -1069,13 +1117,13 @@
       xinGoiY: hua(function () {
         var c = canCau(), m = mucHienTai();
         dungGoiY = true;
-        return layGoiY({ monId: m.monId, cap: c.cap, cauHoi: c.cauHoi, luaChon: null, dapAn: m.dapAnGoc });
+        return layGoiY({ boiCanh: doanDocCuaMuc(m), monId: m.monId, cap: c.cap, cauHoi: c.cauHoi, luaChon: null, dapAn: m.dapAnGoc });
       }),
       /** Chấm bằng Gemini (chưa ghi). Lỗi → giao diện cho tự chấm rồi gọi traLoi({ tuCham }). */
       chamTuLuan: hua(function (traLoi) {
         var c = canCau(), m = mucHienTai(), mon = canDuLieu().mon[m.monId] || {};
-        return API().chamGemini({
-          monTen: mon.ten, cap: c.cap, cauHoi: c.cauHoi, dapAnGoc: m.dapAnGoc, nguonGoc: m.nguonGoc,
+        return chamQuaMayChu({
+          loaiLuot: 'lam-lai', boiCanh: doanDocCuaMuc(m), monTen: mon.ten, cap: c.cap, cauHoi: c.cauHoi, dapAnGoc: m.dapAnGoc, nguonGoc: m.nguonGoc,
           dungGoiY: dungGoiY, traLoi: traLoi
         }).catch(function (e) { choTuCham = true; throw e; });
       }),

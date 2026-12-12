@@ -87,6 +87,9 @@ function docJson_(vanBan) {
   try { return JSON.parse(s); } catch (err) { nem_('LOI_GEMINI', 'Gemini trả về không đúng dạng JSON.'); }
 }
 
+/** Gemini đôi khi trả "true"/"false" dạng chữ. */
+function laDung_(x) { return x === true || String(x).toLowerCase() === 'true'; }
+
 function khoiBoiCanh_(o) {
   return Object.keys(o).filter(function (k) { return o[k] !== undefined && o[k] !== null && o[k] !== ''; })
     .map(function (k) { return '### ' + k + '\n' + o[k]; }).join('\n\n');
@@ -94,24 +97,41 @@ function khoiBoiCanh_(o) {
 
 /* ---------- 6.1 Gợi ý ---------- */
 
-/** duLieu = { monTen, cauHoi, dapAnGoc, cap } */
+/**
+ * duLieu = { monTen, cauHoi, dapAnGoc, cap, luaChon: [..] (trắc nghiệm), boiCanh (đoạn đọc chung), goiYNho: bool }
+ * goiYNho: gợi ý tự hiện khi hỏi lại câu đã bỏ, chỉ 1–2 từ khóa.
+ */
 function lenhXinGoiY(yc) {
+  var luaChon = Array.isArray(yc.luaChon) ? yc.luaChon.filter(function (x) { return x !== null && x !== undefined && x !== ''; }) : [];
   var heThong = [
     'Bạn là trợ giảng. Người học đang tự trả lời một câu hỏi ôn tập và xin MỘT gợi ý.',
-    'Quy tắc bắt buộc:',
-    '- Chỉ đưa một gợi ý ngắn (tối đa 25 từ), hướng tới từ khóa hoặc hướng suy nghĩ.',
-    '- TUYỆT ĐỐI không nêu đáp án, không liệt kê các ý của đáp án, không dịch đáp án.',
-    '- Viết bằng ngôn ngữ của câu hỏi.',
+    quyTacChung_(['chung', 'goiY']),
     'Trả về JSON: {"goiY": "..."}'
-  ].join('\n');
-  var noiDung = khoiBoiCanh_({ 'Môn': yc.monTen, 'Cấp': yc.cap, 'Câu hỏi': yc.cauHoi, 'Đáp án gốc (không được lộ)': yc.dapAnGoc });
+  ].join('\n\n');
+  var noiDung = khoiBoiCanh_({
+    'Loại gợi ý': yc.goiYNho ? 'gợi ý nhỏ' : 'gợi ý thường',
+    'Môn': yc.monTen, 'Cấp': yc.cap, 'Đoạn đọc chung': yc.boiCanh, 'Câu hỏi': yc.cauHoi,
+    'Các phương án (không nêu lại, không chỉ ra, không loại phương án nào)': luaChon.map(function (x) { return '- ' + x; }).join('\n'),
+    'Đáp án gốc (không được lộ)': yc.dapAnGoc
+  });
 
   for (var lan = 0; lan < 2; lan++) {
     var kq = goiCoDuPhong_(CACH_NHANH_JSON, heThong, noiDung + (lan ? '\n\nLần trước gợi ý lộ quá nhiều đáp án. Viết gợi ý mơ hồ hơn.' : ''));
     var goiY = String(docJson_(kq.vanBan).goiY || '');
-    if (goiY && !loDapAn_(goiY, yc.dapAnGoc)) return { goiY: goiY, loai: 'gemini' };
+    if (goiY && !loDapAn_(goiY, yc.dapAnGoc) && !nhacPhuongAn_(goiY, luaChon)) return { goiY: goiY, loai: 'gemini' };
   }
-  return { goiY: goiYChung_(yc.dapAnGoc), loai: 'chung' };
+  return { goiY: goiYChung_(yc.dapAnGoc, luaChon.length > 0), loai: 'chung' };
+}
+
+/** Câu trắc nghiệm: gợi ý nhắc nguyên một phương án, hoặc gọi phương án theo chữ cái / số thứ tự. */
+function nhacPhuongAn_(goiY, luaChon) {
+  if (!luaChon.length) return false;
+  var g = ' ' + chuanHoa_(goiY) + ' ';
+  if (/ (phương án|lựa chọn|đáp án|option|choice|answer) ([a-d]|[1-4]) /.test(g)) return true;
+  return luaChon.some(function (x) {
+    var p = chuanHoa_(x);
+    return !!p && g.indexOf(' ' + p + ' ') >= 0;
+  });
 }
 
 function chuanHoa_(s) {
@@ -134,77 +154,147 @@ function loDapAn_(goiY, dapAn) {
   return trung / ds.length >= 0.5;
 }
 
-function goiYChung_(dapAn) {
+/** Gợi ý chung khi Gemini vẫn lộ. Câu trắc nghiệm và đáp án bằng số: không cho ký tự nào của đáp án. */
+function goiYChung_(dapAn, tracNghiem) {
+  if (tracNghiem) return 'Tìm điểm khác nhau giữa các phương án, rồi đối chiếu từng điểm với đúng điều đề hỏi.';
   var a = String(dapAn || '').trim().split('\n')[0];
+  if (!a || /\d/.test(a.split(/\s+/)[0])) return 'Xác định đại lượng hoặc dữ kiện đề hỏi, rồi tìm thứ cần biết trước để ra được nó.';
   var soTu = a.split(/\s+/).filter(Boolean).length;
   return 'Đáp án bắt đầu bằng "' + a.charAt(0) + '…", dòng đầu khoảng ' + soTu + ' từ.';
 }
 
 /* ---------- 6.2 Góc hỏi ---------- */
 
+var CANH_BAO_LO = 'Câu này sẽ lộ đáp án, lượt chấm Đỏ. Tiếp tục?';
+
 /**
  * duLieu = {
- *   cauHoiNguoiDung, lichSuHoi: [{vai: "nguoi"|"gemini", noiDung}],
- *   dangLamCau: bool, boiCanh: { monTen, chuDe, tieuDe, dapAnGoc },
+ *   cauHoiNguoiDung, lichSuHoi: [{vai: "nguoi"|"gemini"|"claude", noiDung}],
+ *   dangLamCau: bool, boiCanh: { monTen, chuDe, tieuDe, dapAnGoc, luaChon: [..], doanDoc },
+ *   traLoiDaXem: [chữ]  // câu trả lời đã cho xem trong cùng câu đang làm, để xét lộ cộng dồn; thiếu thì lấy từ lichSuHoi
+ *   chiDinh: null | "gemini" | "claude"  // người dùng chỉ định người trả lời (SPEC 6.2)
  *   maXacNhan (khi người dùng đã đồng ý xem câu trả lời có lộ đáp án)
  * }
+ * Trả { traLoi, loDapAn, nguoiTraLoi, canBan } hoặc { canXacNhan, maXacNhan, thongBao, lyDo }.
+ * canBan ("khong"·"kho"·"moi"): câu có nên để hai bên bàn không (6.6). Có chỉ định thì luôn "khong".
+ * lyDo: "xin-dap-an" · "lo-dap-an" · "chua-kiem-tra-duoc".
  */
 function lenhHoiGemini(yc) {
   if (yc.maXacNhan) {
     var daLuu = CacheService.getScriptCache().get('xacnhan_' + yc.maXacNhan);
     if (!daLuu) nem_('HET_HAN', 'Câu trả lời đã hết hạn, hãy hỏi lại.');
-    return { traLoi: daLuu, loDapAn: true };
+    var cu = JSON.parse(daLuu);
+    return { traLoi: cu.traLoi, loDapAn: true, nguoiTraLoi: cu.nguoiTraLoi, canBan: cu.canBan };
   }
+
+  var chiDinh = yc.chiDinh || null;
+  if (chiDinh && chiDinh !== 'gemini' && chiDinh !== 'claude') nem_('THIEU_DU_LIEU', 'Người được chỉ định không hợp lệ.');
+  // Không tự đổi người: chưa gọi được Claude thì báo, không để Gemini trả lời thay (SPEC 6.2).
+  if (chiDinh === 'claude') nem_('CHUA_CO', 'Claude chưa trả lời trực tiếp được. Hãy chọn Gemini hoặc gửi vào hộp thư Claude.');
+  if (!String(yc.cauHoiNguoiDung || '').trim()) nem_('THIEU_DU_LIEU', 'Chưa có câu hỏi.');
 
   var b = yc.boiCanh || {};
   var heThong = [
-    'Bạn là trợ lý học tập. Trả lời như một cuộc trò chuyện mới: được dùng mọi kiến thức chung, không giới hạn trong tài liệu.',
-    'Trình bày ngắn gọn, ngắt dòng hợp lý, chọn lọc ý. Trả lời bằng ngôn ngữ người hỏi dùng.',
+    'Bạn là trợ lý học tập, trả lời trong Góc hỏi của trang Web học.',
+    quyTacChung_(['chung', 'hoi', 'nguPhap', 'khiNaoBan']),
     yc.dangLamCau
-      ? 'Người học ĐANG tự làm câu hỏi trong phần bối cảnh. Hãy xác định câu họ hỏi có phải đang xin đáp án (hoặc phần lớn đáp án) của câu đó không, đặt vào trường xinDapAn.'
-      : 'Đặt xinDapAn = false.',
-    'Trả về JSON: {"xinDapAn": true|false, "traLoi": "..."}'
-  ].join('\n');
+      ? 'Người học ĐANG làm câu hỏi trong phần bối cảnh. Áp mục "Khi người học đang làm một câu" để đặt xinDapAn.'
+      : 'Người học KHÔNG đang làm câu nào: xinDapAn = false.',
+    'Trả về JSON: {"xinDapAn": true|false, "canBan": "khong"|"kho"|"moi", "traLoi": "..."}'
+  ].join('\n\n');
 
   var lichSu = (yc.lichSuHoi || []).slice(-10).map(function (m) {
-    return (m.vai === 'gemini' ? 'Trợ lý: ' : 'Người học: ') + m.noiDung;
+    return (m.vai === 'gemini' || m.vai === 'claude' ? 'Trợ lý: ' : 'Người học: ') + m.noiDung;
   }).join('\n');
 
   var noiDung = khoiBoiCanh_({
-    'Bối cảnh: môn': b.monTen, 'Bối cảnh: chủ đề': b.chuDe,
-    'Bối cảnh: câu đang xem': b.tieuDe, 'Bối cảnh: đáp án gốc': b.dapAnGoc,
+    'Bối cảnh: môn': b.monTen, 'Bối cảnh: chủ đề': b.chuDe, 'Bối cảnh: đoạn đọc chung': b.doanDoc,
+    'Bối cảnh: câu đang xem': b.tieuDe, 'Bối cảnh: các phương án': danhSach_(b.luaChon),
+    'Bối cảnh: đáp án gốc': b.dapAnGoc,
     'Trao đổi trước': lichSu, 'Câu hỏi mới': yc.cauHoiNguoiDung
   });
 
   var kq = goiCoDuPhong_(CACH_NHANH_JSON, heThong, noiDung);
   var o = docJson_(kq.vanBan);
-  var traLoi = String(o.traLoi || '');
+  var traLoi = String(o.traLoi || '').trim();
+  if (!traLoi) nem_('LOI_GEMINI', 'Gemini không trả nội dung.');
+  var canBan = !chiDinh && (o.canBan === 'kho' || o.canBan === 'moi') ? o.canBan : 'khong';
+  var ketQua = { traLoi: traLoi, loDapAn: false, nguoiTraLoi: 'gemini', canBan: canBan };
+  if (!yc.dangLamCau) return ketQua;
 
-  if (yc.dangLamCau && o.xinDapAn) {
-    var ma = Utilities.getUuid();
-    CacheService.getScriptCache().put('xacnhan_' + ma, traLoi.slice(0, 90000), 600);
-    return { canXacNhan: true, maXacNhan: ma, thongBao: 'Câu này sẽ lộ đáp án, lượt chấm Đỏ. Tiếp tục?' };
+  var lyDo = null;
+  if (laDung_(o.xinDapAn)) {
+    lyDo = 'xin-dap-an';
+  } else {
+    var mucLo = kiemTraLo_(yc, traLoi);
+    if (mucLo === 'phan-lon') lyDo = 'lo-dap-an';
+    else if (!mucLo) lyDo = 'chua-kiem-tra-duoc';
   }
-  return { traLoi: traLoi, loDapAn: false };
+  if (!lyDo) return ketQua;
+
+  var ma = Utilities.getUuid();
+  // Bộ nhớ tạm nhận tối đa 100 KB mỗi giá trị; một chữ tiếng Việt có thể chiếm 3 byte.
+  CacheService.getScriptCache().put('xacnhan_' + ma,
+    JSON.stringify({ traLoi: traLoi.slice(0, 30000), nguoiTraLoi: ketQua.nguoiTraLoi, canBan: canBan }), 600);
+  return { canXacNhan: true, maXacNhan: ma, thongBao: CANH_BAO_LO, lyDo: lyDo };
+}
+
+/**
+ * Kiểm tra lộ đáp án lần hai, theo nội dung (SPEC 6.2 điểm 4), cộng dồn các câu trả lời đã cho xem.
+ * Trả "khong" · "mot-phan" · "phan-lon"; không kiểm tra được thì trả null (nơi gọi phải cảnh báo).
+ */
+function kiemTraLo_(yc, traLoi) {
+  var b = yc.boiCanh || {};
+  if (!String(b.dapAnGoc || '').trim()) return null;
+  var daXem = Array.isArray(yc.traLoiDaXem) ? yc.traLoiDaXem
+    : (yc.lichSuHoi || []).filter(function (m) { return m.vai === 'gemini' || m.vai === 'claude'; })
+      .map(function (m) { return m.noiDung; });
+  var heThong = [
+    'Bạn kiểm tra xem một câu trả lời có làm lộ đáp án của câu hỏi người học đang làm không. Chỉ xét, không trả lời câu hỏi.',
+    quyTacChung_(['chung', 'loDapAn']),
+    'Trả về JSON: {"yLo": ["ý chính bị lộ"], "mucLo": "khong"|"mot-phan"|"phan-lon"}'
+  ].join('\n\n');
+  var noiDung = khoiBoiCanh_({
+    'Câu đang làm': b.tieuDe, 'Các phương án': danhSach_(b.luaChon), 'Đáp án gốc': b.dapAnGoc,
+    'Các câu trả lời đã cho xem trước đó': daXem.join('\n---\n'),
+    'Người học hỏi': yc.cauHoiNguoiDung, 'Đoạn cần kiểm tra': traLoi
+  });
+  try {
+    var mucLo = docJson_(goiCoDuPhong_(CACH_NHANH_JSON, heThong, noiDung).vanBan).mucLo;
+    return ['khong', 'mot-phan', 'phan-lon'].indexOf(mucLo) >= 0 ? mucLo : null;
+  } catch (err) {
+    console.error('Chưa kiểm tra được lộ đáp án: ' + (err && (err.thongBao || err.message) || err));
+    return null;
+  }
+}
+
+function danhSach_(ds) {
+  return Array.isArray(ds) ? ds.map(function (x) { return '- ' + x; }).join('\n') : '';
 }
 
 /* ---------- 6.3 Chấm tự luận ---------- */
 
-/** duLieu = { monTen, cauHoi, cap, dapAnGoc, nguonGoc, traLoi, dungGoiY } */
+var PHAN_CHAM = ['chung', 'cham', 'dangBai', 'nguPhap'];
+
+/**
+ * duLieu = { monTen, loaiLuot: "hoc"|"on"|"lam-lai", cauHoi, cap, dapAnGoc, nguonGoc, boiCanh (đoạn đọc chung), traLoi, dungGoiY }
+ * Trả { khongCham, phanTram, saiBanChat, doKho, doTinCay, cacY, dung, thieu, sai, nhanXet, nguoiCham, nenChuyenClaude, lyDoChuyen, phienBanQuyTac }.
+ * khongCham = true (bài luận chưa có thang điểm): phanTram là null, người dùng tự chọn mức, không chuyển Claude.
+ */
 function lenhChamGemini(yc) {
   var heThong = [
-    'Bạn là giám khảo chấm câu trả lời tự luận của người học, đối chiếu với đáp án gốc.',
-    'Chấm THEO NỘI DUNG: ý đúng, cơ chế, lập luận, mức hiểu. Không đếm số từ trùng; diễn đạt khác mà đúng ý vẫn tính đúng.',
-    'Tiêu chí "đúng" theo cấp: Cấp 1 đủ ý chính; Cấp 2 giải thích đúng cơ chế; Cấp 3 áp dụng đúng, ra kết quả đúng; Cấp 4 đúng và liên kết đúng với chủ đề khác.',
-    'saiBanChat = true khi hiểu ngược cơ chế hoặc nhầm khái niệm, dù tỉ lệ ý đúng cao.',
-    'phanTram: mức đúng về nội dung, 0–100.',
-    'doKho: "kho" nếu câu cần lập luận nhiều bước hoặc bạn không chắc cách chấm; còn lại "thuong".',
-    'doTinCay: 0–1, mức bạn tin vào điểm mình chấm.',
-    'KHÔNG chọn màu. Chỉ trả số liệu.',
-    'Trả về JSON: {"phanTram": số, "saiBanChat": bool, "doKho": "thuong"|"kho", "doTinCay": số, "dung": [..], "thieu": [..], "sai": [..], "nhanXet": "ngắn gọn, ngắt dòng hợp lý"}'
-  ].join('\n');
+    'Bạn là giám khảo chấm câu trả lời tự luận của người học, đối chiếu với đáp án gốc, theo đúng quy tắc dưới đây.',
+    quyTacChung_(PHAN_CHAM),
+    [
+      '# Kết quả trả về',
+      'Làm đúng thứ tự: tách ý và cho điểm từng ý vào cacY, rồi mới tính phanTram từ đó và áp các mức tối đa của dạng bài.',
+      'Không phải bài luận thiếu thang điểm thì khongCham = false và phanTram phải là số.',
+      'JSON: {"cacY": [{"y": "ý trong đáp án", "diem": 0|0.5|1}], "khongCham": bool, "phanTram": số hoặc null, "saiBanChat": bool, "doKho": "thuong"|"kho", "doTinCay": số, "dung": [..], "thieu": [..], "sai": [..], "nhanXet": "..."}'
+    ].join('\n')
+  ].join('\n\n');
   var noiDung = khoiBoiCanh_({
-    'Môn': yc.monTen, 'Cấp': yc.cap, 'Câu hỏi': yc.cauHoi,
+    'Môn': yc.monTen, 'loaiLuot': yc.loaiLuot, 'Cấp': yc.cap,
+    'Đoạn đọc chung': yc.boiCanh, 'Câu hỏi': yc.cauHoi,
     'Đáp án gốc': yc.dapAnGoc, 'Trích tài liệu gốc': yc.nguonGoc,
     'Có dùng gợi ý': yc.dungGoiY ? 'có' : 'không',
     'Câu trả lời của người học': yc.traLoi
@@ -212,51 +302,98 @@ function lenhChamGemini(yc) {
 
   var kq = goiCoDuPhong_(CACH_SAU_JSON, heThong, noiDung);
   var o = docJson_(kq.vanBan);
+  var khongCham = laDung_(o.khongCham);
+  // Thiếu điểm mà không phải bài luận: báo lỗi để người dùng tự chấm, không âm thầm tính thành 0 (Đỏ).
+  var coDiem = o.phanTram !== null && o.phanTram !== undefined && o.phanTram !== '' && isFinite(Number(o.phanTram));
+  if (!khongCham && !coDiem) nem_('LOI_GEMINI', 'Gemini chưa cho điểm câu này.');
   var ketQua = {
-    phanTram: Math.max(0, Math.min(100, Math.round(Number(o.phanTram) || 0))),
-    saiBanChat: !!o.saiBanChat,
-    doKho: o.doKho === 'kho' ? 'kho' : 'thuong',
+    khongCham: khongCham,
+    phanTram: khongCham ? null : Math.max(0, Math.min(100, Math.round(Number(o.phanTram)))),
+    saiBanChat: !khongCham && laDung_(o.saiBanChat),
+    doKho: !khongCham && o.doKho === 'kho' ? 'kho' : 'thuong',
     doTinCay: Math.max(0, Math.min(1, Number(o.doTinCay) || 0)),
-    dung: o.dung || [], thieu: o.thieu || [], sai: o.sai || [],
+    cacY: Array.isArray(o.cacY) ? o.cacY : [],
+    dung: mangChu_(o.dung), thieu: mangChu_(o.thieu), sai: mangChu_(o.sai),
     nhanXet: String(o.nhanXet || ''),
-    nguoiCham: kq.nhan
+    nguoiCham: kq.nhan,
+    phienBanQuyTac: phienBanQuyTac_(PHAN_CHAM)
   };
-  var lyDo = ketQua.saiBanChat ? 'sai-ban-chat'
+  var lyDo = khongCham ? null
+    : ketQua.saiBanChat ? 'sai-ban-chat'
     : (ketQua.doKho === 'kho' || ketQua.doTinCay < 0.6) ? 'kho' : null;
   ketQua.nenChuyenClaude = !!lyDo;
   ketQua.lyDoChuyen = lyDo;
   return ketQua;
 }
 
+/** Gemini đôi khi trả một chuỗi thay vì danh sách; giao diện cần danh sách chữ. */
+function mangChu_(x) {
+  if (x === null || x === undefined || x === '') return [];
+  return (Array.isArray(x) ? x : [x]).map(String).filter(function (s) { return s.trim() !== ''; });
+}
+
 /* ---------- 6.5 Ra câu hỏi ---------- */
 
-/** duLieu = { monTen, tieuDe, dapAnGoc, nguonGoc, cap, cheDo: "nho-lai"|"trac-nghiem", cauTruoc } */
+/** duLieu = { monTen, tieuDe, dapAnGoc, nguonGoc, boiCanh (đoạn đọc chung), cap, cheDo: "nho-lai"|"trac-nghiem", cauTruoc } */
 function lenhRaCauGemini(yc) {
   var tracNghiem = yc.cheDo === 'trac-nghiem';
   var heThong = [
-    'Bạn soạn câu hỏi ôn tập cho một mục kiến thức theo cấp độ:',
-    'Cấp 1 Tái hiện (nêu, định nghĩa, kể các bước) · Cấp 2 Giải thích (tại sao, điều gì xảy ra nếu, so sánh) · Cấp 3 Vận dụng (bài tập, tình huống chưa gặp) · Cấp 4 Tổng hợp (liên kết chủ đề dễ nhầm).',
-    'Câu hỏi phải bám đáp án gốc, không dùng lại nguyên văn câu hỏi trước.',
-    tracNghiem
-      ? 'Soạn câu trắc nghiệm: đúng 4 phương án, đúng 1 phương án đúng; phương án nhiễu dựa trên khái niệm dễ nhầm hoặc lỗi hay gặp, cùng độ dài và văn phong; không dùng "tất cả đều đúng/sai"; câu và phương án ngắn gọn. Trả JSON: {"cauHoi": "...", "luaChon": ["","","",""], "dapAn": chỉ số 0-3, "giaiThichNgan": "..."}'
-      : 'Soạn một câu hỏi tự luận. Trả JSON: {"cauHoi": "..."}',
-    'Viết bằng ngôn ngữ của mục kiến thức.'
-  ].join('\n');
+    [
+      'Bạn soạn câu hỏi ôn tập cho một mục kiến thức theo cấp độ:',
+      'Cấp 1 Tái hiện (nêu, định nghĩa, kể các bước) · Cấp 2 Giải thích (tại sao, điều gì xảy ra nếu, so sánh) · Cấp 3 Vận dụng (bài tập, tình huống chưa gặp) · Cấp 4 Tổng hợp (liên kết chủ đề dễ nhầm).',
+      'Câu hỏi phải bám đáp án gốc, không dùng lại nguyên văn câu hỏi trước. Viết bằng ngôn ngữ của mục kiến thức.'
+    ].join('\n'),
+    quyTacChung_(['chung', 'dangBai']),
+    [
+      '# Kết quả trả về',
+      'Câu tính toán (phải tính mới ra đáp án): laTinhToan = true, giải lại từ đầu bằng số liệu trong đề vào loiGiai, rồi ghi kết quả vào ketQuaTinh. Câu khác: laTinhToan = false, để trống loiGiai và ketQuaTinh.',
+      tracNghiem
+        ? 'Soạn câu trắc nghiệm: đúng 4 phương án khác nhau, đúng 1 phương án đúng; phương án nhiễu dựa trên khái niệm dễ nhầm hoặc lỗi hay gặp, cùng độ dài và văn phong; không dùng "tất cả đều đúng/sai"; câu và phương án ngắn gọn. Câu tính toán: ketQuaTinh phải chép đúng nguyên văn phương án đúng.\nJSON: {"cauHoi": "...", "laTinhToan": bool, "loiGiai": "...", "ketQuaTinh": "...", "luaChon": ["","","",""], "dapAn": chỉ số 0-3, "giaiThichNgan": "..."}'
+        : 'Soạn một câu hỏi tự luận. Không ghi lời giải hay đáp án vào cauHoi.\nJSON: {"cauHoi": "...", "laTinhToan": bool, "loiGiai": "...", "ketQuaTinh": "..."}'
+    ].join('\n')
+  ].join('\n\n');
   var noiDung = khoiBoiCanh_({
-    'Môn': yc.monTen, 'Cấp': yc.cap, 'Mục': yc.tieuDe,
+    'Môn': yc.monTen, 'Cấp': yc.cap, 'Mục': yc.tieuDe, 'Đoạn đọc chung': yc.boiCanh,
     'Đáp án gốc': yc.dapAnGoc, 'Trích tài liệu gốc': yc.nguonGoc,
     'Câu hỏi lượt trước (không lặp lại)': yc.cauTruoc
   });
 
-  var kq = goiCoDuPhong_(CACH_SAU_JSON, heThong, noiDung);
-  var o = docJson_(kq.vanBan);
-  if (!o.cauHoi) nem_('LOI_GEMINI', 'Gemini không soạn được câu hỏi.');
-  if (tracNghiem) {
-    var hop = Array.isArray(o.luaChon) && o.luaChon.length === 4 && o.dapAn >= 0 && o.dapAn <= 3;
-    if (!hop) nem_('LOI_GEMINI', 'Câu trắc nghiệm Gemini soạn không đúng dạng 4 phương án.');
+  // Câu không đạt thì bỏ, soạn lại một lần; vẫn không đạt thì báo lỗi để web dùng câu gốc.
+  var loi = '';
+  for (var lan = 0; lan < 2; lan++) {
+    var kq = goiCoDuPhong_(CACH_SAU_JSON, heThong, noiDung + (lan ? '\n\nCâu vừa soạn bị bỏ vì: ' + loi + ' Soạn câu khác.' : ''));
+    var o = docJson_(kq.vanBan);
+    loi = loiCauSoan_(o, tracNghiem);
+    if (!loi) {
+      var ketQua = { cauHoi: String(o.cauHoi), moHinh: kq.nhan };
+      if (tracNghiem) {
+        ketQua.luaChon = o.luaChon.map(String);
+        ketQua.dapAn = Number(o.dapAn);
+        ketQua.giaiThichNgan = String(o.giaiThichNgan || '');
+      }
+      return ketQua;
+    }
   }
-  o.moHinh = kq.nhan;
-  return o;
+  nem_('LOI_GEMINI', 'Câu Gemini soạn không đạt: ' + loi);
+}
+
+/** Trả lý do câu soạn không dùng được, hoặc chuỗi rỗng nếu đạt. */
+function loiCauSoan_(o, tracNghiem) {
+  if (!o || !String(o.cauHoi || '').trim()) return 'thiếu câu hỏi.';
+  var tinh = laDung_(o.laTinhToan);
+  if (tinh && !(String(o.loiGiai || '').trim() && String(o.ketQuaTinh || '').trim())) return 'câu tính toán chưa được giải lại.';
+  if (!tracNghiem) return '';
+  if (!Array.isArray(o.luaChon) || o.luaChon.length !== 4) return 'không đủ 4 phương án.';
+  var ds = o.luaChon.map(gonPhuongAn_);
+  if (ds.some(function (x, i) { return !x || ds.indexOf(x) !== i; })) return 'có phương án trống hoặc trùng nhau.';
+  if (['0', '1', '2', '3'].indexOf(String(o.dapAn)) < 0) return 'chỉ số đáp án không hợp lệ.';
+  if (tinh && ds.indexOf(gonPhuongAn_(o.ketQuaTinh)) !== Number(o.dapAn)) return 'kết quả giải lại không khớp phương án đúng.';
+  return '';
+}
+
+/** So phương án theo chữ và dấu (giữ dấu phẩy, %, dấu âm: 1,5 khác 15); chỉ bỏ khác biệt hoa thường và khoảng trắng. */
+function gonPhuongAn_(x) {
+  return String(x === null || x === undefined ? '' : x).normalize('NFC').toLowerCase().replace(/\s+/g, '').replace(/\.$/, '');
 }
 
 /* ---------- 6.4 Giải thích hai tầng ---------- */

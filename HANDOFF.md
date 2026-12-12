@@ -17,6 +17,16 @@
 
 ## Nhật ký
 
+### 2026-12-12 18:32 · Claude · T36 bước 2a: bốn lệnh Gemini theo quy tắc chung; chỉ định người trả lời
+**Đã làm:**
+- `SPEC.md` bản 0.12: người dùng chỉ định Gemini hoặc Claude trả lời cho một câu hoặc cả phiên (6.2, 6.6); gợi ý câu trắc nghiệm (6.1); gửi kèm đoạn đọc chung (6.3, 6.5).
+- `apps-script/Gemini.gs`: `chamGemini`, `xinGoiY`, `raCauGemini`, `hoiGemini` nạp `QuyTacChung.gs`. Chấm tách ý trước, trả `khongCham` cho bài luận chưa có thang điểm, thiếu điểm thì báo lỗi thay vì thành 0. Ra câu tính phải giải lại và khớp phương án, không đạt thì soạn lại một lần. Góc hỏi kiểm tra lộ đáp án lần hai theo nội dung, nhận `chiDinh`; chỉ định Claude tạm báo "chưa trả lời trực tiếp được" đến khi có bước 2b.
+- `frontend/du-lieu.js`: gửi `loaiLuot`, `boiCanh`, `luaChon`, `goiYNho`; bài luận không có điểm thì mở phần tự chấm sẵn có, không gửi Claude.
+- Kiểm thử: `gemini-may-chu.test.js` (mới, 24), `du-lieu` 22, `thuat-toan` 43, `thu-vien-may-chu` 10. Chạy thử màn hình bài luận bằng Edge (máy tính sáng, điện thoại 390px tối): không lỗi, không tràn ngang.
+**Chưa xong / còn lỗi:** chưa đưa lên máy chủ Apps Script, chưa có lần nào Gemini thật chấm theo quy tắc mới. Thứ tự triển khai: web trước (push), máy chủ sau, vì bản web cũ chưa hiểu `khongCham`.
+**Cần người dùng:** duyệt commit và push; sau đó cho phép cập nhật Apps Script để chấm thật 10 câu thử.
+**Bên kia làm tiếp:** chưa đến lượt Gemini; có một yêu cầu chờ làm cùng T19 trong TASKS.md.
+
 ### 2026-12-12 18:16 · Claude · T36 bước 1: chốt bộ quy tắc chung sau lượt rà 2
 **Đã làm:**
 - Rà lượt Gemini: chỉ `TASKS.md` và `HANDOFF.md` đổi. Người dùng chốt 5 chỗ hai bên còn khác nhau; Claude sửa `apps-script/QuyTacChung.gs` và `SPEC.md` (6.2, 6.3) theo đó. Trả lời từng dòng ghi trong TASKS.md; 10 dòng ý kiến T36 chuyển "Xong" theo lời duyệt của người dùng.

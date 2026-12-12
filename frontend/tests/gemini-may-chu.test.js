@@ -1,0 +1,201 @@
+// Kiểm thử máy chủ: bốn lệnh Gemini theo quy tắc chung (SPEC 6.1–6.3, 6.5), Gemini giả lập.
+// Chạy: node frontend/tests/gemini-may-chu.test.js
+const fs = require('fs'), vm = require('vm'), path = require('path'), assert = require('assert');
+
+const hangTra = [];      // câu trả lời giả theo thứ tự; số = mã lỗi HTTP; chuỗi = trả nguyên văn
+const daGoi = [];        // { moHinh, heThong, noiDung }
+const boNho = {};
+const ctx = {
+  console: { log() {}, error() {} },
+  PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => ({ GEMINI_API_KEY: 'gia', MO_HINH_SAU: 'sau', MO_HINH_NHANH: 'nhanh' })[k] || null }) },
+  CacheService: { getScriptCache: () => ({
+    get: (k) => boNho[k] || null,
+    put: (k, v) => { if (Buffer.byteLength(v, 'utf8') > 100 * 1024) throw new Error('Quá 100 KB'); boNho[k] = v; }
+  }) },
+  Utilities: { getUuid: () => 'uuid-' + (daGoi.length), formatDate: () => '2026-12-12T00:00:00+07:00' },
+  UrlFetchApp: { fetch(url, o) {
+    const than = JSON.parse(o.payload);
+    daGoi.push({ moHinh: url.split('/models/')[1].split(':')[0], heThong: than.systemInstruction.parts[0].text, noiDung: than.contents[0].parts[0].text });
+    if (!hangTra.length) throw new Error('Gọi Gemini nhiều hơn dự kiến');
+    const t = hangTra.shift();
+    if (typeof t === 'number') return { getResponseCode: () => t, getContentText: () => 'loi' };
+    const chu = typeof t === 'string' ? t : JSON.stringify(t);
+    return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ candidates: [{ content: { parts: [{ text: chu }] } }] }) };
+  } },
+  DriveApp: {}, LockService: {}, ContentService: {}, ScriptApp: {}
+};
+vm.createContext(ctx);
+const thuMuc = path.join(__dirname, '..', '..', 'apps-script');
+fs.readdirSync(thuMuc).filter((f) => f.endsWith('.gs')).forEach((f) => vm.runInContext(fs.readFileSync(path.join(thuMuc, f), 'utf8'), ctx, { filename: f }));
+
+let dem = 0;
+function kt(ten, fn) {
+  hangTra.length = 0; daGoi.length = 0;
+  fn();
+  assert.equal(hangTra.length, 0, ten + ': còn câu trả lời giả chưa dùng');
+  dem++; console.log('✓ ' + ten);
+}
+const nemMa = (ma) => (e) => e.ma === ma;
+const giong = (a, b) => assert.deepEqual(JSON.parse(JSON.stringify(a)), b);
+
+/* ---------- Chấm ---------- */
+const cauCham = { monTen: 'Vĩ mô', loaiLuot: 'hoc', cap: 1, cauHoi: 'Hỏi', dapAnGoc: 'Gốc', nguonGoc: 'Nguồn', boiCanh: 'Đoạn đọc ABC', traLoi: 'Trả lời' };
+const diem = (o) => Object.assign({ cacY: [], khongCham: false, phanTram: 90, saiBanChat: false, doKho: 'thuong', doTinCay: 0.9, dung: ['a'], thieu: [], sai: [], nhanXet: 'x' }, o);
+
+kt('Chấm: nạp quy tắc chung, gửi loại lượt và đoạn đọc, một lần gọi mô hình sâu', () => {
+  hangTra.push(diem());
+  const r = ctx.lenhChamGemini(cauCham);
+  assert.equal(daGoi.length, 1); assert.equal(daGoi[0].moHinh, 'sau');
+  ['# Nguyên tắc chung', '# Chấm tự luận', '# Dạng bài', '# Ngữ pháp tiếng Anh'].forEach((t) => assert.ok(daGoi[0].heThong.includes(t), t));
+  assert.ok(daGoi[0].noiDung.includes('### loaiLuot\nhoc')); assert.ok(daGoi[0].noiDung.includes('Đoạn đọc ABC'));
+  giong([r.khongCham, r.phanTram, r.nguoiCham, r.nenChuyenClaude, r.lyDoChuyen], [false, 90, 'gemini', false, null]);
+  assert.ok(/cham\d/.test(r.phienBanQuyTac));
+});
+kt('Chấm: không có đoạn đọc thì không gửi mục trống', () => {
+  hangTra.push(diem()); ctx.lenhChamGemini(Object.assign({}, cauCham, { boiCanh: null }));
+  assert.ok(!daGoi[0].noiDung.includes('Đoạn đọc chung'));
+});
+kt('Chấm: khó, kém tin cậy, sai bản chất thì chuyển Claude', () => {
+  hangTra.push(diem({ doKho: 'kho' }), diem({ doTinCay: 0.5 }), diem({ saiBanChat: true, doKho: 'kho' }), diem({ saiBanChat: 'false' }));
+  giong([0, 1, 2, 3].map(() => ctx.lenhChamGemini(cauCham).lyDoChuyen), ['kho', 'kho', 'sai-ban-chat', null]);
+});
+kt('Chấm: bài luận chưa có thang điểm không có điểm, không chuyển Claude', () => {
+  hangTra.push(diem({ khongCham: true, phanTram: null, doKho: 'kho', doTinCay: 0.3, saiBanChat: true }));
+  const r = ctx.lenhChamGemini(cauCham);
+  giong([r.khongCham, r.phanTram, r.saiBanChat, r.nenChuyenClaude], [true, null, false, false]);
+});
+kt('Chấm: thiếu điểm hoặc điểm không phải số thì báo lỗi, không thành 0', () => {
+  [null, undefined, '', 'cao'].forEach((p) => { hangTra.push(diem({ phanTram: p })); assert.throws(() => ctx.lenhChamGemini(cauCham), nemMa('LOI_GEMINI')); });
+  hangTra.push(diem({ phanTram: 0 })); assert.equal(ctx.lenhChamGemini(cauCham).phanTram, 0);
+  hangTra.push(diem({ phanTram: '87.5' })); assert.equal(ctx.lenhChamGemini(cauCham).phanTram, 88);
+  hangTra.push(diem({ phanTram: 140 })); assert.equal(ctx.lenhChamGemini(cauCham).phanTram, 100);
+});
+kt('Chấm: dung/thieu/sai luôn là danh sách chữ', () => {
+  hangTra.push(diem({ dung: 'một ý', thieu: null, sai: ['x', '', 3] }));
+  const r = ctx.lenhChamGemini(cauCham); giong([r.dung, r.thieu, r.sai], [['một ý'], [], ['x', '3']]);
+});
+kt('Chấm: hết lượt mô hình sâu thì dùng mô hình nhanh; hỏng cả hai thì báo lỗi', () => {
+  hangTra.push(429, diem()); assert.equal(ctx.lenhChamGemini(cauCham).nguoiCham, 'gemini-nhanh');
+  hangTra.push(429, 500); assert.throws(() => ctx.lenhChamGemini(cauCham), nemMa('LOI_GEMINI'));
+  hangTra.push('không phải JSON'); assert.throws(() => ctx.lenhChamGemini(cauCham), nemMa('LOI_GEMINI'));
+});
+
+/* ---------- Gợi ý ---------- */
+const cauTN = { monTen: 'Vĩ mô', cap: 1, cauHoi: 'Thước đo nào?', dapAnGoc: 'GDP thực tế', luaChon: ['GDP danh nghĩa', 'GDP thực tế', 'Chỉ số giá', 'Tỷ giá'] };
+kt('Gợi ý: trắc nghiệm được biết phương án; gợi ý sạch thì dùng ngay', () => {
+  hangTra.push({ goiY: 'Nghĩ tới việc loại bỏ ảnh hưởng của giá.' });
+  const r = ctx.lenhXinGoiY(cauTN);
+  giong(r, { goiY: 'Nghĩ tới việc loại bỏ ảnh hưởng của giá.', loai: 'gemini' });
+  assert.ok(daGoi[0].noiDung.includes('- Tỷ giá')); assert.ok(daGoi[0].noiDung.includes('gợi ý thường'));
+});
+kt('Gợi ý: nhắc tên hoặc chữ cái phương án thì viết lại, vẫn vậy thì gợi ý chung không lộ ký tự nào', () => {
+  hangTra.push({ goiY: 'Không phải tỷ giá.' }, { goiY: 'Bỏ phương án B đi.' });
+  const r = ctx.lenhXinGoiY(cauTN);
+  assert.equal(daGoi.length, 2); assert.equal(r.loai, 'chung'); assert.ok(!/GDP|"G/.test(r.goiY));
+});
+kt('Gợi ý: phương án là số không khớp nhầm trong số khác', () => {
+  hangTra.push({ goiY: 'Nhìn lại số liệu năm 2016 trong đề.' });
+  assert.equal(ctx.lenhXinGoiY({ cauHoi: 'x', dapAnGoc: '62%', luaChon: ['6', '16', '62%', '7'] }).loai, 'gemini');
+});
+kt('Gợi ý: tự luận giữ lớp chặn cũ; đáp án bằng số không lộ chữ số', () => {
+  hangTra.push({ goiY: 'Đó là liquidity' }, { goiY: 'liquidity nhé' });
+  assert.ok(ctx.lenhXinGoiY({ cauHoi: 'x', dapAnGoc: 'liquidity' }).goiY.includes('"l…"'));
+  hangTra.push({ goiY: 'Kết quả 6 triệu' }, { goiY: '6 triệu' });
+  assert.ok(!/\d/.test(ctx.lenhXinGoiY({ cauHoi: 'x', dapAnGoc: '6 triệu' }).goiY));
+});
+kt('Gợi ý nhỏ: báo cho Gemini', () => {
+  hangTra.push({ goiY: 'giá cả' }); ctx.lenhXinGoiY({ cauHoi: 'x', dapAnGoc: 'lạm phát kéo dài', goiYNho: true });
+  assert.ok(daGoi[0].noiDung.includes('gợi ý nhỏ'));
+});
+
+/* ---------- Ra câu ---------- */
+const mucOn = { monTen: 'TCDN', cap: 3, tieuDe: 'Lãi đơn', dapAnGoc: 'I = P.r.t', boiCanh: 'Đoạn đọc XYZ' };
+const cauTinh = (o) => Object.assign({ cauHoi: 'Tính lãi', laTinhToan: true, loiGiai: '100 x 6% x 1', ketQuaTinh: '6 triệu', luaChon: ['5 triệu', '6 triệu', '7 triệu', '8 triệu'], dapAn: 1, giaiThichNgan: 'g' }, o);
+kt('Ra câu: câu tính đã giải lại khớp thì dùng; không gửi lời giải về web', () => {
+  hangTra.push(cauTinh());
+  const r = ctx.lenhRaCauGemini(Object.assign({ cheDo: 'trac-nghiem' }, mucOn));
+  giong(r, { cauHoi: 'Tính lãi', moHinh: 'gemini', luaChon: ['5 triệu', '6 triệu', '7 triệu', '8 triệu'], dapAn: 1, giaiThichNgan: 'g' });
+  assert.ok(daGoi[0].noiDung.includes('Đoạn đọc XYZ')); assert.ok(daGoi[0].heThong.includes('# Dạng bài'));
+});
+kt('Ra câu: kết quả giải lại lệch phương án thì bỏ, soạn lại một lần', () => {
+  hangTra.push(cauTinh({ ketQuaTinh: '9 triệu' }), cauTinh({ cauHoi: 'Câu 2' }));
+  assert.equal(ctx.lenhRaCauGemini(Object.assign({ cheDo: 'trac-nghiem' }, mucOn)).cauHoi, 'Câu 2');
+  assert.ok(daGoi[1].noiDung.includes('không khớp phương án đúng'));
+  hangTra.push(cauTinh({ dapAn: 2 }), cauTinh({ loiGiai: '' }));
+  assert.throws(() => ctx.lenhRaCauGemini(Object.assign({ cheDo: 'trac-nghiem' }, mucOn)), nemMa('LOI_GEMINI'));
+});
+kt('Ra câu: phương án trùng, thiếu, chỉ số sai đều bị bỏ; 1,5 khác 15', () => {
+  const thuong = (o) => Object.assign(cauTinh({ laTinhToan: false, loiGiai: '', ketQuaTinh: '' }), o);
+  [{ luaChon: ['a', 'A ', 'b', 'c'] }, { luaChon: ['a', 'b', 'c'] }, { luaChon: ['a', '', 'b', 'c'] }, { dapAn: null }, { dapAn: 4 }, { dapAn: 1.5 }, { cauHoi: ' ' }]
+    .forEach((o) => assert.ok(ctx.loiCauSoan_(thuong(o), true), JSON.stringify(o)));
+  assert.equal(ctx.loiCauSoan_(thuong({ luaChon: ['1,5', '15', '-15', '15%'] }), true), '');
+  hangTra.push(thuong({ dapAn: '2' }));
+  assert.strictEqual(ctx.lenhRaCauGemini(Object.assign({ cheDo: 'trac-nghiem' }, mucOn)).dapAn, 2);
+});
+kt('Ra câu nhớ lại: không cần phương án; câu tính phải có lời giải, không lộ lời giải', () => {
+  hangTra.push({ cauHoi: 'Vì sao?', laTinhToan: false });
+  giong(ctx.lenhRaCauGemini(Object.assign({ cheDo: 'nho-lai' }, mucOn)), { cauHoi: 'Vì sao?', moHinh: 'gemini' });
+  hangTra.push({ cauHoi: 'Tính', laTinhToan: true }, { cauHoi: 'Tính', laTinhToan: true, loiGiai: 'bí mật', ketQuaTinh: '6' });
+  giong(ctx.lenhRaCauGemini(Object.assign({ cheDo: 'nho-lai' }, mucOn)), { cauHoi: 'Tính', moHinh: 'gemini' });
+});
+
+/* ---------- Góc hỏi ---------- */
+const bc = { monTen: 'Vĩ mô', tieuDe: 'GDP là gì?', dapAnGoc: 'Tổng giá trị...' };
+const hoi = (o) => Object.assign({ cauHoiNguoiDung: 'Lạm phát là gì?', boiCanh: bc }, o);
+kt('Góc hỏi, không làm câu: một lần gọi, trả người trả lời và mức cần bàn', () => {
+  hangTra.push({ xinDapAn: true, canBan: 'kho', traLoi: 'A' });
+  giong(ctx.lenhHoiGemini(hoi()), { traLoi: 'A', loDapAn: false, nguoiTraLoi: 'gemini', canBan: 'kho' });
+  assert.equal(daGoi.length, 1);
+});
+kt('Góc hỏi, đang làm câu: không lộ hoặc lộ một phần thì hiện, tốn hai lần gọi', () => {
+  ['khong', 'mot-phan'].forEach((m) => {
+    daGoi.length = 0; hangTra.push({ xinDapAn: false, canBan: 'khong', traLoi: 'B' }, { mucLo: m });
+    assert.equal(ctx.lenhHoiGemini(hoi({ dangLamCau: true })).traLoi, 'B'); assert.equal(daGoi.length, 2);
+  });
+  assert.ok(daGoi[1].heThong.includes('# Kiểm tra lộ đáp án'));
+});
+kt('Góc hỏi: xin đáp án thì giữ lại ngay, không gọi lần hai; xác nhận xong mới trả', () => {
+  hangTra.push({ xinDapAn: true, canBan: 'khong', traLoi: 'ĐÁP ÁN' });
+  const r = ctx.lenhHoiGemini(hoi({ dangLamCau: true }));
+  giong([r.canXacNhan, r.lyDo, r.traLoi === undefined], [true, 'xin-dap-an', true]);
+  assert.ok(!JSON.stringify(r).includes('ĐÁP ÁN'));
+  giong(ctx.lenhHoiGemini({ maXacNhan: r.maXacNhan }), { traLoi: 'ĐÁP ÁN', loDapAn: true, nguoiTraLoi: 'gemini', canBan: 'khong' });
+  assert.throws(() => ctx.lenhHoiGemini({ maXacNhan: 'sai' }), nemMa('HET_HAN'));
+});
+kt('Góc hỏi: lộ phần lớn, kiểm tra hỏng, thiếu đáp án gốc đều cảnh báo', () => {
+  hangTra.push({ xinDapAn: false, traLoi: 'C' }, { mucLo: 'phan-lon' });
+  assert.equal(ctx.lenhHoiGemini(hoi({ dangLamCau: true })).lyDo, 'lo-dap-an');
+  [500, 'hỏng', { mucLo: 'lạ' }].forEach((x) => {
+    hangTra.push({ xinDapAn: false, traLoi: 'C' }, x);
+    assert.equal(ctx.lenhHoiGemini(hoi({ dangLamCau: true })).lyDo, 'chua-kiem-tra-duoc');
+  });
+  hangTra.push({ xinDapAn: false, traLoi: 'C' });
+  assert.equal(ctx.lenhHoiGemini(hoi({ dangLamCau: true, boiCanh: {} })).lyDo, 'chua-kiem-tra-duoc');
+});
+kt('Góc hỏi: xét lộ cộng dồn các câu đã cho xem', () => {
+  hangTra.push({ xinDapAn: false, traLoi: 'C' }, { mucLo: 'khong' }, { xinDapAn: false, traLoi: 'C' }, { mucLo: 'khong' });
+  ctx.lenhHoiGemini(hoi({ dangLamCau: true, traLoiDaXem: ['Ý ĐÃ XEM'], lichSuHoi: [{ vai: 'claude', noiDung: 'CŨ' }] }));
+  assert.ok(daGoi[1].noiDung.includes('Ý ĐÃ XEM') && !daGoi[1].noiDung.includes('CŨ'));
+  assert.ok(daGoi[0].noiDung.includes('Trợ lý: CŨ'));
+  ctx.lenhHoiGemini(hoi({ dangLamCau: true, lichSuHoi: [{ vai: 'nguoi', noiDung: 'HỎI CŨ' }, { vai: 'gemini', noiDung: 'ĐÁP CŨ' }] }));
+  assert.ok(daGoi[3].noiDung.includes('ĐÁP CŨ') && !daGoi[3].noiDung.includes('HỎI CŨ'));
+});
+kt('Chỉ định Gemini: không đề nghị bàn dù câu khó, luật lộ đáp án vẫn giữ', () => {
+  hangTra.push({ xinDapAn: false, canBan: 'kho', traLoi: 'D' });
+  assert.equal(ctx.lenhHoiGemini(hoi({ chiDinh: 'gemini' })).canBan, 'khong');
+  hangTra.push({ xinDapAn: true, canBan: 'kho', traLoi: 'D' });
+  assert.ok(ctx.lenhHoiGemini(hoi({ chiDinh: 'gemini', dangLamCau: true })).canXacNhan);
+});
+kt('Chỉ định Claude khi chưa có: báo rõ, không để Gemini trả lời thay', () => {
+  assert.throws(() => ctx.lenhHoiGemini(hoi({ chiDinh: 'claude' })), nemMa('CHUA_CO'));
+  assert.throws(() => ctx.lenhHoiGemini(hoi({ chiDinh: 'ai đó' })), nemMa('THIEU_DU_LIEU'));
+  assert.throws(() => ctx.lenhHoiGemini(hoi({ cauHoiNguoiDung: ' ' })), nemMa('THIEU_DU_LIEU'));
+  assert.equal(daGoi.length, 0);
+});
+kt('Câu trả lời rất dài vẫn vừa bộ nhớ tạm; câu trống thì báo lỗi', () => {
+  hangTra.push({ xinDapAn: true, traLoi: 'ế'.repeat(60000) });
+  assert.ok(ctx.lenhHoiGemini(hoi({ dangLamCau: true })).canXacNhan);
+  hangTra.push({ xinDapAn: false, traLoi: '' }); assert.throws(() => ctx.lenhHoiGemini(hoi()), nemMa('LOI_GEMINI'));
+});
+
+console.log('Đạt ' + dem + ' kiểm thử máy chủ Gemini');
