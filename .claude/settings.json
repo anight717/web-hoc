@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit(/frontend/index.html)",
+      "Edit(/frontend/giao-dien/**)"
+    ]
+  }
+}

@@ -17,6 +17,21 @@
 
 ## Nhật ký
 
+### 2026-12-12 15:00 · Claude · T35 chuyển sang Claude Code
+**Đã làm:**
+- Thêm `CLAUDE.md` (luật làm việc Claude Code đọc mỗi phiên: đầu phiên, trình bày, quyền và duyệt, phân vai, quy trình rà tại chỗ, lệnh ngắn "check"/"ok"/"duyệt"/"duyệt hết", kiểm thử, hạ tầng, lỗi đã gặp).
+- Thêm `.claude/settings.json`: chặn Claude sửa `frontend/index.html`, `frontend/giao-dien/**`.
+- `SPEC.md` mục 2: `CLAUDE.md`, `.claude/` thuộc Claude; luật làm lần lượt theo T (chốt 11/12); nơi làm việc mới (chốt 12/12): Claude dùng Claude Code trong thư mục repo trên máy người dùng, rà và commit tại chỗ cả file Gemini.
+- `TASKS.md`: thêm T35.
+- Người dùng duyệt 4 file (12/12). Antigravity: giữ nguyên cài đặt (người dùng quyết 12/12).
+
+**Cập nhật code máy chủ (Apps Script) qua Chrome — dùng khi cần:**
+mở dự án "Máy chủ" (thư mục "04 Máy chủ" trên Drive; trong dự án, Code.gs tên là "Mã.gs") → thêm file bằng "+" → Tập lệnh nếu là file mới; đặt nội dung bằng `monaco.editor.getEditors()` + `executeEdits` với nội dung lấy từ `raw.githubusercontent.com/anight717/web-hoc/<commit>/apps-script/<file>` → Ctrl+S → Triển khai → Quản lý các tùy chọn triển khai → bút chì → Phiên bản: "Phiên bản mới" → Triển khai. Kiểm tra link ứng dụng web không đổi (trùng `frontend/config.js`). Gặp bảng xin quyền lạ → dừng, báo người dùng.
+
+**Chưa xong / còn lỗi:** người dùng cài Git for Windows, Node.js, mở Claude Code (tab Code trong ứng dụng Claude) tại thư mục repo.
+**Cần người dùng:** quyết T18, T35 sang "Xong"; T34 chờ Gemini (lỗi hạn mức lần trước nhiều khả năng do API key đặt trong Antigravity).
+**Bên kia làm tiếp:** Gemini T34 (lời giao việc ở mục 2026-12-11 09:15 phía trên đã được duyệt). Sau đó Claude (Claude Code) rà T34 tại chỗ.
+
 ### 2026-12-11 09:15 · Claude · Rà T18 (T20) + sửa lỗi T33 + đề xuất Gemini
 **Đã làm:**
 - Rà T18 (Gemini): chỉ thêm `tab-rep.js`, một dòng script trong `index.html`, nối cuối `nen.css`, cập nhật `TASKS.md`/`HANDOFF.md`; file của Claude khớp `c3bc251`. Quét cấm sạch, không gọi `_datDongHo`; chuông 880/660 Hz đúng web cũ, mỗi mốc một lần, tải lại không kêu mốc đã qua. Chạy thử với máy chủ giả + đồng hồ giả lập (máy tính sáng/tối, điện thoại 390px): Cạn chỉ hiện lời khuyên; Cao 60/nghỉ 25; mở rep (chuông 1); phút 50 có "Gia hạn"; phút 60 chuông 2 + hỏi đến giờ; "Vẫn đang làm" → vượt 5 phút → đóng (65 phút, vượt 5, đạt 6/8); hết nghỉ chuông 3; "Xong nghỉ" về khung mở rep. Không lỗi trang.

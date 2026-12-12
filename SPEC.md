@@ -52,6 +52,7 @@ Khi plugin đổi luật → Claude cập nhật SPEC.md → người dùng duy�
 | `SPEC.md` | Claude soạn, người dùng duyệt |
 | `TASKS.md`, `HANDOFF.md` | Cả hai, theo mẫu trong file |
 | `README.md` | Claude |
+| `CLAUDE.md`, `.claude/` | Claude. Luật làm việc Claude Code đọc mỗi phiên; cấu hình chặn Claude sửa file giao diện |
 | `apps-script/` | Claude. Người dùng dán vào Apps Script |
 | `frontend/api.js` | Claude. Gemini chỉ **gọi** |
 | `frontend/config.js` | Claude. Chỉ chứa link máy chủ |
@@ -61,6 +62,8 @@ Khi plugin đổi luật → Claude cập nhật SPEC.md → người dùng duy�
 | `frontend/` phần còn lại | Gemini |
 
 - Làm lần lượt, không song song. Xong lượt thì ghi HANDOFF.md.
+- **Làm lần lượt theo mã T** *(người dùng chốt 11/12/2026)*: không nhảy bước. Đề xuất hay cải tiến nảy ra giữa chừng chỉ được soạn, chỉnh, bổ sung rồi ghi vào "Đề xuất cải tiến" (TASKS.md) kèm "Thuộc T…", không chạy; đến đúng lượt T đó mới nhắc người dùng xem và duyệt.
+- **Nơi làm việc** *(người dùng chốt 12/12/2026)*: Claude làm bằng Claude Code ngay trong thư mục repo trên máy người dùng, cùng thư mục với Gemini (Antigravity). Gemini làm xong không commit; Claude rà tại chỗ (`git diff`), chạy thử, người dùng duyệt rồi Claude commit cả file Gemini và push. Mỗi lúc chỉ một bên làm trong thư mục.
 - Không sửa file của bên kia. Cần đổi → ghi yêu cầu vào TASKS.md.
 - **Lỗi của ai người đó sửa.** Bên nào cũng được rà phần của bên kia trong lượt mình làm; thấy lỗi thì ghi vào mục "Yêu cầu giữa hai bên" trong TASKS.md (file, dòng, lỗi gì, đề xuất sửa), không tự sửa.
 - **Đề xuất cải tiến chéo.** Mỗi lượt, khi rà phần của bên kia, bên làm việc ghi thêm đề xuất cải tiến (nếu có, không bắt buộc) vào mục "Đề xuất cải tiến" trong TASKS.md: phần nào, đề xuất gì, lợi ích, ảnh hưởng. Đề xuất **chỉ được làm sau khi người dùng duyệt**; người dùng đổi trạng thái. Việc được duyệt thì bên giữ file đó làm, như một việc mới trong TASKS.
