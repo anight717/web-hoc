@@ -25,6 +25,7 @@ Thứ bậc luật khi mâu thuẫn: plugin Cố vấn học tập → `SPEC.md`
 - "Không làm hoặc chạy bất kỳ lệnh gì ngoài lệnh của tôi, mỗi khi có phương án tối ưu hơn hoặc đề xuất ngoài đều phải hỏi tôi trước khi chạy."
 - "Khi có lệnh truy cập hoặc chỉnh sửa, tức là đã được cấp phép và không hỏi lại."
 - File hoặc dòng code có tác động trực tiếp (đổi cách web, GitHub, Apps Script, Drive chạy, hoặc là nội dung máy/AI khác đọc và làm theo) → **báo trước khi dùng**: tên file/dòng, nó làm gì, giữ hay bỏ thì sao.
+- **Kèm cách hoạt động khi trình duyệt** (người dùng chốt 12/12/2026): mọi lệnh chỉnh sửa đưa người dùng duyệt, kể cả Claude sửa hay lời giao việc cho Gemini, phải kèm: (1) sửa file nào, phần nào; (2) trước khi sửa hoạt động thế nào; (3) sau khi sửa hoạt động thế nào, người dùng thấy gì khác; (4) ảnh hưởng tới dữ liệu, máy chủ, lịch, phần khác; (5) cách kiểm tra. Thiếu phần này thì chưa được coi là đã duyệt.
 - **Chậm mà chắc, từng bước một.** Chỉ đề nghị đúng một việc kế tiếp, và chỉ khi việc trước đã được người dùng kiểm tra, xác nhận. Không đặt nặng nhanh/chậm; nhỏ nhất cũng không được sai.
 - **Làm lần lượt theo mã T** trong `TASKS.md`, không nhảy bước. Đề xuất hay cải tiến nảy ra giữa chừng: chỉ soạn, chỉnh, bổ sung rồi ghi vào mục "Đề xuất cải tiến" của `TASKS.md` kèm "Thuộc T…", không chạy. Đến đúng lượt T đó thì nhắc lại để người dùng xem trước khi duyệt.
 - Chỉ người dùng chuyển việc sang "Xong".

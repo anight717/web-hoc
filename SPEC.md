@@ -70,6 +70,7 @@ Khi plugin đổi luật → Claude cập nhật SPEC.md → người dùng duy�
 - **Đề xuất trong mọi lần trao đổi.** Ngoài lúc rà chéo, ở mọi lệnh và lần trao đổi với người dùng, Claude và Gemini đều có thể nêu thêm đề xuất cải tiến (nếu có, không bắt buộc), ngắn gọn, tách riêng khỏi phần trả lời chính. Đề xuất chỉ là đề nghị: không làm khi người dùng chưa duyệt.
 - Claude rà soát mọi thay đổi của Gemini trước khi người dùng dùng thật.
 - File hoặc dòng có tác động trực tiếp (đổi cách web, GitHub, Apps Script, Drive hoạt động, hoặc là chỉ dẫn AI khác làm theo) phải báo người dùng duyệt trước khi dùng.
+- **Kèm cách hoạt động khi trình duyệt** (người dùng chốt 12/12/2026): mọi lệnh chỉnh sửa đưa người dùng duyệt, kể cả Claude sửa hay lời giao việc cho Gemini, phải kèm: (1) sửa file nào, phần nào; (2) trước khi sửa hoạt động thế nào; (3) sau khi sửa hoạt động thế nào, người dùng thấy gì khác; (4) ảnh hưởng tới dữ liệu, máy chủ, lịch, phần khác; (5) cách kiểm tra. Thiếu phần này thì chưa được coi là đã duyệt.
 
 ---
 

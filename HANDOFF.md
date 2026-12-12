@@ -17,6 +17,12 @@
 
 ## Nhật ký
 
+### 2026-12-12 15:35 · Claude · Luật "Kèm cách hoạt động khi trình duyệt"
+**Đã làm:** thêm luật vào `CLAUDE.md` (mục "Quyền và duyệt") và `SPEC.md` (mục 2): mọi lệnh chỉnh sửa đưa người dùng duyệt, của Claude hay Gemini, phải kèm 5 ý (sửa đâu, trước, sau, ảnh hưởng, cách kiểm tra). Người dùng duyệt 12/12. Không đổi code.
+**Chưa xong / còn lỗi:** T34 (Gemini).
+**Cần người dùng:** dán lời giao việc T34 (bản chi tiết, duyệt 12/12) vào Antigravity.
+**Bên kia làm tiếp:** Gemini T34 — chỉ sửa `tab-rep.js`: dòng 1397 thay điều kiện bằng `st.coTheBoDong`, dòng 398 dùng `!st.coTheBoDong`, cập nhật ghi chú dòng 67 và 1396; giữ nguyên `Date.now()` của đồng hồ phép thử 2 phút. Không commit.
+
 ### 2026-12-12 15:24 · Claude · Chốt T18, T35
 **Đã làm:** `TASKS.md`: T18, T35 → Xong (người dùng duyệt 12/12). Không đổi code.
 **Chưa xong / còn lỗi:** T34 (Gemini).
