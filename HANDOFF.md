@@ -17,6 +17,102 @@
 
 ## Nhật ký
 
+### 2026-12-12 17:46 · Claude · T36 bước 1: thêm "Dạng bài" và "Ngữ pháp tiếng Anh" vào bộ quy tắc chung
+**Đã làm (người dùng đồng ý thêm cả hai phần):**
+- `apps-script/QuyTacChung.gs`: thêm phần `dangBai` (tính toán, học thuộc dạng viết, từ vựng, ngoại ngữ, bài dịch, bài luận) và phần `nguPhap`; phần `loDapAn` thêm một dòng để giải thích quy tắc ngữ pháp bằng ví dụ khác không bị coi là lộ.
+- Bỏ luật "đề tiếng nước ngoài, trả lời tiếng Việt vẫn đủ điểm" vì trái plugin (topic question trả lời bằng tiếng Anh). Luật mới: tối đa 84. Câu 4 trong bảng chấm thử ở mục dưới vì vậy là 84, không phải 100; vẫn không cần bàn.
+- `SPEC.md` bản 0.11: 6.2, 6.3, 6.5, 6.6. `TASKS.md`: T39 (IELTS, tạm dừng), đề xuất nhớ lỗi ngữ pháp lặp lại (Thuộc T37).
+
+**Chi tiết Claude tự chọn, cần người dùng xem:** dịch sang tiếng Anh mà sai ngữ pháp thì câu đó 0,5 (theo plugin); bước sai thứ tự đếm theo số bước ít nhất phải dời.
+**Chưa xong / còn lỗi:** Gemini chưa rà hai phần mới và các chỗ Claude đã sửa; chưa chấm thật câu nào; chưa nối vào lệnh, chưa đưa lên máy chủ.
+**Cần người dùng:** duyệt nội dung để commit.
+**Bên kia làm tiếp:** Gemini rà `dangBai`, `nguPhap` và các dòng sửa (sau khi người dùng duyệt lời giao việc), rồi Claude mới làm T36 bước 2.
+
+### 2026-12-12 17:31 · Claude · T36 bước 1: rà ý kiến Gemini, sửa bộ quy tắc chung
+**Đã làm:**
+- Rà lượt Gemini: chỉ `TASKS.md` và `HANDOFF.md` đổi, `QuyTacChung.gs` và code còn nguyên.
+- Sửa `apps-script/QuyTacChung.gs` theo 7 dòng ý kiến của Gemini. Trả lời từng dòng ghi ngay trong "Yêu cầu giữa hai bên" (TASKS.md). Số bản vẫn là 1 vì chưa dùng lần nào.
+- Ba chỗ làm khác đề xuất: bài tính ra kết quả sai thì tối đa 84; ví dụ gợi ý của Gemini vẫn lộ ý nên thay ví dụ khác; `canBan` giữ đúng mức khó, máy chủ mới là bên chờ người học đồng ý Đỏ.
+- `SPEC.md`: 6.2 (ngưỡng lộ phần lớn), 6.3 (cách tính `phanTram`), 6.6 (hai bài khớp thì dừng luôn; chấm điểm vẫn lệch thì người dùng chọn; "mới" chỉ tính câu gắn với môn học).
+- Áp quy tắc mới vào 5 câu chấm thử (Claude tự tính, chưa phải Gemini chấm thật):
+
+| Câu | Gemini chấm lần đầu | Theo quy tắc mới | Cần bàn |
+|---|---|---|---|
+| 1 | 88, khó | 88 | Không: đúng hướng thì ít nhất 0,5 |
+| 2 | 50, khó | 50–67, đều Vàng | Không |
+| 3 | 50, khó | 63 (0,5 + 1 + 1 + 0) | Không |
+| 4 | 83, khó | 100 | Không: thiếu từ "đáng kể" vẫn là đúng |
+| 5 | 50, sai bản chất, khó | 50, sai bản chất | Có |
+
+**Chưa xong / còn lỗi:** chưa nối vào lệnh nào, chưa đưa lên máy chủ; chấm thật lại 5 câu này ở bước 2.
+**Cần người dùng:** duyệt bản cuối của bộ quy tắc và các dòng SPEC đã sửa.
+**Bên kia làm tiếp:** chưa đến lượt Gemini. Claude làm T36 bước 2 sau khi người dùng duyệt.
+
+### 2026-12-12 17:23 · Gemini · T36 bước 1: rà bộ quy tắc chung (`apps-script/QuyTacChung.gs`)
+**Đã làm:**
+- Đọc `SPEC.md` (4.1, 6.1, 6.2, 6.3, 6.6 và các mục liên quan 3.4, 4.10, 4.12, 6.4, 6.5), mục mới nhất `HANDOFF.md`, và rà đủ 7 phần (`chung`, `cham`, `goiY`, `hoi`, `loDapAn`, `khiNaoBan`, `ban`) cùng hàm `phienBanQuyTac_` trong `apps-script/QuyTacChung.gs`. Không sửa `QuyTacChung.gs` hay file code nào; không commit.
+- Ghi đầy đủ ý kiến phản biện thẳng (kèm vị trí, vấn đề và câu thay thế đề xuất cho từng phần) vào mục **Yêu cầu giữa hai bên** của `TASKS.md` (7 dòng theo 7 phần, mã T36).
+
+**Tóm tắt các điểm lớn cần sửa trước khi duyệt:**
+- `chung`: thiếu ngoại lệ môn ngoại ngữ/yêu cầu thuật ngữ ở dòng 20; dòng 22 "vẫn theo đáp án gốc" vướng khi đáp án mơ hồ hoặc ở Góc hỏi; dòng 24 mới chặn prompt injection cho chấm điểm, chưa chặn ép cờ `xinDapAn`/`mucLo` hay lộ đáp án.
+- `cham`: chưa định nghĩa độ hạt khi tách ý ghép và chưa có luật cho câu Cấp 2–4 mở rộng ngoài `dapAnGoc`; chưa chốt làm tròn `.5` và trường hợp trả lời lạc đề; Cấp 1 "không đòi giải thích" vướng câu gốc dạng giải thích/tính toán; Cấp 3 chưa chốt lỗi tính nhầm ở bước đầu có bị trừ kép ở kết quả cuối không; `doKho`/`doTinCay` bỏ sót trường hợp phân vân `saiBanChat` khi `phanTram ≥ 50` và mốc 70% của lượt Học (SPEC 4.12); ví dụ mẫu thiếu bộ 4 trường cho câu sát ngưỡng có phân vân; `sai`/`thieu` cần tự đủ nghĩa cho Sổ lỗi (SPEC 4.10) và thiếu mẫu nhận xét khi đúng 100%.
+- `goiY`: ví dụ "Được" dòng 103 ("đi chợ, so giá, để dành") thực chất đổi cách nói cả 3/3 ý chính (tự mâu thuẫn dòng 99 và sẽ bị `loDapAn` dòng 130 chặn) và dùng chữ "em"; thiếu quy tắc cho câu trắc nghiệm và "gợi ý nhỏ" 1–2 từ khóa (SPEC 4.11).
+- `hoi`: thiếu hướng dẫn trả lời khi `xinDapAn = true` (dễ khiến AI tự từ chối trả lời dù người học đã đồng ý chịu Đỏ) và khi không đang làm câu; dòng 118 thiếu đáp án 1 ý, bài tính, trắc nghiệm, xin gợi ý trong Góc hỏi và hỏi dồn nhiều lượt.
+- `loDapAn`: thiếu quy tắc cho câu trắc nghiệm và xét cộng dồn khi hỏi nhiều lượt trong cùng một câu; cần làm rõ bài tính lộ công thức/đủ bước thay số.
+- `khiNaoBan`: dòng 150 dẫn mốc độ tin cậy `< 0,6` nhưng lệnh `hoiGemini` không nạp `cham` nên không có thang đo; tiêu chí `moi` (dòng 151–153) lệch SPEC 6.6 ("quy tắc chung chưa bao quát"), trùng `"kho"`, dễ đốt hạn mức Claude với câu hỏi thường ngoài môn; thiếu ưu tiên `"kho"` vs `"moi"`, thiếu ngoại lệ dòng 154 vs 149, và chưa chặn mở bàn khi `xinDapAn = true` chưa xác nhận.
+- `ban` (& `phienBanQuyTac_`): thiếu phân vai ai viết bản cuối và định nghĩa 2 vòng (có dừng ngay sau bước đối chiếu đầu tiên không); thống nhất chấm điểm (dòng 172) bỏ sót lệch ý chi tiết (`saiGi`) và mốc 70% lượt Học; dòng 177 chưa chốt cách xử lý khi **chấm điểm** vẫn lệch sau 2 vòng; dòng 168 chưa tính việc tác vụ Claude trong `Web-hoc` không ra được Internet; dòng 178 không có lịch sử để biết "lệch lặp lại"; thiếu quy tắc bàn chấm gom nhiều câu (SPEC 6.3); `phienBanQuyTac_` nên sắp xếp `cacPhan` trước khi nối.
+
+**5 câu chấm thử sát mốc 50 / 85 theo phần `cham`:**
+
+1. **Câu 1 (Cấp 1 · Kinh tế · sát mốc 85)**
+   - *Câu hỏi:* Nêu các chức năng chính của ngân hàng trung ương.
+   - *Đáp án gốc:* (1) Phát hành tiền và điều tiết lưu thông tiền tệ; (2) Ngân hàng của các ngân hàng (nhận tiền gửi dự trữ, cho vay tái cấp vốn, thanh toán bù trừ); (3) Ngân hàng của Nhà nước (quản lý quỹ ngân sách, đại lý trái phiếu chính phủ, quản lý dự trữ ngoại hối); (4) Thanh tra, giám sát hệ thống ngân hàng để đảm bảo an toàn tài chính.
+   - *Trả lời:* "Ngân hàng trung ương có 4 chức năng: độc quyền phát hành tiền và điều tiết lượng tiền; là ngân hàng của các ngân hàng thương mại; là ngân hàng của Nhà nước; và kiểm soát hoạt động của hệ thống tài chính."
+   - *Chấm:* `phanTram: 88` (3,5/4 = 87,5 làm tròn lên; ý 1–3 đúng = 3, ý 4 đúng một phần = 0,5), `saiBanChat: false`, `doKho: "kho"`, `doTinCay: 0,5`.
+   - *Phân vân:* (a) Ý 4 ("kiểm soát hoạt động của hệ thống tài chính") đứng ngay ranh giới giữa `0,5` (88%, Xanh) và `0` vì quá chung/thiếu "thanh tra, giám sát ngân hàng" (75%, Vàng) — vượt đúng mốc 85; (b) quy tắc chưa chốt làm tròn `.5` và chưa chốt phần trong ngoặc là ví dụ minh họa hay vế bắt buộc (nếu tách thêm ý thì tụt dưới 85%).
+
+2. **Câu 2 (Cấp 2 · Kinh tế · sát mốc 50 + ranh giới `saiBanChat`)**
+   - *Câu hỏi:* Giải thích tại sao khi ngân hàng trung ương tăng lãi suất điều hành thì lạm phát có xu hướng giảm.
+   - *Đáp án gốc:* (1) Tăng lãi suất làm tăng chi phí đi vay và khuyến khích gửi tiết kiệm; (2) Hộ gia đình giảm tiêu dùng, doanh nghiệp giảm đầu tư nên tổng cầu giảm; (3) Tổng cầu giảm so với cung làm hạ áp lực tăng giá nên lạm phát giảm.
+   - *Trả lời:* "Vì khi lãi suất tăng thì ít tiền lưu thông trên thị trường hơn, nhu cầu mua hàng giảm xuống nên giá không tăng nữa."
+   - *Chấm:* `phanTram: 50` (1,5/3; cả 3 ý đều 0,5), `saiBanChat: false`, `doKho: "kho"`, `doTinCay: 0,5`.
+   - *Phân vân:* (a) Ý 1 ("ít tiền lưu thông hơn") có cho 0,5 (50%, Vàng) hay 0 vì không nêu cơ chế vay/tiết kiệm (33%, Đỏ) — vượt đúng mốc 50; (b) Ý 3 ("giá không tăng nữa") không rõ hiểu sai bản chất giữa giảm tốc độ lạm phát với lạm phát = 0 hay chỉ viết vụng: dòng 63 bảo để `false` và hạ `doTinCay`, nhưng dòng 69 & 75 chưa ghi rõ phân vân `saiBanChat` khi `phanTram ≥ 50` thì đặt `doKho "kho"` và `doTinCay 0,5`.
+
+3. **Câu 3 (Cấp 3 · Tính toán NPV · sát mốc 50 + lỗi dây chuyền)**
+   - *Câu hỏi:* Dự án đầu tư ban đầu 100 triệu, thu 66 triệu sau năm 1 và 72,6 triệu sau năm 2, lãi suất chiết khấu 10%/năm. Tính NPV và kết luận có nên đầu tư không.
+   - *Đáp án gốc:* Bước 1: PV1 = 66 / 1,1 = 60 triệu; Bước 2: PV2 = 72,6 / 1,21 = 60 triệu; Bước 3: NPV = 60 + 60 − 100 = +20 triệu; Kết quả & kết luận: NPV = +20 triệu > 0 → Nên đầu tư.
+   - *Trả lời:* "PV năm 1 = 66 / 1,1 = 30 triệu. PV năm 2 = 72,6 / 1,21 = 60 triệu. NPV = 30 + 60 − 100 = −10 triệu. Vì NPV < 0 nên không nên đầu tư."
+   - *Chấm:* `phanTram: 50` (2/4: Bước 1 = 0, Bước 2 = 1, Bước 3 = 1, Kết quả & kết luận = 0), `saiBanChat: false`, `doKho: "kho"`, `doTinCay: 0,5`.
+   - *Phân vân:* (a) Dòng 57 chưa nói bước 1 đúng công thức nhưng tính nhầm số là `0` hay `0,5`, và kết quả cuối/kết luận bị sai chỉ do dây chuyền từ bước 1 có bị trừ kép không; (b) tách "kết quả NPV" và "kết luận đầu tư" thành 2 ý riêng (5 ý) hay gộp (4 ý) làm điểm nhảy giữa `40%` (2/5, Đỏ), `50%` (2/4, Vàng) và `60%` (3/5, Vàng) — vượt đúng mốc 50.
+
+4. **Câu 4 (Cấp 1 · Tiếng Anh chuyên ngành · sát mốc 85 + trả lời tiếng Việt)**
+   - *Câu hỏi:* What is "liquidity risk" in finance?
+   - *Đáp án gốc:* The risk that a company or individual will not be able to meet short-term financial obligations as they come due because assets cannot be converted into cash quickly without significant loss in value.
+   - *Trả lời:* "Rủi ro thanh khoản là rủi ro không trả được nợ ngắn hạn đến hạn vì không đổi tài sản ra tiền mặt nhanh được, hoặc phải bán lỗ."
+   - *Chấm:* `phanTram: 83` (2,5/3 = 83,3 làm tròn; ý 1 không trả được nợ ngắn hạn = 1, ý 2 không đổi ra tiền nhanh = 1, ý 3 "without significant loss in value" = 0,5), `saiBanChat: false`, `doKho: "kho"`, `doTinCay: 0,5`.
+   - *Phân vân:* (a) Cụm "hoặc phải bán lỗ" thiếu sắc thái "đáng kể" (`significant`): nếu tính 0,5 → `83%` (Vàng), nếu chấp nhận là diễn đạt tương đương tính 1 → `100%` (Xanh) — vượt đúng mốc 85; (b) đề tiếng Anh nhưng trả lời hoàn toàn bằng tiếng Việt, `chung` dòng 20 cho phép nhưng không rõ có phù hợp khi đây là môn Tiếng Anh chuyên ngành.
+
+5. **Câu 5 (Cấp 4 · Tài chính doanh nghiệp · sát mốc 50 + ý thêm sai ngoài đáp án)**
+   - *Câu hỏi:* So sánh sự khác nhau cốt lõi giữa cổ phiếu thường và trái phiếu doanh nghiệp về quyền lợi nhà đầu tư, và liên hệ ảnh hưởng của việc chọn phát hành hai công cụ này tới chi phí sử dụng vốn (WACC).
+   - *Đáp án gốc:* (1) Tư cách & quyền kiểm soát: cổ đông là chủ sở hữu có quyền biểu quyết, trái chủ là chủ nợ không có quyền biểu quyết; (2) Thu nhập: cổ tức không cố định, lãi trái phiếu cố định; (3) Thứ tự ưu tiên thanh toán: trái chủ được ưu tiên trước cổ đông khi thanh lý; (4) Liên hệ WACC: nợ (trái phiếu) thường có chi phí thấp hơn vốn chủ nhờ ít rủi ro hơn và có lá chắn thuế từ lãi vay, nên tăng tỷ trọng trái phiếu trong mức hợp lý giúp giảm WACC.
+   - *Trả lời:* "Cổ phiếu là góp vốn làm chủ, nhận cổ tức thay đổi; trái phiếu là cho vay, nhận lãi cố định. Ngoài ra trái phiếu không có ngày đáo hạn. Phát hành trái phiếu giúp công ty giảm WACC."
+   - *Chấm:* `phanTram: 50` (2/4: ý 1 = 0,5 thiếu quyền biểu quyết; ý 2 = 1; ý 3 = 0; ý 4 = 0,5 chỉ nêu kết luận không giải thích cơ chế), `saiBanChat: true` (ý thêm "trái phiếu không có ngày đáo hạn" gán ngược đặc trưng cổ phiếu cho trái phiếu), `doKho: "kho"`, `doTinCay: 0,5`.
+   - *Phân vân:* (a) Ý 4 (liên hệ WACC ở Cấp 4) chỉ nêu kết luận "giảm WACC" không giải thích cơ chế: chấm `0,5` → `50%` (Vàng nếu `saiBanChat: false`) hay `0` → `38%` (Đỏ) — vượt đúng mốc 50; (b) ý thêm "trái phiếu không có ngày đáo hạn" theo dòng 45 không trừ `phanTram`, nhưng đứng giữa `saiBanChat: true` (nhầm đặc trưng cốt lõi cổ phiếu–trái phiếu) và `false` (nhớ nhầm chi tiết phụ/trái phiếu vĩnh cửu).
+
+**Chưa xong / còn lỗi:** không (chỉ rà và ghi nhận xét theo đúng phạm vi T36 bước 1).
+**Cần người dùng:** xem phản biện của Gemini trong `TASKS.md` (mục "Yêu cầu giữa hai bên") cùng 5 câu chấm thử ở trên trước khi Claude chỉnh `apps-script/QuyTacChung.gs` và trình duyệt bản cuối.
+**Bên kia làm tiếp:** Claude xử lý các ý kiến T36 trong `TASKS.md`, cập nhật `apps-script/QuyTacChung.gs`, trình người dùng duyệt bản cuối rồi chuyển sang T36 bước 2.
+
+### 2026-12-12 17:14 · Claude · T36 bước 1: bản nháp bộ quy tắc chung
+**Đã làm:**
+- Soạn `apps-script/QuyTacChung.gs` (bản nháp, SPEC 6.6 phần 1), bảy phần: `chung`, `cham`, `goiY`, `hoi`, `loDapAn`, `khiNaoBan`, `ban`. Mỗi phần có số bản riêng; mỗi lệnh chỉ nạp phần cần dùng.
+- Đã chạy thử trong Node: nạp được cùng các file máy chủ khác, không trùng tên hàm. Chưa lệnh nào dùng file này, chưa đưa lên Apps Script.
+
+**Khác với lời dặn đang chạy trong `Gemini.gs`:** `doKho "kho"` không còn gồm mọi câu nhiều bước, chỉ gồm câu đáp án gốc mơ hồ, câu trả lời theo hướng khác, hoặc câu phân vân làm đổi màu; `phanTram` tính từ số ý thay vì ước lượng.
+**Chưa xong / còn lỗi:** chưa thử chấm thật bằng Gemini với bộ quy tắc này (làm ở bước 2).
+**Cần người dùng:** duyệt lời giao việc cho Gemini; sau khi Gemini rà thì duyệt bản cuối.
+**Bên kia làm tiếp:** Gemini rà `apps-script/QuyTacChung.gs`, chỉ ghi ý kiến vào "Yêu cầu giữa hai bên" (TASKS.md) và HANDOFF.md, không sửa file này.
+
 ### 2026-12-12 17:10 · Claude · Rà T19, thử tác vụ Claude, SPEC 0.10
 **Đã làm:**
 - Rà lớp dữ liệu cho T19: `du-lieu.js` chưa có hàm nào cho Góc hỏi và hộp thư; `thuat-toan.js` bỏ câu khỏi hàng đợi ngay khi trả lời, nên ở màn kết quả `hangDoi[0]` đã là câu kế chưa hiện (T37 phải tránh hạ màu nhầm câu này).
