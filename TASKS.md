@@ -56,7 +56,7 @@
 | T29 | Tab Ôn tập dùng `boiCanh` (hiện đoạn đọc chung) và `dapAnGocChoTuCham()` (thay cho đọc thẳng dữ liệu khi tự chấm) | Gemini | Xong | T28 |
 | T32 | Lớp dữ liệu tab Sổ lỗi (SPEC 4.10 bản 0.8): một lỗi mở mỗi mục, tự điền `saiGi`/`loaiLoi`, tự đóng khi Ôn Xanh, bộ điều khiển "Làm lại" + kiểm thử | Claude | Xong | T29 |
 | T33 | Lớp dữ liệu tab Rep (SPEC 4.15 bản 0.9): gợi ý độ dài/nghỉ theo trạng thái, trần ngày, bộ điều khiển rep (mở, gia hạn, phép thử 2 phút, giờ vượt, đóng, nghỉ), nhắc dở 3 rep + kiểm thử | Claude | Xong | T17 |
-| T34 | Tab Rep dùng cờ `st.coTheBoDong` của `dk.trangThai()` để hiện/ẩn nút "Làm tiếp" ở bước đóng rep (thay cho tự so `Date.now()` với `ketThucDuKien`) | Gemini | Chờ | T18 |
+| T34 | Tab Rep dùng cờ `st.coTheBoDong` của `dk.trangThai()` để hiện/ẩn nút "Làm tiếp" ở bước đóng rep (thay cho tự so `Date.now()` với `ketThucDuKien`) | Gemini | Xong | T18 |
 | T35 | Chuyển Claude sang Claude Code: `CLAUDE.md`, `.claude/settings.json` (chặn sửa file giao diện), SPEC mục 2 (luật làm lần lượt, nơi làm việc) | Claude | Xong | — (người dùng cho làm ngay 12/12) |
 
 ## Giai đoạn 2 (chưa mở)

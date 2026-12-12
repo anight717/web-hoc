@@ -17,6 +17,29 @@
 
 ## Nhật ký
 
+### 2026-12-12 16:07 · Claude · Rà T34 (T20) + cài Playwright
+**Đã làm:**
+- Rà T34 (Gemini): chỉ sửa 2 điều kiện và 2 ghi chú trong `tab-rep.js`, cập nhật `TASKS.md`/`HANDOFF.md`; file của Claude, `index.html`, `nen.css` không đổi. Quét cấm sạch; `tab-rep.js` không còn `ketThucDuKien`.
+- Chạy thử với máy chủ giả (máy tính sáng/tối, điện thoại 390px): dừng sớm chưa đến giờ → nút "Làm tiếp" hiện, bấm quay lại học; đến giờ kết thúc → nút tự ẩn, chữ đang gõ và con trỏ còn nguyên; đóng đúng giờ (45 phút) và sau vượt giờ (50 phút, vượt 5) → không có nút. Không lỗi trang.
+- Kiểm thử: thuật toán 43/43, lớp dữ liệu 21/21 (lặp 10 lần), máy chủ thư viện 10/10. T34 → Xong (người dùng duyệt 12/12).
+- Cài Playwright 1.66.0 toàn cục trên máy người dùng, chạy bằng Edge có sẵn (Smart App Control chặn Chromium đi kèm; đã xóa Chromium đó). Ghi cách chạy vào `CLAUDE.md` mục "Kiểm thử".
+
+**Chưa xong / còn lỗi:** không.
+**Cần người dùng:** cho bắt đầu T19.
+**Bên kia làm tiếp:** T19 (Góc hỏi và hộp thư Claude) — Claude rà lớp dữ liệu Góc hỏi trước khi giao Gemini.
+
+### 2026-12-12 15:42 · Gemini · T34
+**Đã làm:**
+- Sửa `frontend/giao-dien/tab-rep.js` đúng hai chỗ cùng hai ghi chú đi kèm:
+  - Dòng 1397 (bước đóng rep): đổi `x.dungSom && Date.now() < st.rep.ketThucDuKien` thành `st.coTheBoDong`; cập nhật ghi chú dòng 1396 cho khớp.
+  - Dòng 398 (bộ đếm 1 giây): đổi `st.rep && Date.now() >= st.rep.ketThucDuKien` thành `!st.coTheBoDong`; cập nhật ghi chú dòng 67 cho khớp.
+  - Giữ nguyên `Date.now()` của đồng hồ phép thử 2 phút (dòng 373, 975, 1151), nhánh xử lý `dk.boDong()` trả `false`, và toàn bộ các phần khác cũng như `index.html`, `nen.css` và file của Claude.
+- Cập nhật `TASKS.md`: đổi `T34` sang `Chờ duyệt`.
+- Rà chéo phần `coTheBoDong` / `boDong` / `ghiPhepThu` của Claude trong `frontend/du-lieu.js`: khớp nhau, không phát hiện lỗi. Kiểm tra cú pháp `node --check frontend/giao-dien/tab-rep.js` đạt; quét `ketThucDuKien` không còn lần nào trong `tab-rep.js`; không commit/push.
+**Chưa xong / còn lỗi:** không.
+**Cần người dùng:** chờ Claude rà tại chỗ rồi duyệt T34 sang `Xong`.
+**Bên kia làm tiếp:** Claude rà T34 tại chỗ (`git diff`), chạy kiểm tra rồi trình người dùng duyệt và commit/push theo quy trình mới.
+
 ### 2026-12-12 15:35 · Claude · Luật "Kèm cách hoạt động khi trình duyệt"
 **Đã làm:** thêm luật vào `CLAUDE.md` (mục "Quyền và duyệt") và `SPEC.md` (mục 2): mọi lệnh chỉnh sửa đưa người dùng duyệt, của Claude hay Gemini, phải kèm 5 ý (sửa đâu, trước, sau, ảnh hưởng, cách kiểm tra). Người dùng duyệt 12/12. Không đổi code.
 **Chưa xong / còn lỗi:** T34 (Gemini).

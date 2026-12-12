@@ -64,7 +64,7 @@
     snapshotBuoc: null,     // { id, buoc, coTheGiaHan, qua90, hetGioNghi, phepThuHet }
     elDongHo: null,         // phần tử hiển thị đồng hồ để cập nhật mượt mỗi giây
     elPhepThuDongHo: null,  // phần tử hiển thị đếm ngược 2 phút phép thử
-    elNutLamTiep: null,     // nút "Làm tiếp" ở bước đóng (ẩn khi quá giờ dự kiến)
+    elNutLamTiep: null,     // nút "Làm tiếp" ở bước đóng (ẩn khi st.coTheBoDong thành false)
 
     phepThu: null,          // { ketThucLuc, daHet } | null
     nhacPhepThuKhong: false,
@@ -395,7 +395,7 @@
       }
     }
 
-    if (st.buoc === 'dong' && trangThai.elNutLamTiep && st.rep && Date.now() >= st.rep.ketThucDuKien) {
+    if (st.buoc === 'dong' && trangThai.elNutLamTiep && !st.coTheBoDong) {
       trangThai.elNutLamTiep.hidden = true;
     }
   }
@@ -1393,8 +1393,8 @@
     nutDong.disabled = trangThai.dangGuiLenh;
     hangNut.appendChild(nutDong);
 
-    // Nếu vào bước này từ phép thử mà chưa đến giờ: nút "Làm tiếp" → dk.boDong()
-    if (x.dungSom && Date.now() < st.rep.ketThucDuKien) {
+    // Khi lớp dữ liệu cho phép bỏ đóng (st.coTheBoDong): nút "Làm tiếp" → dk.boDong()
+    if (st.coTheBoDong) {
       var nutLamTiep = tao('button', 'nut nut-phu', 'Làm tiếp');
       nutLamTiep.type = 'button';
       nutLamTiep.disabled = trangThai.dangGuiLenh;

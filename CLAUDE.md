@@ -58,6 +58,7 @@ Thứ bậc luật khi mâu thuẫn: plugin Cố vấn học tập → `SPEC.md`
 
 - `node frontend/tests/thuat-toan.test.js` · `node frontend/tests/du-lieu.test.js` (có xáo ngẫu nhiên → chạy lặp 8–15 lần) · `node frontend/tests/thu-vien-may-chu.test.js`.
 - Playwright: phục vụ thư mục repo bằng máy chủ tĩnh cục bộ, chặn mọi yêu cầu tới `script.google.com` bằng `page.route` và trả dữ liệu giả; đặt `localStorage['webhoc.maBiMat']` giả trong `addInitScript`. Tab Rep: dùng `page.clock` để tua giờ, chờ phản hồi máy chủ giả xong rồi mới tua.
+- Playwright cài toàn cục (gọi qua `npm root -g`), chạy bằng Edge có sẵn: `chromium.launch({ channel: 'msedge' })`. Chromium đi kèm không có chữ ký số nên bị Smart App Control của Windows chặn; không tắt Smart App Control, không tải lại Chromium.
 - Script và ảnh chạy thử để ngoài repo (thư mục tạm), không commit.
 
 ## Hạ tầng
