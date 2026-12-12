@@ -458,7 +458,7 @@ Gemini API **gói miễn phí**, chỉ gọi qua máy chủ. Được bật ch�
 ### 6.2 Góc hỏi — như một phiên mới *(luật 1–6 người dùng chốt 12/12/2026)*
 
 - Trả lời **mọi câu hỏi**, không giới hạn trong mục đang học; được dùng kiến thức chung. Mục/câu đang xem được nạp sẵn làm bối cảnh.
-- **Ngữ pháp tiếng Anh** *(người dùng chốt 12/12/2026)*: hỏi một điểm ngữ pháp → trả lời theo khung cố định (kết luận, công thức, vì sao, ví dụ đúng và sai, dấu hiệu nhận biết, một câu tự thử), bằng tiếng Việt, từ mức B1. Gửi câu nhờ sửa → chỉ lỗi và hướng sửa trước, người dùng tự sửa; bí hoặc ghi "sửa luôn" mới đưa câu đã sửa. Gemini tự làm, không tốn hạn mức Claude. IELTS làm riêng sau (T39).
+- **Ngữ pháp tiếng Anh** *(người dùng chốt 12/12/2026)*: hỏi một điểm ngữ pháp → trả lời theo khung cố định (kết luận, công thức, vì sao, ví dụ đúng và sai, dấu hiệu nhận biết, một câu tự thử), bằng tiếng Việt, từ mức B1. Gửi câu nhờ sửa → chỉ lỗi và hướng sửa trước, người dùng tự sửa; bí hoặc ghi "sửa luôn" mới đưa câu đã sửa. Đang làm câu: hỏi quy tắc, hoặc nhờ sửa tiếng Anh cho câu trả lời nội dung (chỉ chữa ngữ pháp, không nói ý đúng hay sai) → tối đa Vàng; hỏi thẳng chỗ cần điền, gửi bài ngữ pháp hoặc bài dịch để kiểm tra → xin đáp án (điểm 3 dưới đây). Gemini tự làm, không tốn hạn mức Claude. IELTS làm riêng sau (T39).
 - **Hai nút:** *Hỏi* — web tự chọn mức xử lý (6.6): câu thường Gemini trả lời ngay, câu khó hoặc mới thì hai bên bàn trước. *Hỏi kỹ* — luôn cho hai bên bàn.
 
 **Khi đang làm một câu:**
@@ -483,7 +483,7 @@ Gemini API **gói miễn phí**, chỉ gọi qua máy chủ. Được bật ch�
 - Gemini trả JSON: `{ phanTram, saiBanChat, doKho ("thuong"·"kho"), doTinCay (0–1), dung: [...], thieu: [...], sai: [...], nhanXet }`.
 - **Màu do `thuat-toan.js` quyết** từ `phanTram`, `saiBanChat`, gợi ý (mục 4.1). Gemini không tự chọn màu.
 - Gemini chấm theo **quy tắc chung** (6.6): `phanTram` tính từ số ý chính đúng, đúng một phần, sai. Bài tính ra kết quả cuối sai thì `phanTram` tối đa 84 (không thể Xanh).
-- **Theo dạng bài** *(người dùng chốt 12/12/2026)*: tính toán, học thuộc dạng viết, từ vựng, ngoại ngữ, bài dịch, bài luận có luật thêm trong quy tắc chung, phần `dangBai`. Môn ngoại ngữ: đề là câu hỏi hoàn chỉnh bằng tiếng nước ngoài mà trả lời bằng tiếng Việt → `phanTram` tối đa 84. Câu trả lời bằng tiếng Anh: ngữ pháp được nhận xét riêng, không trừ điểm nội dung, trừ khi dạng bài kiểm tra ngữ pháp.
+- **Theo dạng bài** *(người dùng chốt 12/12/2026)*: tính toán, học thuộc dạng viết, từ vựng, ngoại ngữ, bài dịch, bài luận có luật thêm trong quy tắc chung, phần `dangBai`. Môn ngoại ngữ: đề là câu hỏi hoàn chỉnh bằng tiếng nước ngoài mà trả lời bằng tiếng Việt → `phanTram` tối đa 84. Quy trình, trình tự mà sai thứ tự → tối đa 84. Câu trả lời bằng tiếng Anh: ngữ pháp được nhận xét riêng, không trừ điểm nội dung, trừ khi dạng bài kiểm tra ngữ pháp.
 - **Bài luận chưa có thang điểm:** Gemini trả `khongCham: true`, chỉ nhận xét; người dùng tự chọn mức (`nguoiCham "tu-cham"`), không gửi Claude chấm lại.
 - **Chuyển cho hai bên bàn** (6.6; hết giới hạn hoặc lỗi → thư "cham-lai"; `choClaude: true` trong lượt) khi một trong các điều sau:
   - Người dùng bấm "Không đồng ý điểm".

@@ -17,6 +17,91 @@
 
 ## Nhật ký
 
+### 2026-12-12 18:16 · Claude · T36 bước 1: chốt bộ quy tắc chung sau lượt rà 2
+**Đã làm:**
+- Rà lượt Gemini: chỉ `TASKS.md` và `HANDOFF.md` đổi. Người dùng chốt 5 chỗ hai bên còn khác nhau; Claude sửa `apps-script/QuyTacChung.gs` và `SPEC.md` (6.2, 6.3) theo đó. Trả lời từng dòng ghi trong TASKS.md; 10 dòng ý kiến T36 chuyển "Xong" theo lời duyệt của người dùng.
+- Áp quy tắc mới vào 5 câu chấm thử lượt 2 (Claude tự tính): câu 1 trình bày thiếu bước 50 (Gemini 25, khó); câu 2 sai thứ tự 84 (88); câu 3 sai số nhiều 50; câu 4 là 100; câu 5 là 50. Không câu nào còn hai cách chấm, không câu nào cần bàn.
+**Chưa xong / còn lỗi:** chưa nối vào lệnh nào, chưa đưa lên máy chủ; 10 câu chấm thử sẽ được chấm thật ở bước 2, 3.
+**Cần người dùng:** duyệt thiết kế T36 bước 2.
+**Bên kia làm tiếp:** chưa đến lượt Gemini.
+
+### 2026-12-12 17:52 · Gemini · T36 bước 1 (lượt 2): rà `dangBai`, `nguPhap`, phản hồi lượt 1, chấm thử 5 dạng bài và trả lời thử 1 câu ngữ pháp
+**Đã làm:**
+- Đọc `SPEC.md` bản 0.11 (6.2, 6.3, 6.5, 6.6) và mục mới nhất của `HANDOFF.md`. Không sửa `apps-script/QuyTacChung.gs`, `SPEC.md` hay bất kỳ file code nào; không commit.
+- Xem 7 dòng `Claude:` trả lời T36 trong `TASKS.md` và đối chiếu với `QuyTacChung.gs`: đồng ý cả 7 (kể cả 3 chỗ Claude điều chỉnh khác đề xuất ở `cham`, `goiY`, `khiNaoBan`).
+- Rà kỹ hai phần mới (`dangBai`, `nguPhap`) và dòng 235 mới thêm ở `loDapAn`, chỉ nêu vấn đề làm đổi điểm, đổi màu, lộ đáp án hoặc làm người học hiểu sai (kèm câu thay thế), ghi vào mục **Yêu cầu giữa hai bên** của `TASKS.md` (3 dòng, mã `T36 lượt 2`).
+
+**5 câu chấm thử theo các dạng bài mới (`dangBai` + `nguPhap`):**
+
+1. **Câu 1 · Tính toán tự luận (Cấp 3 · Tài chính doanh nghiệp)**
+   - **Đề:** Một công ty vay ngân hàng 500 triệu đồng trong 2 năm với lãi suất đơn 8%/năm. Hãy trình bày từng bước để tính tiền lãi và tổng số tiền phải trả khi đáo hạn.
+   - **Đáp án gốc:** Bước 1: Tiền lãi 1 năm = 500 × 8% = 40 triệu đồng. Bước 2: Tiền lãi 2 năm = 40 × 2 = 80 triệu đồng. Bước 3: Tổng số tiền phải trả = 500 + 80 = 580 triệu đồng. Kết quả & kết luận: Tiền lãi 80 triệu đồng, tổng phải trả 580 triệu đồng.
+   - **Câu trả lời:** "Tiền lãi 80 triệu, tổng phải trả 580 triệu."
+   - **Chấm:** `phanTram: 25` · `saiBanChat: false` · `doKho: "kho"` · `doTinCay: 0,5`.
+   - **nhanXet:** "Đáp số tiền lãi và tổng phải trả đều đúng, nhưng đề yêu cầu trình bày từng bước mà bài làm chưa ghi các bước tính. Cần viết rõ tiền lãi mỗi năm, lãi 2 năm rồi cộng vốn gốc để ra tổng phải trả."
+   - **Chỗ phân vân:** `dangBai` dòng 115 ghi "Đề đòi trình bày, giải thích hoặc tính từng bước thì đáp số đúng được tối đa 50" nhưng không rõ là cho hẳn `50` (Vàng) hay tính theo số ý thiếu bước (`1/4 = 25`, Đỏ) rồi mới chặn ở 50. Hai cách hiểu đều hợp chữ hiện tại và nằm hai phía mốc 50 nên phải đặt `doKho: "kho"`, `doTinCay: 0,5`.
+
+2. **Câu 2 · Quy trình có thứ tự (Cấp 1 · Kế toán)**
+   - **Đề:** Nêu đúng trình tự 4 bước cơ bản của chu trình kế toán từ lúc phát sinh nghiệp vụ đến khi lập báo cáo tài chính.
+   - **Đáp án gốc:** (1) Thu thập và kiểm tra chứng từ kế toán; (2) Ghi sổ nhật ký chung (định khoản); (3) Chuyển số liệu sang sổ cái tài khoản (và lập bảng cân đối thử); (4) Thực hiện các bút toán điều chỉnh và lập báo cáo tài chính.
+   - **Câu trả lời:** "Bước 1: thu thập chứng từ kế toán. Bước 2: chuyển số liệu sang sổ cái. Bước 3: ghi sổ nhật ký chung. Bước 4: điều chỉnh cuối kỳ và lập báo cáo tài chính."
+   - **Chấm:** `phanTram: 88` (`3,5/4 = 87,5` làm tròn lên: đủ 4 bước, cần dời 1 bước nên 1 bước bị 0,5) · `saiBanChat: false` · `doKho: "thuong"` · `doTinCay: 0,9`.
+   - **nhanXet:** "Nêu đủ 4 bước nhưng đảo thứ tự giữa ghi sổ nhật ký chung và chuyển sang sổ cái. Nhớ trình tự thực tế: phải định khoản vào sổ nhật ký trước rồi mới chuyển số liệu sang sổ cái."
+   - **Chỗ phân vân:** Áp đúng `dangBai` dòng 122 hiện tại chỉ ra một con số là `88` (Xanh) nên không phân vân cách tính, nhưng kết quả lại bất hợp lý về màu: đề hỏi đúng trình tự, người học đảo ngược hai bước cốt lõi mà vẫn đạt Xanh (không bị hỏi lại và không vào Sổ lỗi).
+
+3. **Câu 3 · Từ vựng (Cấp 1 · Tiếng Anh chuyên ngành Tài chính)**
+   - **Đề:** Viết từ tiếng Anh có nghĩa là "nợ phải trả / nghĩa vụ tài chính" (số nhiều, thường dùng trên bảng cân đối kế toán).
+   - **Đáp án gốc:** `liabilities`
+   - **Câu trả lời:** `liability`
+   - **Chấm:** `phanTram: 50` (0,5/1) · `saiBanChat: false` · `doKho: "kho"` · `doTinCay: 0,5`.
+   - **nhanXet:** "Đúng gốc từ nhưng đề yêu cầu dạng số nhiều nên cần viết `liabilities`. Danh từ kết thúc bằng phụ âm + `y` đổi `y` thành `ies` khi chuyển sang số nhiều."
+   - **Chỗ phân vân:** `dangBai` dòng 126 chỉ phân biệt "sai chính tả nhẹ" (0,5) và "thành một từ khác" (0), chưa quy định trường hợp đúng gốc từ nhưng sai dạng từ / số ít–nhiều (`liability` vs `liabilities`). Nếu tính lỗi nhẹ được `50` (Vàng), nếu tính sai dạng yêu cầu thành từ khác thì `0` (Đỏ) — vượt mốc 50 nên phải đặt `doKho: "kho"`, `doTinCay: 0,5`.
+
+4. **Câu 4 · Câu hỏi tiếng Anh trả lời bằng tiếng Anh có lỗi ngữ pháp (Cấp 2 · Tiếng Anh chuyên ngành Tài chính)**
+   - **Đề:** Why is diversification important when building an investment portfolio?
+   - **Đáp án gốc:** (1) Spreading investments across different asset classes/securities reduces unsystematic (company-specific) risk; (2) Poor performance in one asset can be offset by better performance in others, leading to more stable returns over time.
+   - **Câu trả lời:** "Diversification is important because it help investor reduce unsystematic risk by put money in many different assets. When one asset lose value, other assets can perform good and keep return more stable."
+   - **Chấm:** `phanTram: 100` (đủ 2/2 ý nội dung; lỗi ngữ pháp không làm lệch nghĩa nên không trừ điểm theo `nguPhap` dòng 176) · `saiBanChat: false` · `doKho: "thuong"` · `doTinCay: 0,9`.
+   - **nhanXet:**
+     Nêu đủ cả hai ý về giảm rủi ro phi hệ thống và ổn định lợi suất khi phân bổ vào nhiều tài sản.
+     Ngữ pháp:
+     - "it help" / "one asset lose" → hòa hợp chủ ngữ – động từ (chủ ngữ số ít ngôi thứ 3 ở thì hiện tại đơn) → thêm `-s` thành "it helps", "one asset loses".
+     - "by put" → động từ đứng sau giới từ → sau giới từ `by` dùng dạng V-ing: "by putting".
+     - "perform good" → nhầm tính từ và trạng từ → bổ nghĩa cho động từ `perform` phải dùng trạng từ `well`: "perform well".
+   - **Chỗ phân vân:** Không có phân vân làm đổi điểm hay đổi màu; tách phần nội dung và phần "Ngữ pháp:" hoạt động rõ ràng theo `nguPhap` dòng 176–177.
+
+5. **Câu 5 · Dịch Việt sang Anh (Cấp 1 · Tiếng Anh chuyên ngành Tài chính)**
+   - **Đề:** Dịch câu sau sang tiếng Anh: "Ngân hàng trung ương tăng lãi suất để kiềm chế lạm phát."
+   - **Đáp án gốc:** "The central bank raises interest rates to curb inflation."
+   - **Câu trả lời:** "Central bank increase interest rate for control inflation."
+   - **Chấm:** `phanTram: 50` (1 câu = 1 ý; đủ nghĩa và đúng thuật ngữ nhưng sai ngữ pháp → 0,5 theo `dangBai` dòng 136) · `saiBanChat: false` · `doKho: "thuong"` · `doTinCay: 0,9`.
+   - **nhanXet:**
+     Dịch đúng nghĩa và đúng thuật ngữ, nhưng còn lỗi ngữ pháp nên chỉ được nửa điểm câu này. Cần xem lại cấu trúc chỉ mục đích "to + động từ nguyên mẫu" và chia động từ theo chủ ngữ số ít.
+     Ngữ pháp:
+     - "for control" → sai cấu trúc chỉ mục đích → dùng `to + động từ nguyên mẫu`: "to control".
+     - "Central bank increase" → thiếu mạo từ xác định và chia sai động từ ngôi thứ 3 số ít → sửa thành "The central bank increases".
+     - "interest rate" → danh từ đếm được số ít đứng một mình thiếu mạo từ → dùng số nhiều "interest rates" (hoặc "the interest rate").
+   - **Chỗ phân vân:** Về điểm số khá rõ (50, Vàng), nhưng lộ mâu thuẫn giữa `dangBai` dòng 136 và `nguPhap` dòng 177–178: câu này bị Vàng (sẽ vào Sổ lỗi) chỉ vì lỗi ngữ pháp, song `nguPhap` dòng 177 cấm ghi lỗi ngữ pháp vào `"sai"` còn dòng 178 chỉ ngoại lệ cho "Bài chuyên ngữ pháp" → khiến `saiGi` trên Sổ lỗi (SPEC 4.10) bị trống. Ngoài ra nếu câu vừa thiếu nghĩa vừa sai ngữ pháp thì dòng 136 chưa chốt là 0,5 hay 0.
+
+**Trả lời thử 1 câu hỏi ngữ pháp theo đúng khung `nguPhap` (mức B1):**
+
+- **Câu hỏi:** Khi nào dùng thì Hiện tại hoàn thành (Present Perfect) thay vì Quá khứ đơn (Past Simple)?
+- **1. Kết luận:** Dùng Hiện tại hoàn thành khi việc xảy ra trong quá khứ nhưng **không nêu mốc thời gian cụ thể** hoặc **vẫn còn liên quan, còn tiếp diễn tới hiện tại**; có mốc thời gian đã khép lại thì dùng Quá khứ đơn.
+- **2. Công thức:** `Chủ ngữ + have / has + V3/V-ed` *(phân từ hai — dạng động từ ở cột 3 bảng bất quy tắc, hoặc thêm `-ed`)*.
+- **3. Vì sao dùng như vậy:** Hiện tại hoàn thành nhấn mạnh **kết quả ở hiện tại** hoặc **trải nghiệm tính đến lúc nói**, chứ không đặt trọng tâm vào việc nó xảy ra lúc nào. (Lưu ý: tiếng Anh Mỹ hay dùng Quá khứ đơn với `just, already, yet`, nhưng khi viết bài hay đi thi bạn nên dùng Hiện tại hoàn thành để đúng chuẩn chung.)
+- **4. Ví dụ:**
+  - Đúng: `I have lost my key.` (Tôi đã làm mất chìa khóa — giờ vẫn chưa tìm thấy.)
+  - Đúng: `She has worked at this bank for three years.` (Cô ấy làm ở ngân hàng này 3 năm và hiện vẫn đang làm.)
+  - Sai: `I have visited Da Nang last year.` — Sai vì có mốc quá khứ đã chấm dứt (`last year`), phải đổi sang Quá khứ đơn (`visited`).
+- **5. Dấu hiệu nhận biết và cấu trúc dễ nhầm:**
+  - Dấu hiệu: `for + khoảng thời gian`, `since + mốc bắt đầu`, `already, yet, just, ever, never, so far, recently`.
+  - Dễ nhầm với **Quá khứ đơn** (`V2/V-ed`): Quá khứ đơn đi với mốc thời gian đã chấm dứt hoàn toàn (`yesterday, last week, in 2020, two days ago`) và hành động không còn tiếp diễn.
+- **6. Câu tự thử:** Điền dạng đúng của động từ trong ngoặc: `My company ________ (open) two new branches since 2023.`
+
+**Chưa xong / còn lỗi:** không (chỉ rà lượt 2 và ghi kết quả theo đúng phạm vi T36 bước 1).
+**Cần người dùng:** xem ý kiến `T36 lượt 2` trong `TASKS.md` và 5 câu chấm thử + 1 câu ngữ pháp ở trên trước khi Claude chốt `apps-script/QuyTacChung.gs` và trình duyệt bản cuối.
+**Bên kia làm tiếp:** Claude xem các ý kiến `T36 lượt 2` trong `TASKS.md`, chỉnh `apps-script/QuyTacChung.gs` (và bổ sung `SPEC.md` nếu cần), trình người dùng duyệt bản cuối rồi làm T36 bước 2.
+
 ### 2026-12-12 17:46 · Claude · T36 bước 1: thêm "Dạng bài" và "Ngữ pháp tiếng Anh" vào bộ quy tắc chung
 **Đã làm (người dùng đồng ý thêm cả hai phần):**
 - `apps-script/QuyTacChung.gs`: thêm phần `dangBai` (tính toán, học thuộc dạng viết, từ vựng, ngoại ngữ, bài dịch, bài luận) và phần `nguPhap`; phần `loDapAn` thêm một dòng để giải thích quy tắc ngữ pháp bằng ví dụ khác không bị coi là lộ.
