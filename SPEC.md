@@ -1,6 +1,6 @@
 # SPEC — Web học
 
-> Bản 0.14 · 13/12/2026 · Claude soạn, chờ người dùng duyệt. (0.3: luật chia phiên lịch [Ôn] mục 7; nguyên tắc rà chéo mục 2. 0.4: lượt Học 4.11–4.13, sửa/xóa câu Học, `giaiThichAI`. 0.5: đề xuất cải tiến chéo mục 2. 0.6: nguồn dữ liệu mục 3.3; đề xuất trong mọi lần trao đổi mục 2. 0.7: lượt Ôn 4.11, 4.12, 6.5, sổ lỗi `hoiLai`. 0.8: Sổ lỗi 4.10 — đóng lỗi, làm lại, `saiGi`, `loaiLoi`. 0.9: Rep 4.15, trường `rep`. 0.10: Góc hỏi 6.2; Claude và Gemini bàn với nhau 6.6, kho câu đã thống nhất 3.4, phiếu một lần 5.1. 0.11: chấm theo ý và theo dạng bài 6.3, hỗ trợ ngữ pháp tiếng Anh 6.2, soát câu tính toán 6.5. 0.12: người dùng chỉ định người trả lời 6.2, 6.6; gợi ý trắc nghiệm 6.1; gửi kèm đoạn đọc 6.3, 6.5. 0.13: chi tiết một lần bàn 6.6, kho 3.4, lệnh `moBan`/`xemBan`/`banLuan` 5.2. 0.14: nhật ký gọi Gemini 5.2, 5.4; ghi rõ khi giải thích chưa tra cứu nguồn 6.4.)
+> Bản 0.14 · 13/12/2026 · Claude soạn, chờ người dùng duyệt. (0.3: luật chia phiên lịch [Ôn] mục 7; nguyên tắc rà chéo mục 2. 0.4: lượt Học 4.11–4.13, sửa/xóa câu Học, `giaiThichAI`. 0.5: đề xuất cải tiến chéo mục 2. 0.6: nguồn dữ liệu mục 3.3; đề xuất trong mọi lần trao đổi mục 2. 0.7: lượt Ôn 4.11, 4.12, 6.5, sổ lỗi `hoiLai`. 0.8: Sổ lỗi 4.10 — đóng lỗi, làm lại, `saiGi`, `loaiLoi`. 0.9: Rep 4.15, trường `rep`. 0.10: Góc hỏi 6.2; Claude và Gemini bàn với nhau 6.6, kho câu đã thống nhất 3.4, phiếu một lần 5.1. 0.11: chấm theo ý và theo dạng bài 6.3, hỗ trợ ngữ pháp tiếng Anh 6.2, soát câu tính toán 6.5. 0.12: người dùng chỉ định người trả lời 6.2, 6.6; gợi ý trắc nghiệm 6.1; gửi kèm đoạn đọc 6.3, 6.5. 0.13: chi tiết một lần bàn 6.6, kho 3.4, lệnh `moBan`/`xemBan`/`banLuan` 5.2. 0.14: nhật ký gọi Gemini kèm lý do lỗi 5.2, 5.4; ghi rõ khi giải thích chưa tra cứu nguồn 6.4.)
 > Đây là luật chung của repo. Khi code, TASKS.md, HANDOFF.md hay lời dặn trong chat mâu thuẫn với file này thì **file này đúng**. Muốn đổi logic thì sửa SPEC.md trước, người dùng duyệt, rồi mới sửa code.
 
 ---
@@ -421,7 +421,7 @@ Chạy trong lớp dữ liệu (`du-lieu.js`, `thuat-toan.js`); giao diện ch�
 | `chamGemini` | Chấm tự luận (6.3) |
 | `raCauGemini` | Soạn câu theo cấp hoặc câu trắc nghiệm (6.5) |
 | `soanGiaiThich` | Soạn giải thích hai tầng (6.4) |
-| `nhatKyGemini` | **Chỉ đọc.** 60 lần gọi Gemini gần nhất: giờ, lệnh, mô hình, mã trả lời, số giây (5.4) |
+| `nhatKyGemini` | **Chỉ đọc.** Tối đa 60 lần gọi Gemini gần nhất: giờ, lệnh, mô hình, mã trả lời, số giây, lý do nếu lỗi (5.4) |
 | `guiClaude` | Thêm thư "hoi" vào hộp thư |
 | `guiChamLai` | Thêm thư "cham-lai" vào hộp thư |
 | `docHopThu` / `danhDauDaXem` | Đọc thư, đánh dấu đã xem |
@@ -441,7 +441,7 @@ Trình kích hoạt tự chạy: `saoLuuHangNgay` khoảng 03:00 — chép `webh
 
 ### 5.4 Bí mật
 
-- Script Properties giữ: `MA_BI_MAT`, `GEMINI_API_KEY`, `MO_HINH_SAU`, `MO_HINH_NHANH` (tên mô hình Gemini suy nghĩ sâu và nhẹ), `ID_FILE_DU_LIEU`, `ID_FILE_HOP_THU`, `ID_THU_MUC_SAO_LUU`, `ID_THU_MUC_THAM_CHIEU`. Máy chủ tự thêm `ID_FILE_SHEET` khi tạo Sheet lần đầu, `ID_FILE_KHO` khi tạo kho 3.4 lần đầu, `LUOT_BAN` (mốc giờ các lần bàn trong 7 ngày, 6.6 phần 5), `NHAT_KY_GEMINI` (60 lần gọi Gemini gần nhất để tìm chỗ chậm; không ghi câu hỏi, câu trả lời, khóa).
+- Script Properties giữ: `MA_BI_MAT`, `GEMINI_API_KEY`, `MO_HINH_SAU`, `MO_HINH_NHANH` (tên mô hình Gemini suy nghĩ sâu và nhẹ), `ID_FILE_DU_LIEU`, `ID_FILE_HOP_THU`, `ID_THU_MUC_SAO_LUU`, `ID_THU_MUC_THAM_CHIEU`. Máy chủ tự thêm `ID_FILE_SHEET` khi tạo Sheet lần đầu, `ID_FILE_KHO` khi tạo kho 3.4 lần đầu, `LUOT_BAN` (mốc giờ các lần bàn trong 7 ngày, 6.6 phần 5), `NHAT_KY_GEMINI` (tối đa 60 lần gọi Gemini gần nhất để tìm chỗ chậm, chỗ lỗi; lý do lỗi chỉ lấy mã và tên hạn mức của Google, không chép câu thông báo; không ghi câu hỏi, câu trả lời, khóa).
 - Thêm cho 6.6: `LINK_TAC_VU_CLAUDE`, `KHOA_TAC_VU_CLAUDE` (khóa chỉ kích hoạt được đúng một tác vụ). Người dùng tự tạo và tự dán. Máy chủ chỉ gửi khóa tới đúng địa chỉ kích hoạt của `api.anthropic.com`. Lời dặn của tác vụ: `apps-script/TacVuClaude.md`.
 - `luuLuot` nhận thêm `lichMongMuon`: danh sách sự kiện [Ôn] 7 ngày tới do `thuat-toan.js` tính (mục 7); máy chủ chỉ so và đồng bộ, không tự tính lịch.
 - Không đưa các giá trị này vào repo, Sheet, log hay câu trả lời gửi về web.

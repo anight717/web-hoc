@@ -32,7 +32,7 @@ function goiGemini_(moHinh, heThong, noiDung, tuyChon) {
     });
     ma = phanHoi.getResponseCode();
   } finally {
-    ghiNhatKyGemini_(moHinh, ma, Date.now() - batDau);
+    ghiNhatKyGemini_(moHinh, ma, Date.now() - batDau, ma && ma !== 200 ? lyDoLoi_(phanHoi) : '');
   }
 
   if (ma === 429) nem_('HET_LUOT', 'Gemini (' + moHinh + ') đã hết lượt miễn phí.');
@@ -62,16 +62,48 @@ function goiGemini_(moHinh, heThong, noiDung, tuyChon) {
 /* ---------- Nhật ký gọi Gemini (SPEC 5.4) ---------- */
 
 var GIU_NHAT_KY = 60;
+var DAI_NHAT_KY = 8000;   // mỗi thuộc tính tối đa 9 KB
 
 /**
- * Ghi một lần gọi: giờ xong, lệnh, mô hình, mã trả lời (0 = không gọi được), mili giây. Không ghi nội dung, không ghi khóa.
+ * Lý do lỗi ngắn, ví dụ "RESOURCE_EXHAUSTED; <tên hạn mức>=0; cho 30s". Chỉ lấy các trường mã của Google,
+ * không chép câu thông báo, vì câu đó có thể lặp lại nội dung đã gửi. Không đọc được thì trả chuỗi trống.
+ */
+function lyDoLoi_(phanHoi) {
+  try {
+    var loi = JSON.parse(phanHoi.getContentText()).error || {};
+    var sach = function (s) { return String(s === undefined || s === null ? '' : s).replace(/[^\w.\-]/g, '').slice(0, 70); };
+    var gioiHan = /\blimit: (\d+)/.exec(String(loi.message || ''));
+    var phan = [sach(loi.status)], cho = '', coMuc = false;
+    (Array.isArray(loi.details) ? loi.details : []).forEach(function (d) {
+      if (d.reason) phan.push(sach(d.reason));
+      (Array.isArray(d.violations) ? d.violations : []).slice(0, 2).forEach(function (v) {
+        var ten = sach(v.quotaId || String(v.quotaMetric || '').split('/').pop());
+        var muc = sach(v.quotaValue);
+        if (muc) coMuc = true;
+        if (ten) phan.push(ten + (muc ? '=' + muc : ''));
+      });
+      if (d.retryDelay) cho = 'cho ' + sach(d.retryDelay);
+    });
+    if (!coMuc && gioiHan) phan.push('limit=' + gioiHan[1].slice(0, 12));
+    phan.push(cho);
+    return phan.filter(Boolean).join('; ').slice(0, 200);
+  } catch (err) {
+    return '';
+  }
+}
+
+/**
+ * Ghi một lần gọi: giờ xong, lệnh, mô hình, mã trả lời (0 = không gọi được), mili giây, lý do nếu lỗi.
+ * Không ghi nội dung, không ghi khóa. Quá dài thì bỏ bớt dòng cũ nhất.
  * Không dùng khóa ghi: hai lệnh chạy cùng lúc có thể mất một dòng. Hỏng thì bỏ qua, không ảnh hưởng câu trả lời.
  */
-function ghiNhatKyGemini_(moHinh, ma, mili) {
+function ghiNhatKyGemini_(moHinh, ma, mili, lyDo) {
   try {
     var ds = docNhatKyGemini_();
-    ds.push([bayGio_(), LENH_DANG_CHAY, String(moHinh).slice(0, 40), ma, mili]);
-    PropertiesService.getScriptProperties().setProperty('NHAT_KY_GEMINI', JSON.stringify(ds.slice(-GIU_NHAT_KY)));
+    ds.push([bayGio_(), LENH_DANG_CHAY, String(moHinh).slice(0, 40), ma, mili].concat(lyDo ? [lyDo] : []));
+    ds = ds.slice(-GIU_NHAT_KY);
+    while (ds.length > 1 && JSON.stringify(ds).length > DAI_NHAT_KY) ds.shift();
+    PropertiesService.getScriptProperties().setProperty('NHAT_KY_GEMINI', JSON.stringify(ds));
   } catch (err) {
     console.error('Chưa ghi được nhật ký Gemini.');
   }
@@ -86,10 +118,10 @@ function docNhatKyGemini_() {
   }
 }
 
-/** Trả { cacLan: [{ gio, lenh, moHinh, ma, giay }] }, mới nhất trước. */
+/** Trả { cacLan: [{ gio, lenh, moHinh, ma, giay, lyDo }] }, mới nhất trước; lyDo trống khi không lỗi hoặc không rõ. */
 function lenhNhatKyGemini() {
   return { cacLan: docNhatKyGemini_().reverse().map(function (x) {
-    return { gio: x[0], lenh: x[1], moHinh: x[2], ma: x[3], giay: Math.round(x[4] / 100) / 10 };
+    return { gio: x[0], lenh: x[1], moHinh: x[2], ma: x[3], giay: Math.round(x[4] / 100) / 10, lyDo: x[5] || '' };
   }) };
 }
 

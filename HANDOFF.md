@@ -17,7 +17,26 @@
 
 ## Nhật ký
 
-### 2026-12-13 10:40 · Claude · T36 bước 3 (tiếp): năm sửa đổi cho phiên bản 6
+### 2026-12-13 10:25 · Claude · T36 bước 3 (tiếp): nhật ký Gemini ghi thêm lý do lỗi
+**Đã làm:**
+- `Gemini.gs`: lần gọi bị lỗi ghi thêm `lyDo` (mã lỗi, tên hạn mức, mức, thời gian chờ của Google). Không chép câu thông báo, tên dự án, câu hỏi hay khóa. Nhật ký quá dài thì bỏ dòng cũ nhất, nên có thể còn dưới 60 dòng.
+- `SPEC.md` 5.2, 5.4. Kiểm thử: năm bộ 43, 22, 10, 40 (thêm 4), 43 đều đạt; lặp 10 lần ba bộ dữ liệu, Gemini, bàn luận không lỗi.
+**Chưa xong / còn lỗi:** máy chủ vẫn phiên bản 6, chưa ghi lý do.
+**Cần người dùng:** duyệt commit, push, đưa lên máy chủ thành phiên bản 7 rồi gọi thử một giải thích.
+**Bên kia làm tiếp:** chưa đến lượt Gemini.
+
+### 2026-12-13 10:25 · Claude · T36 bước 3 (tiếp): máy chủ phiên bản 6, lời dặn mới cho tác vụ Claude
+**Đã làm:**
+- Đưa `Code.gs`, `Gemini.gs` (commit 2eec628) lên Apps Script, triển khai phiên bản 6 lúc 10:20. Tải lại đối chiếu: khớp GitHub; link ứng dụng web không đổi; không hiện bảng xin quyền.
+- Thay lời dặn trong tác vụ Claude trên claude.ai: khớp từng chữ với `TacVuClaude.md`; mô hình, mức suy nghĩ, môi trường, khóa giữ nguyên. Chưa chạy thử tác vụ với lời dặn mới.
+- Gọi thử từ trang thật: `ping` 1,5 giây; `soanGiaiThich` 18,9 giây, cuối phần Mở rộng ghi đúng câu "Chưa tra cứu nguồn…", không nêu tên sách; `nhatKyGemini` đọc được.
+**Chưa xong / còn lỗi:**
+- Nhật ký: lần gọi có tra Google bị từ chối ngay với mã 429 (0,1 giây); gọi lại cùng mô hình, không tra Google thì được (16,6 giây). Vậy lần thử này không có nguồn vì tra Google bị từ chối; chưa rõ hết lượt tạm thời hay khóa miễn phí không có quyền tra.
+- Chưa gặp lại lần chậm khoảng 41 giây, nên chưa kết luận được nguyên nhân.
+**Cần người dùng:** chọn việc kế tiếp.
+**Bên kia làm tiếp:** chưa đến lượt Gemini.
+
+### 2026-12-13 10:15 · Claude · T36 bước 3 (tiếp): năm sửa đổi cho phiên bản 6
 **Đã làm:**
 - `Gemini.gs`, `Code.gs`, `api.js`: ghi 60 lần gọi Gemini gần nhất (giờ, lệnh, mô hình, mã trả lời, số giây; không ghi nội dung, khóa) vào `NHAT_KY_GEMINI`; lệnh `nhatKyGemini` để đọc.
 - `Gemini.gs` (`soanGiaiThich`): không tra được nguồn thì bỏ dòng nguồn Gemini tự ghi, cuối phần Mở rộng ghi "Chưa tra cứu nguồn, viết theo kiến thức chung."

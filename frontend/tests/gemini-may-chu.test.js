@@ -28,6 +28,7 @@ const ctx = {
     if (t === 'MAT_MANG') throw new Error('mất mạng');
     if (t && t.coNguon) return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ candidates: [{
       content: { parts: [{ text: t.chu }] }, groundingMetadata: { groundingChunks: [{ web: { uri: 'https://vi.du/a', title: 'Trang A' } }] } }] }) };
+    if (t && t.maLoi) return { getResponseCode: () => t.maLoi, getContentText: () => typeof t.than === 'string' ? t.than : JSON.stringify(t.than) };
     if (typeof t === 'number') return { getResponseCode: () => t, getContentText: () => 'loi' };
     const chu = typeof t === 'string' ? t : JSON.stringify(t);
     return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ candidates: [{ content: { parts: [{ text: chu }] } }] }) };
@@ -260,7 +261,7 @@ kt('Nhật ký: ghi từng lần gọi kèm lệnh, mã trả lời, số giây;
   hangTra.push(503, 503, diem());
   assert.ok(goiLenh('chamGemini', cauCham).ok);
   giong(goiLenh('nhatKyGemini').ketQua.cacLan, [['sau', 200], ['nhanh', 503], ['sau', 503]].map(([moHinh, ma]) => (
-    { gio: '2026-12-12T00:00:00+07:00', lenh: 'chamGemini', moHinh, ma, giay: 12.3 })));
+    { gio: '2026-12-12T00:00:00+07:00', lenh: 'chamGemini', moHinh, ma, giay: 12.3, lyDo: '' })));
 });
 kt('Nhật ký: mất mạng vẫn ghi với mã 0 và lỗi vẫn báo ra', () => {
   hangTra.push('MAT_MANG'); assert.equal(goiLenh('chamGemini', cauCham).ok, false);
@@ -271,6 +272,30 @@ kt('Nhật ký: không chứa câu hỏi, câu trả lời, khóa hay mã bí m�
   goiLenh('chamGemini', Object.assign({}, cauCham, { cauHoi: 'câu hỏi riêng', traLoi: 'trả lời riêng' }));
   assert.ok(!/riêng|khoa-gia|ma-gia/.test(thuocTinh.NHAT_KY_GEMINI));
   giong(goiLenh('nhatKyGemini', null, 'sai').loi, 'SAI_MA');
+});
+const LOI_429 = { error: { code: 429, status: 'RESOURCE_EXHAUSTED', message: 'Quota exceeded, limit: 0. câu hỏi riêng khoa-gia', details: [
+  { '@type': 'QuotaFailure', violations: [{ quotaMetric: 'google.com/so_lan_tra', quotaId: 'TraGoogle-FreeTier', quotaValue: '0', quotaDimensions: { project: 'du-an-rieng' } }] },
+  { '@type': 'RetryInfo', retryDelay: '30s' }] } };
+const lyDoCua = (than) => { hangTra.push({ maLoi: 429, than }, diem()); assert.ok(goiLenh('chamGemini', cauCham).ok); return goiLenh('nhatKyGemini').ketQua.cacLan[1].lyDo; };
+kt('Nhật ký: lỗi thì ghi lý do ngắn, không chép câu thông báo hay tên dự án', () => {
+  giong(lyDoCua(LOI_429), 'RESOURCE_EXHAUSTED; TraGoogle-FreeTier=0; cho 30s');
+  assert.ok(!/riêng|rieng|khoa-gia/.test(thuocTinh.NHAT_KY_GEMINI));
+  giong(goiLenh('nhatKyGemini').ketQua.cacLan[0].lyDo, '');
+});
+kt('Nhật ký: lỗi thiếu chi tiết thì ghi phần có; nội dung lạ thì để trống, lệnh vẫn chạy', () => {
+  giong(lyDoCua({ error: { status: 'RESOURCE_EXHAUSTED', message: 'x, limit: 20, model: y' } }), 'RESOURCE_EXHAUSTED; limit=20');
+  giong(lyDoCua({ error: { status: 'A', details: [{ reason: 'B' }, { violations: [{ quotaMetric: 'google.com/c' }] }] } }), 'A; B; c');
+  giong(['<html>', 'null', { error: { details: [null] } }, {}, { error: { details: 'x' } }].map(lyDoCua), ['', '', '', '', '']);
+});
+kt('Nhật ký: nhiều lỗi dài thì bỏ bớt dòng cũ, vẫn vừa 9 KB và giữ dòng mới nhất', () => {
+  const dai = { error: { status: 'S'.repeat(300), details: [{ reason: 'R'.repeat(300) }, { reason: 'T'.repeat(300) }] } };
+  for (let i = 0; i < 70; i++) lyDoCua(dai);
+  const ds = goiLenh('nhatKyGemini').ketQua.cacLan;
+  assert.ok(ds.length > 30 && ds.length < 60, 'còn ' + ds.length); giong([ds[0].ma, ds[1].lyDo.length], [200, 200]);
+});
+kt('Nhật ký: đọc được dòng của phiên bản trước chưa có lý do', () => {
+  thuocTinh.NHAT_KY_GEMINI = '[["g","l","m",429,100]]';
+  giong(goiLenh('nhatKyGemini').ketQua.cacLan, [{ gio: 'g', lenh: 'l', moHinh: 'm', ma: 429, giay: 0.1, lyDo: '' }]);
 });
 kt('Nhật ký: giữ 60 lần gần nhất, tên mô hình dài vẫn vừa 9 KB', () => {
   thuocTinh.MO_HINH_SAU = 'mo-hinh-'.repeat(20);
