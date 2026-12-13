@@ -89,18 +89,38 @@
 </section>
 
 <section>
-  <h2>6. Góc hỏi</h2>
-  <label><input type="checkbox" id="ghDangLam" style="width:auto"> Đang làm câu hiện tại</label>
-  <textarea id="ghCau" placeholder="Hỏi bất cứ điều gì"></textarea>
-  <button onclick="hoi()">Hỏi Gemini</button>
-  <button onclick="guiClaude()">Gửi Claude</button>
-  <pre id="outHoi"></pre>
+  <h2>6. Góc hỏi (lớp dữ liệu goc-hoi.js, T37)</h2>
+  <p>Câu Học dưới đây lấy từ dữ liệu thật nhưng <b>không lưu kết quả</b>: bấm "Bỏ lượt" khi thử xong. Đang có lượt dở ở web thật thì nút "Hiện câu Học" sẽ báo lỗi và không đụng tới lượt đó.</p>
+  <div class="hang">
+    <div><label>Môn</label><select class="chonMon" id="gMon"></select></div>
+    <div><label>Điểm tự cho khi bấm "Trả lời"</label><input id="gDiem" type="number" value="50"></div>
+  </div>
+  <button onclick="gHienCau()">Hiện câu Học</button>
+  <button onclick="gTraLoi()">Trả lời (tự cho điểm)</button>
+  <button onclick="gNhoCham()">Nhờ Gemini chấm</button>
+  <button onclick="gXemDapAn()">Xem đáp án</button>
+  <button onclick="gBoLuot()">Bỏ lượt, không lưu</button>
+  <textarea id="gBaiLam" placeholder="Bài làm cho câu đang hiện"></textarea>
+  <pre id="gCau">Chưa hiện câu nào.</pre>
+  <hr>
+  <textarea id="gHoi" placeholder="Hỏi bất cứ điều gì, hoặc gõ lệnh: Phiên này Claude phụ trách" oninput="gVeTruoc()"></textarea>
+  <div class="hang">
+    <div><label>Người trả lời câu này</label><select id="gNguoi" onchange="gVeTruoc()"><option value="">Theo phiên</option><option value="gemini">Gemini</option><option value="claude">Claude</option></select></div>
+    <div><label><input type="checkbox" id="gKy" style="width:auto" onchange="gVeTruoc()"> Hỏi kỹ (hai bên bàn, tốn một lần bàn)</label></div>
+  </div>
+  <p id="gTruoc"></p>
+  <button onclick="gGui()">Hỏi</button>
+  <button onclick="gViSao()" id="gNutViSao">Chưa hiểu vì sao sai (tốn một lần bàn)</button>
+  <button onclick="gGuiClaude()">Gửi Claude (thư)</button>
+  <button onclick="WebHocGocHoi.cuocMoi()">Cuộc mới</button>
+  <p id="gBao" class="loi"></p>
+  <div id="gTin"></div>
 </section>
 
 <section>
   <h2>7. Hộp thư Claude</h2>
-  <button onclick="docThu()">Đọc hộp thư</button>
-  <pre id="outThu"></pre>
+  <button onclick="gTaiThu()">Đọc hộp thư</button>
+  <div id="gThu"></div>
 </section>
 
 <section>
@@ -127,6 +147,8 @@
 <script src="config.js"></script>
 <script src="thuat-toan.js"></script>
 <script src="api.js"></script>
+<script src="du-lieu.js"></script>
+<script src="goc-hoi.js"></script>
 <script>
 'use strict';
 var D = null;          // dữ liệu tải từ máy chủ
@@ -156,7 +178,8 @@ function taiLai() {
     $('cfNganSach').value = c.nganSach || 60; $('cfTran').value = c.tran || 240;
     $('cfGioNgung').value = c.gioNgung || '22:30'; $('cfLop').value = JSON.stringify(c.lop || {});
     veMon();
-  }, function (e) { baoLoi('outKetNoi', e); });
+    return WebHocDuLieu.taiLai();
+  }).catch(function (e) { baoLoi('outKetNoi', e); });
 }
 
 function guiLai() {
@@ -433,55 +456,102 @@ function ketThucLuot() {
   });
 }
 
-/* ================= Góc hỏi, hộp thư ================= */
+/* ================= Góc hỏi, hộp thư (qua WebHocGocHoi) ================= */
 
-var lichSuHoi = [];
-function boiCanhHienTai() {
-  var x = L && L.hang && L.hang[0];
-  if (!x) return {};
-  var m = x.muc || {}, c = x.cau || {};
-  return { monTen: D.mon[L.monId].ten, chuDe: m.chuDe || c.chuDe, tieuDe: c.cauHoi || m.tieuDe, dapAnGoc: m.dapAnGoc || dapAnCua(c) };
+var gL = null;   // lượt Học thử, không bao giờ gọi ketThuc()
+function gLam(fn) { $('gBao').textContent = ''; try { return fn(); } catch (e) { $('gBao').textContent = e.thongBao || e.message; } }
+function gLoi(e) { $('gBao').textContent = (e.ma ? e.ma + ': ' : '') + (e.thongBao || e.message); }
+function gKetQua(kq) { ra('gCau', 'ĐÃ GHI (chỉ trong lượt thử): ' + JSON.stringify(kq, null, 1)); }
+
+function gHienCau() {
+  gLam(function () {
+    gL = gL || WebHocDuLieu.batDauLuotHoc($('gMon').value);
+    var c = gL.cauHienTai();
+    ra('gCau', c ? (c.laHoiLai ? '[Hỏi lại] ' : '') + c.cau.cauHoi + (c.laTracNghiem ? '\n' + c.cau.luaChon.join('\n') : '') : 'Hết câu.');
+  });
+}
+function gBai(them) { return Object.assign({ traLoi: $('gBaiLam').value || 'bài làm thử', chacChan: 'chac' }, them); }
+function gTraLoi() {
+  gLam(function () {
+    var c = gL.cauHienTai();
+    gKetQua(gL.traLoi(c.laTracNghiem ? { chon: 0, chacChan: 'chac' }
+      : gBai({ cham: { phanTram: +$('gDiem').value, saiBanChat: false, nguoiCham: 'gemini', nhanXet: 'Điểm thử, nhập tay.' } })));
+  });
+}
+function gNhoCham() {
+  gLam(function () {
+    gL.chamTuLuan($('gBaiLam').value).then(function (k) { gKetQua(gL.traLoi(gBai({ cham: k }))); $('gCau').textContent += '\n' + (k.nhanXet || ''); }, gLoi).catch(gLoi);
+  });
+}
+function gXemDapAn() { gLam(function () { gKetQua(gL.xemDapAn($('gBaiLam').value, null)); }); }
+function gBoLuot() { gLam(function () { if (gL) gL.huy(); gL = null; ra('gCau', 'Đã bỏ lượt, không lưu gì.'); }); }
+
+function gTuyChon() { return { hoiKy: $('gKy').checked, chiDinh: $('gNguoi').value || null }; }
+function gVeTruoc() {
+  var x = WebHocGocHoi.xemTruoc($('gHoi').value, gTuyChon()), con = WebHocGocHoi.conLaiBan();
+  $('gTruoc').textContent = (x.phien ? 'Lệnh: cả phiên do ' + WebHocGocHoi.tenNguoi(x.phien) + '.' : 'Sẽ trả lời: ' + WebHocGocHoi.tenNguoi(x.nguoi) + '.') +
+    ' Phiên: ' + WebHocGocHoi.tenNguoi(WebHocGocHoi.phien()) + '.' +
+    (x.dangLam ? ' Đang làm: "' + x.dangLam.tieuDe + '".' : ' Không đang làm câu nào.') +
+    (x.seHaVang ? ' HỎI THÌ CÂU NÀY TỐI ĐA VÀNG.' : '') + (x.dangChan ? ' Câu hỏi trước chưa xong.' : '') +
+    (con ? ' Còn ' + con.namGio + ' lần bàn trong 5 giờ, ' + con.bayNgay + ' trong 7 ngày.' : '');
+  $('gNutViSao').disabled = !WebHocGocHoi.coTheHoiViSaoSai();
+}
+function gGui() { gLam(function () { WebHocGocHoi.hoi($('gHoi').value, gTuyChon()); $('gHoi').value = ''; gVeTruoc(); }); }
+function gViSao() { gLam(function () { WebHocGocHoi.hoiViSaoSai(); }); }
+function gGuiClaude() {
+  WebHocGocHoi.guiClaude($('gHoi').value).then(function (k) { $('gBao').textContent = 'Đã gửi Claude (' + k.id + ').'; }, gLoi);
 }
 
-function hoi() {
-  var cau = $('ghCau').value.trim(), dangLam = $('ghDangLam').checked;
-  if (!cau) return;
-  WebHocAPI.hoiGemini({ cauHoiNguoiDung: cau, lichSuHoi: lichSuHoi, dangLamCau: dangLam, boiCanh: boiCanhHienTai() })
-    .then(function (k) {
-      if (k.canXacNhan && !confirm(k.thongBao)) return ra('outHoi', 'Đã hủy, không xem đáp án.');
-      return k.canXacNhan ? WebHocAPI.hoiGemini({ maXacNhan: k.maXacNhan }).then(function (k2) { danhDauLuot('do'); return k2; }) : k;
-    })
-    .then(function (k) {
-      if (!k || !k.traLoi) return;
-      if (dangLam) danhDauLuot('goi-y');
-      lichSuHoi.push({ vai: 'nguoi', noiDung: cau }, { vai: 'gemini', noiDung: k.traLoi });
-      ra('outHoi', k.traLoi);
-    }, function (e) { baoLoi('outHoi', e); });
+function gPhanTu(the, lop, chu) { var e = document.createElement(the); if (lop) e.className = lop; if (chu) e.textContent = chu; return e; }
+function gNut(cha, chu, fn) { var b = gPhanTu('button', '', chu); b.onclick = function () { gLam(fn); }; cha.appendChild(b); }
+var G_LUA = { 'thu-lai': 'Thử lại', gemini: 'Để Gemini trả lời', claude: 'Để Claude trả lời', 'gui-thu': 'Gửi thư', 'de-sau': 'Để sau' };
+
+function gVeTin() {
+  var G = WebHocGocHoi, khung = $('gTin');
+  khung.textContent = '';
+  G.tin().reverse().forEach(function (t) {
+    var o = gPhanTu('div', 'the');
+    o.dataset.trangThai = t.trangThai;
+    o.appendChild(gPhanTu('b', '', t.hoi));
+    o.appendChild(gPhanTu('div', '', '[' + t.trangThai + (t.lyDo ? ' · ' + t.lyDo : '') + (t.conCho ? ' · còn chờ Claude' : '') + '] ' +
+      (t.nguoiTraLoi ? 'Trả lời: ' + G.tenNguoi(t.nguoiTraLoi) : 'Hỏi: ' + G.tenNguoi(t.nguoi)) +
+      (t.nhan === 'chua-phan-bien' ? ' · chưa được Claude phản biện' : t.nhan === 'chua-doi-chieu' ? ' · chưa được Gemini đối chiếu' : '') +
+      (t.thongNhat === false ? ' · hai bên còn lệch' : '')));
+    if (t.thongBao) o.appendChild(gPhanTu('div', 'vang', t.thongBao));
+    if (t.traLoi) o.appendChild(gPhanTu('pre', '', t.traLoi));
+    if (t.diemLech.length) o.appendChild(gPhanTu('pre', '', 'Điểm lệch: ' + JSON.stringify(t.diemLech, null, 1)));
+    if (t.trangThai === 'cho-xac-nhan') {
+      gNut(o, t.canNhanDo ? 'Xem ngay, nhận Đỏ' : 'Xem câu trả lời', function () {
+        G.dongYDo(t.id, $('gBaiLam').value).then(function (k) { if (k.ketQua) gKetQua(k.ketQua); }).catch(gLoi);
+      });
+      if (t.canNhanDo) gNut(o, 'Xem sau khi trả lời xong', function () { G.xemSau(t.id); });
+    }
+    if (t.coBanMoi) gNut(o, 'Xem bản hai bên đã bàn', function () { G.xemBanMoi(t.id); });
+    t.luaChon.forEach(function (l) { gNut(o, G_LUA[l], function () { G.chonTiep(t.id, l); }); });
+    if (['dang-hoi', 'dang-ban', 'dang-lay', 'cho-xac-nhan', 'cho-lam-xong'].indexOf(t.trangThai) >= 0) gNut(o, 'Bỏ qua', function () { G.boQua(t.id); });
+    khung.appendChild(o);
+  });
+  gVeTruoc();
 }
 
-/* Hỏi khi đang làm câu: tối đa Vàng; lộ đáp án: Đỏ (xử lý như xem đáp án ở lần nộp). */
-function danhDauLuot(loai) {
-  var x = L && L.hang && L.hang[0];
-  if (!x) return;
-  if (loai === 'goi-y') x.dungGoiY = true;
-  if (loai === 'do') { x.dungGoiY = true; x.buocDo = true; }
+function gTaiThu() { WebHocGocHoi.taiThu().catch(gLoi); }
+function gVeThu() {
+  var khung = $('gThu'), ds = WebHocGocHoi.thu() || [];
+  khung.textContent = '';
+  khung.appendChild(gPhanTu('p', '', ds.length + ' thư, ' + WebHocGocHoi.soThuMoi() + ' trả lời chưa xem.'));
+  ds.forEach(function (t) {
+    var o = gPhanTu('div', 'the', '[' + (t.daTraLoi ? 'đã trả lời' : 'chờ') + (t.daXem ? ' · đã xem' : '') + '] ' + t.loai + ' · ' + t.cauHoi);
+    if (t.biAn) o.appendChild(gPhanTu('div', 'vang', 'Thư về câu đang làm, trả lời xong mới hiện.'));
+    if (t.traLoi) o.appendChild(gPhanTu('pre', '', t.traLoi));
+    if (t.daTraLoi && !t.daXem && !t.biAn) gNut(o, 'Đánh dấu đã xem', function () { WebHocGocHoi.danhDauDaXem(t.id).catch(gLoi); });
+    khung.appendChild(o);
+  });
 }
 
-function guiClaude() {
-  var cau = $('ghCau').value.trim();
-  if (!cau) return;
-  var b = boiCanhHienTai();
-  WebHocAPI.guiClaude({ monId: L ? L.monId : null, cauHoi: cau, boiCanh: { cauDangXem: b, traoDoiGemini: lichSuHoi } })
-    .then(function (k) { ra('outHoi', 'Đã gửi Claude (' + k.id + '). Claude trả lời khi bạn mở chat.'); }, function (e) { baoLoi('outHoi', e); });
-}
-
-function docThu() {
-  WebHocAPI.docHopThu(false).then(function (k) {
-    ra('outThu', k.thu.map(function (t) {
-      return '[' + t.trangThai + (t.daXem ? ' · đã xem' : '') + '] ' + t.loai + ' · ' + t.cauHoi + (t.traLoi ? '\n  → ' + t.traLoi : '');
-    }).join('\n\n') || 'Hộp thư trống.');
-  }, function (e) { baoLoi('outThu', e); });
-}
+WebHocGocHoi.on('doi', gVeTin);
+WebHocGocHoi.on('thu', gVeThu);
+WebHocDuLieu.on('doi-mau-cau', function (x) { ra('outLuot', 'Góc hỏi vừa đổi màu câu thử: ' + x.mau); $('gCau').textContent += '\n→ Góc hỏi: ' + (x.mau === 'do' ? 'ghi Đỏ' : 'tối đa Vàng'); });
+gVeTin();
 
 /* ================= Rep ================= */
 
@@ -508,7 +578,7 @@ function xemLich() { if (D) ra('outLich', ThuatToan.tinhLichMongMuon(D)); }
 /* Mở trang: báo lượt dở và lượt chưa gửi */
 (function () {
   var dang = WebHocAPI.docBanTam();
-  if (dang) ra('outLuot', 'Có một lượt đang làm dở từ lần trước (' + dang.loai + ', ' + dang.hang.length + ' câu còn lại).');
+  if (dang) ra('outLuot', 'Có một lượt đang làm dở từ lần trước (' + dang.loai + ', ' + (dang.hang || dang.hangDoi || []).length + ' câu còn lại).');
   if (WebHocAPI.coMaBiMat()) taiLai();
 })();
 </script>

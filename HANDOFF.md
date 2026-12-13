@@ -17,6 +17,18 @@
 
 ## Nhật ký
 
+### 2026-12-13 18:20 · Claude · T37 viết xong
+**Đã làm:**
+- `frontend/goc-hoi.js` (mới): `WebHocGocHoi` gửi câu hỏi, chọn người trả lời, lệnh gõ, theo dõi lần bàn, "Xem sau khi trả lời xong", "Chưa hiểu vì sao sai", lưu trao đổi, hộp thư.
+- `frontend/du-lieu.js`: `cauDangLam()`; sự kiện `cau-dang-lam`, `doi-mau-cau`. `cauHienTai()` đánh dấu câu đã hiện. Câu đã đóng từ Góc hỏi mà gọi `traLoi`/`xemDapAn` thì báo lỗi, không ghi nhầm sang câu kế.
+- `frontend/api.js`: đăng xuất mã thì xóa luôn trao đổi Góc hỏi.
+- `frontend/thu-nghiem.html`: mục 6, 7 dùng `WebHocGocHoi`, không lưu kết quả câu thử. Sửa lỗi cũ: trang dừng khi web thật còn lượt dở.
+- `SPEC.md` bản 0.18, `CLAUDE.md`, `TASKS.md`. Trong SPEC 6.2 có 6 dòng Claude bổ sung, người dùng đã duyệt.
+- Kiểm thử: Góc hỏi 19 (mới), lớp dữ liệu 22 (lặp 10 lần), thuật toán 43, thư viện 10, Gemini 45, bàn luận 47. Chạy trên Edge với máy chủ giả: trang thử; Học, Ôn, "Làm lại" trên giao diện thật vẫn như cũ.
+**Chưa xong / còn lỗi:** chưa thử với máy chủ thật (cần đưa lên GitHub Pages). Hai chỗ còn nợ của T36 (mục 17:58) kiểm tra cùng lúc đó.
+**Cần người dùng:** không; đã duyệt commit, push và thử thật (khoảng 2 lượt bàn).
+**Bên kia làm tiếp:** T19 chờ T37 xong. Yêu cầu cho T19 đã ghi ở "Yêu cầu giữa hai bên".
+
 ### 2026-12-13 17:59 · Claude · T36 xong
 **Đã làm:**
 - Người dùng đồng ý chuyển T36 sang "Xong". Máy chủ đang chạy phiên bản 14.

@@ -33,7 +33,7 @@ Thứ bậc luật khi mâu thuẫn: plugin Cố vấn học tập → `SPEC.md`
 
 ## Phân vai Claude – Gemini
 
-- **Claude** giữ logic, thuật toán, máy chủ, lớp dữ liệu, rà soát: `apps-script/`, `frontend/api.js`, `config.js`, `thuat-toan.js`, `du-lieu.js`, `thu-nghiem.html`, `frontend/tests/`, `SPEC.md`, `README.md`, `CLAUDE.md`, `.claude/`.
+- **Claude** giữ logic, thuật toán, máy chủ, lớp dữ liệu, rà soát: `apps-script/`, `frontend/api.js`, `config.js`, `thuat-toan.js`, `du-lieu.js`, `goc-hoi.js`, `thu-nghiem.html`, `frontend/tests/`, `SPEC.md`, `README.md`, `CLAUDE.md`, `.claude/`.
 - **Gemini** (Antigravity, cùng thư mục này) giữ giao diện: `frontend/index.html`, `frontend/giao-dien/`. Claude **không sửa** các file này — `.claude/settings.json` chặn bằng cấu hình.
 - Chung: `TASKS.md`, `HANDOFF.md` (mục mới ở trên cùng, không xóa mục cũ).
 - Lỗi của ai người đó sửa. Thấy lỗi bên kia → ghi "Yêu cầu giữa hai bên" (TASKS). Đề xuất chéo → "Đề xuất cải tiến".
@@ -56,7 +56,7 @@ Thứ bậc luật khi mâu thuẫn: plugin Cố vấn học tập → `SPEC.md`
 
 ## Kiểm thử
 
-- `node frontend/tests/thuat-toan.test.js` · `node frontend/tests/du-lieu.test.js` (có xáo ngẫu nhiên → chạy lặp 8–15 lần) · `node frontend/tests/thu-vien-may-chu.test.js` · `node frontend/tests/gemini-may-chu.test.js` (các lệnh Gemini, Gemini giả) · `node frontend/tests/ban-luan-may-chu.test.js` (Claude và Gemini bàn với nhau, cả hai giả).
+- `node frontend/tests/thuat-toan.test.js` · `node frontend/tests/du-lieu.test.js` (có xáo ngẫu nhiên → chạy lặp 8–15 lần) · `node frontend/tests/goc-hoi.test.js` (Góc hỏi, máy chủ giả, đồng hồ giả) · `node frontend/tests/thu-vien-may-chu.test.js` · `node frontend/tests/gemini-may-chu.test.js` (các lệnh Gemini, Gemini giả) · `node frontend/tests/ban-luan-may-chu.test.js` (Claude và Gemini bàn với nhau, cả hai giả).
 - Playwright: phục vụ thư mục repo bằng máy chủ tĩnh cục bộ, chặn mọi yêu cầu tới `script.google.com` bằng `page.route` và trả dữ liệu giả; đặt `localStorage['webhoc.maBiMat']` giả trong `addInitScript`. Tab Rep: dùng `page.clock` để tua giờ, chờ phản hồi máy chủ giả xong rồi mới tua.
 - Playwright cài toàn cục (gọi qua `npm root -g`), chạy bằng Edge có sẵn: `chromium.launch({ channel: 'msedge' })`. Chromium đi kèm không có chữ ký số nên bị Smart App Control của Windows chặn; không tắt Smart App Control, không tải lại Chromium.
 - Script và ảnh chạy thử để ngoài repo (thư mục tạm), không commit.

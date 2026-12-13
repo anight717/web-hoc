@@ -1,6 +1,6 @@
 # SPEC — Web học
 
-> Bản 0.17 · 13/12/2026 · Claude soạn, chờ người dùng duyệt. (0.3: luật chia phiên lịch [Ôn] mục 7; nguyên tắc rà chéo mục 2. 0.4: lượt Học 4.11–4.13, sửa/xóa câu Học, `giaiThichAI`. 0.5: đề xuất cải tiến chéo mục 2. 0.6: nguồn dữ liệu mục 3.3; đề xuất trong mọi lần trao đổi mục 2. 0.7: lượt Ôn 4.11, 4.12, 6.5, sổ lỗi `hoiLai`. 0.8: Sổ lỗi 4.10 — đóng lỗi, làm lại, `saiGi`, `loaiLoi`. 0.9: Rep 4.15, trường `rep`. 0.10: Góc hỏi 6.2; Claude và Gemini bàn với nhau 6.6, kho câu đã thống nhất 3.4, phiếu một lần 5.1. 0.11: chấm theo ý và theo dạng bài 6.3, hỗ trợ ngữ pháp tiếng Anh 6.2, soát câu tính toán 6.5. 0.12: người dùng chỉ định người trả lời 6.2, 6.6; gợi ý trắc nghiệm 6.1; gửi kèm đoạn đọc 6.3, 6.5. 0.13: chi tiết một lần bàn 6.6, kho 3.4, lệnh `moBan`/`xemBan`/`banLuan` 5.2. 0.14: nhật ký gọi Gemini kèm lý do lỗi 5.2, 5.4; ghi rõ khi giải thích chưa tra cứu nguồn 6.4; không tra Google, giải thích dùng mô hình nhẹ trước 6, 6.4. 0.15: Claude tìm web khi bàn 6.6; giờ có lại lượt Gemini 6. 0.16: "Chưa hiểu vì sao sai" 6.3, 6.6. 0.17: mô hình dự phòng cho gợi ý, Góc hỏi, giải thích 6.)
+> Bản 0.18 · 13/12/2026 · Claude soạn, chờ người dùng duyệt. (0.3: luật chia phiên lịch [Ôn] mục 7; nguyên tắc rà chéo mục 2. 0.4: lượt Học 4.11–4.13, sửa/xóa câu Học, `giaiThichAI`. 0.5: đề xuất cải tiến chéo mục 2. 0.6: nguồn dữ liệu mục 3.3; đề xuất trong mọi lần trao đổi mục 2. 0.7: lượt Ôn 4.11, 4.12, 6.5, sổ lỗi `hoiLai`. 0.8: Sổ lỗi 4.10 — đóng lỗi, làm lại, `saiGi`, `loaiLoi`. 0.9: Rep 4.15, trường `rep`. 0.10: Góc hỏi 6.2; Claude và Gemini bàn với nhau 6.6, kho câu đã thống nhất 3.4, phiếu một lần 5.1. 0.11: chấm theo ý và theo dạng bài 6.3, hỗ trợ ngữ pháp tiếng Anh 6.2, soát câu tính toán 6.5. 0.12: người dùng chỉ định người trả lời 6.2, 6.6; gợi ý trắc nghiệm 6.1; gửi kèm đoạn đọc 6.3, 6.5. 0.13: chi tiết một lần bàn 6.6, kho 3.4, lệnh `moBan`/`xemBan`/`banLuan` 5.2. 0.14: nhật ký gọi Gemini kèm lý do lỗi 5.2, 5.4; ghi rõ khi giải thích chưa tra cứu nguồn 6.4; không tra Google, giải thích dùng mô hình nhẹ trước 6, 6.4. 0.15: Claude tìm web khi bàn 6.6; giờ có lại lượt Gemini 6. 0.16: "Chưa hiểu vì sao sai" 6.3, 6.6. 0.17: mô hình dự phòng cho gợi ý, Góc hỏi, giải thích 6. 0.18: lớp dữ liệu Góc hỏi `goc-hoi.js` mục 2, cách tính câu đang làm và "Xem sau khi trả lời xong" 6.2.)
 > Đây là luật chung của repo. Khi code, TASKS.md, HANDOFF.md hay lời dặn trong chat mâu thuẫn với file này thì **file này đúng**. Muốn đổi logic thì sửa SPEC.md trước, người dùng duyệt, rồi mới sửa code.
 
 ---
@@ -59,6 +59,7 @@ Khi plugin đổi luật → Claude cập nhật SPEC.md → người dùng duy�
 | `frontend/config.js` | Claude. Chỉ chứa link máy chủ |
 | `frontend/thuat-toan.js` | Claude. Gemini chỉ **gọi** |
 | `frontend/du-lieu.js` | Claude. Lớp dữ liệu chung cho các tab; Gemini chỉ **gọi** |
+| `frontend/goc-hoi.js` | Claude. Lớp dữ liệu Góc hỏi, lần bàn, hộp thư; Gemini chỉ **gọi** |
 | `frontend/thu-nghiem.html` | Claude. Trang thử chức năng, Gemini không sửa |
 | `frontend/` phần còn lại | Gemini |
 
@@ -486,7 +487,26 @@ Gemini API **gói miễn phí**, chỉ gọi qua máy chủ. Mô hình suy nghĩ
    - Lộ phần lớn (từ một nửa số ý chính trở lên, cộng dồn các lần hỏi trong cùng câu) → cảnh báo như điểm 3.
    - Không kiểm tra được → cảnh báo như lộ phần lớn.
 5. **Đang ở lần hỏi lại:** màu đã chấm lần đầu không đổi; xem đáp án thì lần hỏi lại tính sai.
-6. **Lưu trao đổi:** trên trình duyệt này, đến khi bấm "Cuộc mới" hoặc đăng xuất mã.
+6. **Lưu trao đổi:** trên trình duyệt này, đến khi bấm "Cuộc mới" hoặc đăng xuất mã. Giữ tối đa 50 câu hỏi gần nhất kèm câu trả lời (100 tin).
+
+**Cách tính cho web** *(người dùng chốt 13/12/2026)*:
+
+- **Câu đang làm** tính từ lúc câu hiện ra đến lúc trả lời hoặc xem đáp án. Câu kế trong hàng chờ mà chưa hiện thì không tính. "Làm lại" ở Sổ lỗi không lưu tạm nên tải lại trang là hết. Hai câu cùng dở → tính câu hiện ra sau cùng.
+- **Đồng ý nhận Đỏ:** ghi Đỏ và hiện đáp án gốc ngay, câu đóng lại, rồi mới lấy câu trả lời; từ đó coi như hỏi tự do.
+- **"Xem sau khi trả lời xong":** mỗi lần web cảnh báo lộ đáp án (kể cả khi không kiểm tra được) đều có lựa chọn này. Câu hỏi được giữ lại, không đổi màu; trả lời bài xong thì tự hiện.
+- **Câu trả lời tới khi câu đó đã làm xong:** hiện bình thường, không đổi màu câu nào, kể cả câu mới đang làm.
+- **Lệnh gõ** chỉ nhận đúng mẫu ở đầu câu: "Gemini/Claude trả lời câu hỏi: …", "Phiên này Gemini/Claude phụ trách".
+- **Thư Claude về đúng mục đang làm:** ẩn nội dung đến khi trả lời xong.
+- **Mất kết nối khi đang bàn:** vẫn hỏi tiếp tiến độ bằng mã cũ tới hết thời hạn phiếu. Tải lại trang cũng theo dõi tiếp.
+
+*Claude bổ sung khi viết T37, người dùng duyệt 13/12/2026:*
+
+- **Đang chờ chấm** (đã nộp bài): câu trả lời Góc hỏi tới lúc này không hạ màu, và không ghi Đỏ theo điểm 3 (chấm xong tự hiện). Chấm lỗi, quay về làm tiếp thì hạ như bình thường.
+- **Một câu hỏi mỗi lúc** khi đang làm câu, để xét lộ cộng dồn không bị sót. Không làm câu thì hỏi nhiều câu cùng lúc được.
+- **"Cuộc mới" khi đang làm câu:** xóa trao đổi, nhưng web vẫn nhớ các câu trả lời đã xem trong câu đó để xét lộ cộng dồn.
+- **Mất kết nối trước khi máy chủ nhận lần bàn:** gửi lại đúng mã cũ một lần, trong thời hạn phiếu.
+- **Lệnh "Phiên này tự chọn"** bỏ chỉ định của phiên.
+- **Câu khó mà máy chủ nghi lộ đáp án trước khi mở bàn:** đã có câu Gemini qua được kiểm tra lộ thì đưa câu đó kèm nhãn "chưa được Claude phản biện", không bắt nhận Đỏ.
 
 - Nút "Gửi Claude" (thư "hoi", kèm đoạn trao đổi) là đường dự phòng (3.2).
 - Không khóa được AI tuyệt đối; bước phân loại, kiểm tra lần hai và cảnh báo là lớp chặn chính.
@@ -673,7 +693,7 @@ Cổ điển, tối giản, sang. Nền sáng ấm, nhấn vàng mật ong; có 
 
 ### 10.3 Quy tắc cho Gemini khi dựng giao diện
 
-- Lấy và ghi dữ liệu qua `du-lieu.js` (`WebHocDuLieu`), hoặc `api.js` khi `du-lieu.js` chưa có hàm cần dùng; chỉ tính lịch, màu, R qua hàm trong `thuat-toan.js`.
+- Góc hỏi, lần bàn, hộp thư: qua `goc-hoi.js` (`WebHocGocHoi`). Lấy và ghi dữ liệu qua `du-lieu.js` (`WebHocDuLieu`), hoặc `api.js` khi `du-lieu.js` chưa có hàm cần dùng; chỉ tính lịch, màu, R qua hàm trong `thuat-toan.js`.
 - Không gọi thẳng Gemini API, Drive, Calendar từ trình duyệt.
 - Không đưa khóa, mã bí mật hay link Drive vào code.
 - Không tự thêm luật học (màu, lịch, cấp) trong giao diện.

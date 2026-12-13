@@ -11,6 +11,7 @@
   var KHOA_MA = 'webhoc.maBiMat';
   var KHOA_CHO_GUI = 'webhoc.choGui';
   var KHOA_BAN_TAM = 'webhoc.banTam';
+  var KHOA_GOC_HOI = 'webhoc.gocHoi';
 
   /* ===================== Lưu trong trình duyệt (an toàn khi bị chặn) ===================== */
 
@@ -39,7 +40,11 @@
 
   function coMaBiMat() { return !!doc(KHOA_MA); }
   function datMaBiMat(ma) { ghi(KHOA_MA, String(ma || '').trim()); }
-  function xoaMaBiMat() { xoa(KHOA_MA); }
+  /** Đăng xuất mã: xóa luôn trao đổi Góc hỏi đã lưu trên trình duyệt (SPEC 6.2). */
+  function xoaMaBiMat() {
+    xoa(KHOA_MA); xoa(KHOA_GOC_HOI);
+    if (goc.WebHocGocHoi) goc.WebHocGocHoi._xoaHet();
+  }
 
   /* ===================== Gọi máy chủ ===================== */
 
@@ -79,6 +84,11 @@
   function luuBanTam(trangThaiLuot) { return ghi(KHOA_BAN_TAM, { luc: Date.now(), luot: trangThaiLuot }); }
   function docBanTam() { var b = doc(KHOA_BAN_TAM); return b ? b.luot : null; }
   function xoaBanTam() { xoa(KHOA_BAN_TAM); }
+
+  /** Trao đổi Góc hỏi (SPEC 6.2 điểm 6): chỉ goc-hoi.js dùng. Trả false khi trình duyệt hết chỗ. */
+  function luuGocHoi(o) { return ghi(KHOA_GOC_HOI, o); }
+  function docGocHoi() { return doc(KHOA_GOC_HOI); }
+  function xoaGocHoi() { xoa(KHOA_GOC_HOI); }
 
   /* ===================== Thao tác ghi ===================== */
 
@@ -221,6 +231,7 @@
     luuLuot: luuLuot,
     coLuotChoGui: coLuotChoGui, guiLaiLuotCho: guiLaiLuotCho, boLuotCho: boLuotCho,
     luuBanTam: luuBanTam, docBanTam: docBanTam, xoaBanTam: xoaBanTam,
+    _luuGocHoi: luuGocHoi, _docGocHoi: docGocHoi, _xoaGocHoi: xoaGocHoi,
 
     // Rep
     moRep: function (rep) { return goi('moRep', { rep: rep }); },
