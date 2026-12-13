@@ -17,6 +17,19 @@
 
 ## Nhật ký
 
+### 2026-12-13 17:58 · Claude · T36 bước 3 (tiếp): máy chủ phiên bản 14 có mô hình dự phòng
+**Đã làm:**
+- Commit 37990df: gợi ý, câu trả lời Góc hỏi, giải thích dùng `gemini-3.5-flash-lite` khi mô hình nhanh hết lượt hoặc lỗi. Xét lộ đáp án, chấm, ra câu, bàn không dùng. `SPEC.md` bản 0.17. Kiểm thử đạt: Gemini 45, bàn luận 47, thư viện 10, thuật toán 43, lớp dữ liệu 8 lần.
+- Triển khai phiên bản 14 lúc 17:50; tải lại trang soạn, file khớp GitHub, link không đổi.
+- Thử thật: 17:52:34 Góc hỏi bị 429 ở mô hình nhanh, mô hình dự phòng trả lời sau 1,1 giây, rồi mô hình nhanh xét lộ và chặn đúng câu "giá dầu tăng" (`lo-dap-an`). Gợi ý 2 lần, giải thích 2 lần, Góc hỏi thường 1 lần đều ra kết quả bằng mô hình nhanh; một lần gợi ý mất 59 giây.
+- Câu "giá dầu tăng" qua `moBan`: 2 lần đều gặp 429 ở bước xét nên máy chủ hỏi người học trước (`chua-kiem-tra-duoc`), không cho qua.
+**Sửa điều đã ghi sai:** mục 16:15 và 16:22 nói mô hình nhanh hết lượt tới khoảng 15:00 ngày 14/12. Thực tế 17:52 đã gọi được, xen kẽ lúc được lúc 429, giống mô hình chính trước đó. Chưa rõ Google trả lại lượt theo cách nào.
+**Chưa xong / còn lỗi:**
+- Gợi ý và giải thích chưa gặp dịp chuyển sang mô hình dự phòng thật, mới có kiểm thử giả lập.
+- Bước xét của `moBan` trên phiên bản 14 chưa chạy trọn với câu "giá dầu tăng" vì 429; code bước này giống phiên bản 11, là bản đã chặn đúng câu đó.
+**Cần người dùng:** xem và quyết định T36.
+**Bên kia làm tiếp:** Gemini chưa có việc mới.
+
 ### 2026-12-13 17:50 · Claude · T36 bước 3 (tiếp): "Chưa hiểu vì sao sai" chạy trọn trên phiên bản 13
 **Đã làm:**
 - Thử lại đúng bài lần trước (chỉ thiếu ý): xong sau khoảng 40 giây, hai bên thống nhất, đủ ba phần đúng thứ tự, nói rõ là thiếu chứ không phải sai và nêu đủ hai ý thiếu. Mới kiểm bằng dấu hiệu và đoạn đầu bài của từng bên, chưa đọc trọn bản cuối. Còn 5 lần bàn trong cửa sổ 5 giờ.
