@@ -17,6 +17,46 @@
 
 ## Nhật ký
 
+### 2026-12-13 15:22 · Claude · T36 bước 3 (tiếp): cho Claude tìm web khi bàn hoặc khi được chỉ định
+**Đã làm:**
+- `apps-script/QuyTacChung.gs`: phần `ban` lên bản 2. Claude tìm web khi cần số liệu, sự kiện, điều luật hoặc khi tài liệu không đủ; ý lấy từ web phải kèm link và ghi rõ chưa mở trang.
+- `apps-script/TacVuClaude.md`: thêm phần "Tìm web": tối đa 3 lần mỗi lần bàn, không mở trang, từ khóa không chứa câu trả lời hay thông tin người học.
+- `SPEC.md` bản 0.15: thêm 6.6 điểm 7; mục 6 ghi giờ có lại 20 lượt Gemini là khoảng 15:00 (mùa hè 14:00).
+- Kiểm thử đạt: bàn luận 43, Gemini 41, thư viện 10, thuật toán 43; lớp dữ liệu chạy 8 lần đều đạt.
+**Chưa xong / còn lỗi:**
+- Chưa có tác dụng thật: máy chủ còn ở phiên bản 10, tác vụ còn lời dặn cũ. Phải cập nhật cả hai: quy tắc cũ trên máy chủ vẫn nói Claude không có mạng.
+- Sau khi lên phiên bản 11, câu đã bàn theo quy tắc cũ không được dùng lại từ kho 3.4.
+- Kiểm thử không gọi Claude thật nên chưa biết Claude có tìm đúng lúc và ghi link đúng cách không; thử sau khi triển khai.
+**Cần người dùng:** duyệt commit; sau đó dán lời dặn mới vào tác vụ và cho phép cập nhật máy chủ.
+**Bên kia làm tiếp:** Gemini rà phần `ban` bản 2 trong `QuyTacChung.gs` (hai dòng về tìm web) khi người dùng giao.
+
+### 2026-12-13 15:20 · Claude · T36 bước 3 (tiếp): tạm ngưng phần Góc hỏi tra web; xem khả năng tra cứu của tác vụ Claude
+**Đã làm:**
+- Người dùng chốt: tạm ngưng nghiên cứu và cải tiến phần hỏi đáp, giữ cách Gemini trả lời như cũ; tra web để lại thành ghi chú, dựng lại sau.
+- `TASKS.md`: thêm hai dòng đề xuất: Gemini đọc kho 02 và tra web (tạm ngưng); Claude tra cứu web khi bàn, phân tích, trả lời.
+- Xem Automations trong Antigravity, chưa tạo lịch, chưa nối tài khoản. Kết quả nằm trong dòng ghi chú ở `TASKS.md`.
+- Xem cài đặt tác vụ "Web hoc - ban luan", không sửa: Opus 5.5, mức trung bình, đã cấp sẵn WebSearch và WebFetch.
+**Chưa xong / còn lỗi:**
+- Góc hỏi của Gemini chưa tự đọc kho 02: chỉ nhận câu đang mở và kiến thức sẵn có.
+- Quy tắc bàn giao việc tra cứu cho Gemini, nhưng khóa miễn phí không tra được; Claude thì bị dặn là không có mạng. Hiện chưa bên nào tra cứu.
+- Chạy thử 15:18 bằng tác vụ tạm "Web hoc - thu tra cuu (tam)", cùng môi trường `Web-hoc`: WebSearch chạy được, WebFetch bị chặn bởi danh sách địa chỉ cho phép. Tác vụ tạm đã tắt, chưa xóa.
+- `SPEC.md` mục 6 ghi chưa rõ lúc nào có lại 20 lượt; tài liệu Google ghi nửa đêm giờ Thái Bình Dương, tức 15:00 giờ Việt Nam vào mùa này. Sửa trong lần sửa SPEC tới.
+**Cần người dùng:** duyệt bản sửa cho Claude tìm web; xóa tác vụ tạm nếu muốn; duyệt commit.
+**Bên kia làm tiếp:** Gemini chưa có việc mới.
+
+### 2026-12-13 14:27 · Claude · T36 bước 3 (tiếp): thử câu chỉ định Claude và câu xin đáp án trên máy chủ thật
+**Đã làm:**
+- Câu chỉ định Claude, không đang làm câu (14:09): Claude trả lời một mình, xong sau khoảng 28 giây, trang nhận ở giây 35; không có lần gọi Gemini nào. Còn 17/20 lần bàn trong 5 giờ, 127/130 trong 7 ngày.
+- Câu xin đáp án khi đang làm câu, chỉ định Claude (14:15): Gemini nhận ra xin đáp án, máy chủ trả cảnh báo nhận Đỏ, chưa mở lần bàn, chưa gọi Claude.
+- `TASKS.md`: thêm đề xuất nút "Chưa hiểu vì sao sai" theo yêu cầu người dùng.
+- Người dùng chốt: giữ cách phối hợp hiện tại (Gemini làm phần lớn, hai bên bàn câu khó, Claude một mình chỉ khi được chỉ định). Khi thử trên Chrome mà Claude không đọc được nguyên văn, nhờ Gemini trên máy chủ đánh giá đạt hay chưa đạt, không chép lại phần bị chặn.
+**Chưa xong / còn lỗi:**
+- Tốc độ: ở câu xin đáp án, một lần gọi mô hình nhanh (gemini-3.8-flash), mã 200, mất 73,7 giây; chậm nhất ghi được hôm nay. Chưa sửa.
+- Chưa kiểm tra được nội dung câu Claude trả lời, gồm cả việc có nêu tên sách hay không, vì tiện ích Chrome chặn đọc nguyên văn.
+- Chưa thử trên máy chủ thật: tranh luận đủ 2 vòng, câu trả lời lộ đáp án dù người học không xin, đồng ý nhận Đỏ rồi xem, Claude trễ giờ.
+**Cần người dùng:** duyệt commit; duyệt đề xuất mới trong `TASKS.md`.
+**Bên kia làm tiếp:** chưa đến lượt Gemini.
+
 ### 2026-12-13 14:05 · Claude · T36 bước 3 (tiếp): xác nhận phiên bản 10 chạy đúng, sửa câu giờ có lại lượt trong SPEC
 **Đã làm:**
 - Gọi thử một giải thích từ trang thật lúc 14:01: mô hình nhanh (gemini-3.8-flash) soạn ngay lần gọi đầu, 12,5 giây, mã 200; nhật ký không có lần gọi mô hình chính nào. Có câu "Chưa tra cứu nguồn". Không lưu vào dữ liệu học.

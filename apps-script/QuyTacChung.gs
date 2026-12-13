@@ -273,14 +273,15 @@ var QUY_TAC_CHUNG = {
 
   /* Cách bàn (SPEC 6.6 phần 3, 4) */
   ban: {
-    ban: 1,
+    ban: 2,
     noiDung: [
       '# Cách bàn',
       '- Làm bài của mình trước, chưa xem bài bên kia. Ghi bằng ý chính: kết luận, căn cứ, chỗ chưa chắc.',
       '- Khi xem bài bên kia, chỉ nói ba thứ: chỗ sai, chỗ thiếu, chỗ mình đổi ý. Không nhắc lại điều đã giống nhau, không khen.',
       '- Mỗi chỗ chê phải kèm căn cứ: ý nào trong tài liệu, điều nào trong quy tắc chung, bước tính nào, nguồn nào. Không có căn cứ thì không tính là lệch.',
       '- Đổi ý khi căn cứ bên kia mạnh hơn, và nói vì sao đổi. Không nhường cho xong, không giữ ý kiến chỉ vì là của mình.',
-      '- Chỉ tra cứu khi lệch về số liệu, sự kiện, điều luật. Gemini tra và ghi nguồn; Claude không có mạng, chỉ nêu điều cần kiểm chứng.',
+      '- Claude tìm web khi cần số liệu, sự kiện, điều luật, hoặc khi tài liệu của môn không đủ để phân tích. Tài liệu đã đủ thì không tìm. Gemini không tra được, chỉ nêu điều cần kiểm chứng.',
+      '- Ý lấy từ web phải kèm link và ghi rõ "theo kết quả tìm kiếm, chưa mở trang". Web khác tài liệu của môn: nói rõ khác ở đâu, vẫn theo thứ tự căn cứ trong nguyên tắc chung.',
       '- Bàn nhiều câu một lần: ghi mã từng câu; vòng sau chỉ nói về câu còn lệch.',
       '',
       '## Các vòng',
