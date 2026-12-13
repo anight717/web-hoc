@@ -17,6 +17,14 @@
 
 ## Nhật ký
 
+### 2026-12-13 17:50 · Claude · T36 bước 3 (tiếp): "Chưa hiểu vì sao sai" chạy trọn trên phiên bản 13
+**Đã làm:**
+- Thử lại đúng bài lần trước (chỉ thiếu ý): xong sau khoảng 40 giây, hai bên thống nhất, đủ ba phần đúng thứ tự, nói rõ là thiếu chứ không phải sai và nêu đủ hai ý thiếu. Mới kiểm bằng dấu hiệu và đoạn đầu bài của từng bên, chưa đọc trọn bản cuối. Còn 5 lần bàn trong cửa sổ 5 giờ.
+- Xem thêm hạn mức miễn phí trong AI Studio: gemini-3.5-flash-lite 15 lượt/phút, **500 lượt/ngày**; gemini-3.6-flash, gemini-3-flash 20 lượt/ngày. Trang mô hình của Google: gemini-3.5-flash-lite là bản ổn định, chưa có ngày ngừng; gemini-3.1-flash-lite ngừng sớm nhất 07/05/2027.
+**Chưa xong / còn lỗi:** hỏi lại câu "giá dầu tăng" trên phiên bản 13 sau khoảng 15:00 ngày 14/12.
+**Cần người dùng:** duyệt đề xuất mô hình dự phòng trong `TASKS.md` (chưa sửa code).
+**Bên kia làm tiếp:** Gemini chưa có việc mới.
+
 ### 2026-12-13 16:22 · Claude · T36 bước 3 (tiếp): máy chủ phiên bản 13 có "Chưa hiểu vì sao sai"
 **Đã làm:**
 - Commit 24c60cd: bỏ mức suy nghĩ "low", giữ phần máy chủ "Chưa hiểu vì sao sai". Kiểm thử đạt: bàn luận 47, Gemini 41, thư viện 10, thuật toán 43, lớp dữ liệu 8 lần.
