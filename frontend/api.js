@@ -199,6 +199,13 @@
     return tt;
   }
 
+  /** Mã ngẫu nhiên cho một lần bàn. Gửi lại cùng mã thì máy chủ không mở lần mới, không trừ thêm lượt. */
+  function taoMaBan() {
+    var so = new Uint32Array(5);
+    goc.crypto.getRandomValues(so);
+    return 'ban-' + Array.prototype.map.call(so, function (x) { return ('0000000' + x.toString(16)).slice(-8); }).join('');
+  }
+
   /* ===================== Danh sách lệnh ===================== */
 
   goc.WebHocLoi = WebHocLoi;
@@ -226,6 +233,12 @@
     chamGemini: function (o) { return goi('chamGemini', o); },
     raCauGemini: function (o) { return goi('raCauGemini', o); },
     soanGiaiThich: function (o) { return goi('soanGiaiThich', o); },
+
+    // Claude và Gemini bàn với nhau (SPEC 6.6). Web tự đặt maBan bằng taoMaBan(), gọi moBan rồi gọi xemBan
+    // cách vài giây; chưa thấy lần bàn (HET_HAN) khi moBan chưa trả lời thì chờ, không mở lại bằng mã khác.
+    taoMaBan: taoMaBan,
+    moBan: function (o) { return goi('moBan', o); },
+    xemBan: function (maBan, dongYLo) { return goi('xemBan', { maBan: maBan, dongYLo: !!dongYLo }); },
 
     // Hộp thư Claude
     guiClaude: function (o) { return goi('guiClaude', o); },

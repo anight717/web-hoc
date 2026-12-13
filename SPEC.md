@@ -1,6 +1,6 @@
 # SPEC — Web học
 
-> Bản 0.12 · 12/12/2026 · Claude soạn, chờ người dùng duyệt. (0.3: luật chia phiên lịch [Ôn] mục 7; nguyên tắc rà chéo mục 2. 0.4: lượt Học 4.11–4.13, sửa/xóa câu Học, `giaiThichAI`. 0.5: đề xuất cải tiến chéo mục 2. 0.6: nguồn dữ liệu mục 3.3; đề xuất trong mọi lần trao đổi mục 2. 0.7: lượt Ôn 4.11, 4.12, 6.5, sổ lỗi `hoiLai`. 0.8: Sổ lỗi 4.10 — đóng lỗi, làm lại, `saiGi`, `loaiLoi`. 0.9: Rep 4.15, trường `rep`. 0.10: Góc hỏi 6.2; Claude và Gemini bàn với nhau 6.6, kho câu đã thống nhất 3.4, phiếu một lần 5.1. 0.11: chấm theo ý và theo dạng bài 6.3, hỗ trợ ngữ pháp tiếng Anh 6.2, soát câu tính toán 6.5. 0.12: người dùng chỉ định người trả lời 6.2, 6.6; gợi ý trắc nghiệm 6.1; gửi kèm đoạn đọc 6.3, 6.5.)
+> Bản 0.13 · 12/12/2026 · Claude soạn, chờ người dùng duyệt. (0.3: luật chia phiên lịch [Ôn] mục 7; nguyên tắc rà chéo mục 2. 0.4: lượt Học 4.11–4.13, sửa/xóa câu Học, `giaiThichAI`. 0.5: đề xuất cải tiến chéo mục 2. 0.6: nguồn dữ liệu mục 3.3; đề xuất trong mọi lần trao đổi mục 2. 0.7: lượt Ôn 4.11, 4.12, 6.5, sổ lỗi `hoiLai`. 0.8: Sổ lỗi 4.10 — đóng lỗi, làm lại, `saiGi`, `loaiLoi`. 0.9: Rep 4.15, trường `rep`. 0.10: Góc hỏi 6.2; Claude và Gemini bàn với nhau 6.6, kho câu đã thống nhất 3.4, phiếu một lần 5.1. 0.11: chấm theo ý và theo dạng bài 6.3, hỗ trợ ngữ pháp tiếng Anh 6.2, soát câu tính toán 6.5. 0.12: người dùng chỉ định người trả lời 6.2, 6.6; gợi ý trắc nghiệm 6.1; gửi kèm đoạn đọc 6.3, 6.5. 0.13: chi tiết một lần bàn 6.6, kho 3.4, lệnh `moBan`/`xemBan`/`banLuan` 5.2.)
 > Đây là luật chung của repo. Khi code, TASKS.md, HANDOFF.md hay lời dặn trong chat mâu thuẫn với file này thì **file này đúng**. Muốn đổi logic thì sửa SPEC.md trước, người dùng duyệt, rồi mới sửa code.
 
 ---
@@ -215,8 +215,11 @@ Không lấy dữ liệu từ Web học cũ (mục 11) hay nguồn nào khác.
 
 Câu Claude và Gemini đã bàn xong, giữ lại để lần sau không phải bàn lại.
 
-- Mỗi bản ghi: `{ id, loai ("hoi"·"cham"), monId, mucId, cauHoi, traLoi, diemLech, thongNhat (true·false), phienBanQuyTac, taoLuc, soLanDung }`.
-- Dùng lại khi cùng môn và câu hỏi **cùng ý** (không cần trùng chữ). Câu chưa thống nhất được thì lưu để xem, không dùng lại.
+- Mỗi bản ghi: `{ id, loai ("hoi"·"cham"), monId, mucId, dauMuc, cauHoi, baiLam, loaiLuot, traLoi, diemLech, thongNhat (true·false), dungLaiDuoc (true·false), phienBanQuyTac, taoLuc, soLanDung }`. `dauMuc` là dấu nội dung của mục lúc bàn; `baiLam` (chỉ loại "cham") là câu trả lời của người học; `traLoi` của loại "cham" là điểm và nhận xét.
+- Dùng lại khi cùng môn và câu hỏi **cùng ý** (không cần trùng chữ). Loại "cham" chỉ dùng lại khi cùng mục và **câu trả lời của người học cũng cùng ý** *(người dùng chốt 12/12/2026)*. Phân vân thì không dùng lại. Câu chưa thống nhất được thì lưu để xem, không dùng lại.
+- `dungLaiDuoc: false` khi người dùng đã bàn lại câu đó, hoặc câu hỏi nối tiếp cuộc trò chuyện mà đọc riêng không đủ nghĩa.
+- Không lưu: câu một bên trả lời, câu trả lời đã viết dè dặt vì người học đang làm câu.
+- Máy chủ tự tạo file này cạnh `hop-thu-claude.json` ở lần lưu đầu tiên.
 - Bản ghi hết giá trị dùng lại khi mục liên quan bị sửa nội dung, hoặc khi phần quy tắc chung liên quan đã đổi.
 - Web ghi rõ "Dùng lại câu đã thống nhất ngày …", kèm nút "Bàn lại từ đầu".
 
@@ -412,9 +415,9 @@ Chạy trong lớp dữ liệu (`du-lieu.js`, `thuat-toan.js`); giao diện ch�
 | `moRep` / `giaHanRep` / `dongRep` | Ghi rep, tạo/sửa sự kiện [Set] |
 | `xinGoiY` | Gợi ý cho câu đang làm (6.1) |
 | `hoiGemini` | Góc hỏi tự do (6.2); tự chọn mức xử lý (6.6); nhận `chiDinh` (`"gemini"`·`"claude"`·trống) |
-| `moBan` | Mở một lần bàn Claude – Gemini: kiểm tra giới hạn, cấp phiếu, kích hoạt tác vụ Claude (6.6) |
+| `moBan` | Mở một lần bàn Claude – Gemini, hoặc để Claude trả lời một mình (`chiDinh: "claude"`): tìm trong kho, kiểm tra giới hạn, cấp phiếu, kích hoạt tác vụ Claude (6.6). Web tự đặt `maBan`; gửi lại cùng `maBan` không mở lần mới |
 | `banLuan` | Tác vụ Claude gửi bài và nhận bài Gemini; xác thực bằng **phiếu**, không dùng mã bí mật |
-| `xemBan` | Web hỏi tiến độ và lấy kết quả một lần bàn; trả kèm số lần bàn còn lại |
+| `xemBan` | Web hỏi tiến độ và lấy kết quả một lần bàn; trả kèm số lần bàn còn lại. `dongYLo: true` khi người dùng đồng ý xem câu trả lời có lộ đáp án |
 | `chamGemini` | Chấm tự luận (6.3) |
 | `raCauGemini` | Soạn câu theo cấp hoặc câu trắc nghiệm (6.5) |
 | `soanGiaiThich` | Soạn giải thích hai tầng (6.4) |
@@ -437,8 +440,8 @@ Trình kích hoạt tự chạy: `saoLuuHangNgay` khoảng 03:00 — chép `webh
 
 ### 5.4 Bí mật
 
-- Script Properties giữ: `MA_BI_MAT`, `GEMINI_API_KEY`, `MO_HINH_SAU`, `MO_HINH_NHANH` (tên mô hình Gemini suy nghĩ sâu và nhẹ), `ID_FILE_DU_LIEU`, `ID_FILE_HOP_THU`, `ID_THU_MUC_SAO_LUU`, `ID_THU_MUC_THAM_CHIEU`. Máy chủ tự thêm `ID_FILE_SHEET` khi tạo Sheet lần đầu, `ID_FILE_KHO` khi tạo kho 3.4 lần đầu.
-- Thêm cho 6.6: `LINK_TAC_VU_CLAUDE`, `KHOA_TAC_VU_CLAUDE` (khóa chỉ kích hoạt được đúng một tác vụ). Người dùng tự tạo và tự dán.
+- Script Properties giữ: `MA_BI_MAT`, `GEMINI_API_KEY`, `MO_HINH_SAU`, `MO_HINH_NHANH` (tên mô hình Gemini suy nghĩ sâu và nhẹ), `ID_FILE_DU_LIEU`, `ID_FILE_HOP_THU`, `ID_THU_MUC_SAO_LUU`, `ID_THU_MUC_THAM_CHIEU`. Máy chủ tự thêm `ID_FILE_SHEET` khi tạo Sheet lần đầu, `ID_FILE_KHO` khi tạo kho 3.4 lần đầu, `LUOT_BAN` (mốc giờ các lần bàn trong 7 ngày, 6.6 phần 5).
+- Thêm cho 6.6: `LINK_TAC_VU_CLAUDE`, `KHOA_TAC_VU_CLAUDE` (khóa chỉ kích hoạt được đúng một tác vụ). Người dùng tự tạo và tự dán. Máy chủ chỉ gửi khóa tới đúng địa chỉ kích hoạt của `api.anthropic.com`. Lời dặn của tác vụ: `apps-script/TacVuClaude.md`.
 - `luuLuot` nhận thêm `lichMongMuon`: danh sách sự kiện [Ôn] 7 ngày tới do `thuat-toan.js` tính (mục 7); máy chủ chỉ so và đồng bộ, không tự tính lịch.
 - Không đưa các giá trị này vào repo, Sheet, log hay câu trả lời gửi về web.
 
@@ -552,12 +555,14 @@ Soạn khi người dùng mở giải thích lần đầu; lưu vào `giaiThich`
 - **Gợi ý (6.1) không bao giờ gọi Claude.**
 
 **3. Một lần bàn**
-1. Gemini làm bài trước; máy chủ giữ lại, chưa cho Claude thấy.
+1. Máy chủ gọi Claude, đồng thời Gemini làm bài; máy chủ giữ bài Gemini, chưa cho Claude thấy.
 2. Claude làm bài độc lập, nộp, rồi mới nhận bài Gemini. Claude chỉ ra chỗ sai, chỗ thiếu của cả hai bài.
 3. Hai bài đã khớp → dừng luôn. Còn lệch → Gemini phản biện lại: đồng ý, hoặc nêu đúng điểm còn lệch.
 4. Thống nhất → dừng ngay. Còn lệch → thêm **một** vòng, chỉ bàn điểm lệch. Tối đa 2 vòng.
 5. Người dùng nhận **một** câu trả lời; phần tranh luận mở ra xem được. Vẫn lệch → nói rõ lệch ở đâu, không ép thành một đáp án; nếu là chấm điểm thì hiện điểm và căn cứ của từng bên để người dùng chọn, chưa chọn thì giữ điểm Gemini tạm (6.3).
-6. Đang làm câu mà câu hỏi bị coi là xin đáp án → chỉ mở bàn sau khi người dùng đã đồng ý nhận Đỏ.
+6. Đang làm câu mà câu hỏi bị coi là xin đáp án → chỉ mở bàn sau khi người dùng đã đồng ý nhận Đỏ. Gemini xét việc này trước khi gọi Claude, kể cả khi chỉ định Claude. Câu trả lời cuối và phần tranh luận cũng qua lượt kiểm tra lộ đáp án (6.2 điểm 4).
+7. Chấm điểm: máy chủ tự so điểm hai bên theo quy tắc chung (cùng sai bản chất, cùng khoảng điểm, chênh không quá 10, không trái nhau ở ý nào), không chỉ tin lời tác vụ.
+8. Gemini không làm được bài → Claude trả lời một mình, ghi rõ "chưa được Gemini đối chiếu".
 
 **4. Cách tiết kiệm trong một lần bàn:** cả quá trình nằm trong một phiên Claude; chỉ gửi phần bối cảnh liên quan; hai bên trao đổi bằng ý chính, chỉ viết đầy đủ ở câu cuối; chỉ tra cứu khi lệch về số liệu hoặc sự kiện; chấm bài gom theo lượt (6.3).
 
@@ -565,6 +570,11 @@ Soạn khi người dùng mở giải thích lần đầu; lưu vào `giaiThich`
 - Phần bàn dùng tối đa **60% cửa sổ 5 giờ và 60% tuần** của gói Pro, chạm mức nào trước thì dừng.
 - Máy chủ không đọc được phần trăm của tài khoản nên đếm **số lần bàn**, cộng dồn: tối đa **20 lần trong 5 giờ** gần nhất và **130 lần trong 7 ngày** gần nhất. Câu Claude trả lời một mình cũng tính một lần. Số này tính từ khoảng 3% cửa sổ 5 giờ mỗi lần (đo 12/12/2026, tạm thời); đo lại khi có bản thật rồi chỉnh.
 - Đủ giới hạn, gói Pro hết hạn mức, tác vụ lỗi, hoặc quá 3 phút chưa xong → đưa câu của Gemini kèm nhãn "chưa được Claude phản biện", và cho gửi thư.
+- *(Người dùng chốt 12/12/2026)*:
+  - **Claude xong muộn:** quá 3 phút mà Claude xong trong thời hạn phiếu (15 phút) → web báo đã có bản đã bàn, người dùng mở xem.
+  - **Bàn chấm điểm:** tối đa 5 câu mỗi lần, chờ tối đa 12 phút, vì đã có điểm Gemini tạm. Câu dùng lại từ kho không tính vào giới hạn.
+  - **Tác vụ bị từ chối ngay** (chưa chạy) → trả lại lượt. Đã chạy, hoặc không rõ đã chạy chưa → vẫn tính. Không tự kích hoạt lại.
+- Claude trả lời một mình mà lỗi, hết giới hạn hoặc quá hạn → báo lý do để người dùng chọn (6.2), không đưa câu của Gemini.
 
 **6. Mô hình và an toàn**
 - Luôn là **Opus 5.5, không vượt mức trung bình**; người dùng chọn mức này trên trang tác vụ.

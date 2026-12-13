@@ -17,7 +17,7 @@ const ctx={console,DriveApp:{getFolderById:id=>wrapF(all[id]),getFileById:id=>wr
  UrlFetchApp:{fetch:(u,o)=>({getResponseCode:()=>200,getContentText:()=>'Nội dung Docs '+u.split('/files/')[1].split('/')[0]})},
  ScriptApp:{getOAuthToken:()=>'tok'},ContentService:{}};
 vm.createContext(ctx);
-['Code.gs','DuLieu.gs','Lich.gs','Gemini.gs','HopThu.gs','CaiDat.gs','Sheet.gs','ThuVien.gs'].forEach(f=>vm.runInContext(fs.readFileSync(require('path').join(__dirname,'..','..','apps-script',f),'utf8'),ctx));
+fs.readdirSync(require('path').join(__dirname,'..','..','apps-script')).filter(f=>f.endsWith('.gs')).forEach(f=>vm.runInContext(fs.readFileSync(require('path').join(__dirname,'..','..','apps-script',f),'utf8'),ctx));
 const a=require('assert');
 const ds=ctx.lenhThuVienLietKe({});
 a.equal(ds.goc.id,'g02'); a.deepEqual(ds.mucs.map(m=>[m.ten,m.duongDan.join('/')]),[['Anh chuyên ngành',''],['ESP','Anh chuyên ngành'],['Ghi chú','Anh chuyên ngành/ESP'],['README.md','Anh chuyên ngành/ESP'],['a.png','Anh chuyên ngành/ESP']]);

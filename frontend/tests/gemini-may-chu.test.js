@@ -37,7 +37,7 @@ function kt(ten, fn) {
   dem++; console.log('✓ ' + ten);
 }
 const nemMa = (ma) => (e) => e.ma === ma;
-const giong = (a, b) => assert.deepEqual(JSON.parse(JSON.stringify(a)), b);
+const giong = (a, b) => assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), b);   // deepEqual thường coi 55 bằng null
 
 /* ---------- Chấm ---------- */
 const cauCham = { monTen: 'Vĩ mô', loaiLuot: 'hoc', cap: 1, cauHoi: 'Hỏi', dapAnGoc: 'Gốc', nguonGoc: 'Nguồn', boiCanh: 'Đoạn đọc ABC', traLoi: 'Trả lời' };
@@ -205,8 +205,8 @@ kt('Chỉ định Gemini: không đề nghị bàn dù câu khó, luật lộ đ
   hangTra.push({ xinDapAn: true, canBan: 'kho', traLoi: 'D' });
   assert.ok(ctx.lenhHoiGemini(hoi({ chiDinh: 'gemini', dangLamCau: true })).canXacNhan);
 });
-kt('Chỉ định Claude khi chưa có: báo rõ, không để Gemini trả lời thay', () => {
-  assert.throws(() => ctx.lenhHoiGemini(hoi({ chiDinh: 'claude' })), nemMa('CHUA_CO'));
+kt('Chỉ định Claude mà gửi nhầm lệnh: báo rõ, không để Gemini trả lời thay', () => {
+  assert.throws(() => ctx.lenhHoiGemini(hoi({ chiDinh: 'claude' })), nemMa('SAI_LENH'));
   assert.throws(() => ctx.lenhHoiGemini(hoi({ chiDinh: 'ai đó' })), nemMa('THIEU_DU_LIEU'));
   assert.throws(() => ctx.lenhHoiGemini(hoi({ cauHoiNguoiDung: ' ' })), nemMa('THIEU_DU_LIEU'));
   assert.equal(daGoi.length, 0);

@@ -17,6 +17,36 @@
 
 ## Nhật ký
 
+### 2026-12-12 19:31 · Claude · T36 bước 2b: Claude và Gemini bàn với nhau (code và kiểm thử)
+**Đã làm:**
+- `apps-script/BanLuan.gs` (mới): `moBan`, `xemBan`, `banLuan`; phiếu một lần; đếm lượt 20/5 giờ và 130/7 ngày; kho câu đã thống nhất; Claude trả lời một mình.
+- `apps-script/TacVuClaude.md` (mới): lời dặn để người dùng dán vào tác vụ ở bước 3.
+- `Code.gs`: thêm `moBan`, `xemBan`; `banLuan` nhận phiếu thay mã bí mật. `Gemini.gs`: `soanGiaiThich` nạp quy tắc chung; `hoiGemini` nhận `chiDinh: "claude"` thì báo `SAI_LENH` (trước là `CHUA_CO`); tách `noiDungHoi_`, `noiDungCham_` để dùng chung. `api.js`: `taoMaBan`, `moBan`, `xemBan`.
+- `SPEC.md` 0.13: 3.4, 5.2, 5.4, 6.6, gồm 4 điểm người dùng duyệt.
+- Kiểm thử: `ban-luan-may-chu.test.js` (mới, 43). Đủ năm bộ: 43, 22, 10, 28, 43. Cố ý làm hỏng `BanLuan.gs` 20 kiểu: bắt được 18; 2 kiểu còn lại có lớp chặn thứ hai nên kết quả vẫn đúng.
+- `gemini-may-chu.test.js` so chặt hơn: `assert.deepEqual` của Node coi 55 bằng null. Các bộ cũ không che lỗi nào theo cách này. `thu-vien-may-chu.test.js` nạp mọi file `.gs`.
+**Chưa xong / còn lỗi:** mới chạy với Claude giả và Gemini giả. Chưa biết: tác vụ thật có làm đúng lời dặn không, một lần bàn mất bao lâu, tốn bao nhiêu hạn mức. Máy chủ thật vẫn ở phiên bản 4.
+**Cần người dùng:** duyệt để commit, push; cho phép cập nhật máy chủ (hỏi riêng).
+**Bên kia làm tiếp:** chưa đến lượt Gemini. Nút và màn hình ở T37, T19.
+
+### 2026-12-12 19:10 · Claude · T36 bước 2a: máy chủ phiên bản 4, chấm thật lại 5 lượt
+**Đã làm:**
+- Commit và push `b69fc6b`. Apps Script: `Gemini.gs`, `QuyTacChung.gs` khớp `b69fc6b`; triển khai phiên bản 4 lúc 19:06, link không đổi, không xin thêm quyền. Quay lại bản cũ: chọn phiên bản 3.
+- Chấm thật 5 lượt từ trang thật, không lưu vào dữ liệu học:
+
+| Lượt | Mong đợi | Gemini chấm | Giây |
+|---|---|---|---|
+| 1.2 Lãi suất – lạm phát, lần 1 | 50–67 | 50, thường | 21 |
+| 1.2, lần 2 | 50–67 | 50, khó, chuyển Claude | 19 |
+| 1.2, lần 3 | 50–67 | 50, khó, chuyển Claude | 38 |
+| 1.1 Ngân hàng trung ương | 88 | 88 | 13 |
+| 1.5 Cổ phiếu – trái phiếu | 50, sai bản chất, chuyển Claude | 50, sai bản chất, chuyển Claude | 63 |
+
+- Câu 1.2 hết bị 33; cả ba lần đều 0,5 + 0,5 + 0,5. Câu 1.5 do mô hình nhanh chấm (`gemini-nhanh`), tức mô hình sâu bị lỗi ở lượt đó.
+**Chưa xong / còn lỗi:** nhãn "khó" của câu 1.2 chưa ổn định (1 lần thường, 2 lần khó), chỉ ảnh hưởng việc có chuyển Claude hay không. Chưa xác nhận được phần tự thử lại khi quá tải đã chạy trên máy chủ thật, mới qua kiểm thử Gemini giả.
+**Cần người dùng:** cho phép Claude soạn thiết kế T36 bước 2b.
+**Bên kia làm tiếp:** chưa đến lượt Gemini.
+
 ### 2026-12-12 19:03 · Claude · T36 bước 2a: tự thử lại khi Gemini quá tải, thêm ví dụ chấm
 **Đã làm:**
 - `apps-script/Gemini.gs` (`goiCoDuPhong_`): mọi cách gọi đều hỏng mà có mô hình báo quá tải (503) thì chờ 4 giây, thử lại đúng mô hình đó một lần. Áp dụng cho mọi lệnh gọi Gemini. Hết lượt (429) không thử lại.

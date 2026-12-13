@@ -5,6 +5,7 @@
  * Cổng nhận yêu cầu: mọi yêu cầu là POST, nội dung text/plain chứa JSON
  *   { "maBiMat": "...", "lenh": "<tên lệnh>", "duLieu": { ... } }
  * Trả về { ok: true, ketQua } hoặc { ok: false, loi, thongBao }.
+ * Ngoại lệ duy nhất không cần mã bí mật: lệnh banLuan của tác vụ Claude, xác thực bằng phiếu một lần (SPEC 5.1).
  */
 
 var MUI_GIO = 'Asia/Ho_Chi_Minh';
@@ -27,6 +28,8 @@ function bangLenh_() {
     guiChamLai: lenhGuiChamLai,
     docHopThu: lenhDocHopThu,
     danhDauDaXem: lenhDanhDauDaXem,
+    moBan: lenhMoBan,
+    xemBan: lenhXemBan,
     thuVienLietKe: lenhThuVienLietKe,
     thuVienDocFile: lenhThuVienDocFile
   };
@@ -45,8 +48,14 @@ function doPost(e) {
     return traVe_(loi_('YEU_CAU_HONG', 'Nội dung gửi lên không phải JSON.'));
   }
 
+  // Chặn trước khi đọc gì khác: phiếu chỉ dùng được với banLuan, và banLuan chỉ nhận phiếu.
+  if (yeuCau && yeuCau.lenh === 'banLuan') {
+    if (e.postData.contents.length > 100000) return traVe_(loi_('QUA_DAI', 'Nội dung gửi lên quá dài.'));
+    return chayLenh_(xuLyBanLuan_, yeuCau);
+  }
+
   var maDung = thuocTinh_('MA_BI_MAT');
-  if (!maDung || yeuCau.maBiMat !== maDung) {
+  if (!maDung || !yeuCau || yeuCau.maBiMat !== maDung) {
     return traVe_(loi_('SAI_MA', 'Mã bí mật không đúng.'));
   }
 
@@ -56,8 +65,12 @@ function doPost(e) {
     return traVe_(loi_('LENH_KHONG_CO', 'Không có lệnh "' + yeuCau.lenh + '".'));
   }
 
+  return chayLenh_(ham, yeuCau.duLieu || {});
+}
+
+function chayLenh_(ham, duLieu) {
   try {
-    return traVe_({ ok: true, ketQua: ham(yeuCau.duLieu || {}) });
+    return traVe_({ ok: true, ketQua: ham(duLieu) });
   } catch (err) {
     if (err && err.ma) return traVe_(loi_(err.ma, err.thongBao, err.kem));
     console.error(err && err.stack ? err.stack : err);

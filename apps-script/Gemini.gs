@@ -202,11 +202,10 @@ function lenhHoiGemini(yc) {
 
   var chiDinh = yc.chiDinh || null;
   if (chiDinh && chiDinh !== 'gemini' && chiDinh !== 'claude') nem_('THIEU_DU_LIEU', 'Người được chỉ định không hợp lệ.');
-  // Không tự đổi người: chưa gọi được Claude thì báo, không để Gemini trả lời thay (SPEC 6.2).
-  if (chiDinh === 'claude') nem_('CHUA_CO', 'Claude chưa trả lời trực tiếp được. Hãy chọn Gemini hoặc gửi vào hộp thư Claude.');
+  // Không tự đổi người: câu chỉ định Claude không để Gemini trả lời thay (SPEC 6.2, 6.6).
+  if (chiDinh === 'claude') nem_('SAI_LENH', 'Câu chỉ định Claude phải gửi bằng lệnh moBan.');
   if (!String(yc.cauHoiNguoiDung || '').trim()) nem_('THIEU_DU_LIEU', 'Chưa có câu hỏi.');
 
-  var b = yc.boiCanh || {};
   var heThong = [
     'Bạn là trợ lý học tập, trả lời trong Góc hỏi của trang Web học.',
     quyTacChung_(['chung', 'hoi', 'nguPhap', 'khiNaoBan']),
@@ -216,18 +215,7 @@ function lenhHoiGemini(yc) {
     'Trả về JSON: {"xinDapAn": true|false, "canBan": "khong"|"kho"|"moi", "traLoi": "..."}'
   ].join('\n\n');
 
-  var lichSu = (yc.lichSuHoi || []).slice(-10).map(function (m) {
-    return (m.vai === 'gemini' || m.vai === 'claude' ? 'Trợ lý: ' : 'Người học: ') + m.noiDung;
-  }).join('\n');
-
-  var noiDung = khoiBoiCanh_({
-    'Bối cảnh: môn': b.monTen, 'Bối cảnh: chủ đề': b.chuDe, 'Bối cảnh: đoạn đọc chung': b.doanDoc,
-    'Bối cảnh: câu đang xem': b.tieuDe, 'Bối cảnh: các phương án': danhSach_(b.luaChon),
-    'Bối cảnh: đáp án gốc': b.dapAnGoc,
-    'Trao đổi trước': lichSu, 'Câu hỏi mới': yc.cauHoiNguoiDung
-  });
-
-  var kq = goiCoDuPhong_(CACH_NHANH_JSON, heThong, noiDung);
+  var kq = goiCoDuPhong_(CACH_NHANH_JSON, heThong, noiDungHoi_(yc));
   var o = docJson_(kq.vanBan);
   var traLoi = String(o.traLoi || '').trim();
   if (!traLoi) nem_('LOI_GEMINI', 'Gemini không trả nội dung.');
@@ -250,6 +238,20 @@ function lenhHoiGemini(yc) {
   CacheService.getScriptCache().put('xacnhan_' + ma,
     JSON.stringify({ traLoi: traLoi.slice(0, 30000), nguoiTraLoi: ketQua.nguoiTraLoi, canBan: canBan }), 600);
   return { canXacNhan: true, maXacNhan: ma, thongBao: CANH_BAO_LO, lyDo: lyDo };
+}
+
+/** Câu hỏi kèm bối cảnh và trao đổi trước, dùng chung cho Góc hỏi và lần bàn. */
+function noiDungHoi_(yc) {
+  var b = yc.boiCanh || {};
+  var lichSu = (yc.lichSuHoi || []).slice(-10).map(function (m) {
+    return (m.vai === 'gemini' || m.vai === 'claude' ? 'Trợ lý: ' : 'Người học: ') + m.noiDung;
+  }).join('\n');
+  return khoiBoiCanh_({
+    'Bối cảnh: môn': b.monTen, 'Bối cảnh: chủ đề': b.chuDe, 'Bối cảnh: đoạn đọc chung': b.doanDoc,
+    'Bối cảnh: câu đang xem': b.tieuDe, 'Bối cảnh: các phương án': danhSach_(b.luaChon),
+    'Bối cảnh: đáp án gốc': b.dapAnGoc,
+    'Trao đổi trước': lichSu, 'Câu hỏi mới': yc.cauHoiNguoiDung
+  });
 }
 
 /**
@@ -289,6 +291,17 @@ function danhSach_(ds) {
 
 var PHAN_CHAM = ['chung', 'cham', 'dangBai', 'nguPhap'];
 
+/** Câu cần chấm, dùng chung cho Gemini chấm và lần bàn. */
+function noiDungCham_(yc) {
+  return khoiBoiCanh_({
+    'Môn': yc.monTen, 'loaiLuot': yc.loaiLuot, 'Cấp': yc.cap,
+    'Đoạn đọc chung': yc.boiCanh, 'Câu hỏi': yc.cauHoi,
+    'Đáp án gốc': yc.dapAnGoc, 'Trích tài liệu gốc': yc.nguonGoc,
+    'Có dùng gợi ý': yc.dungGoiY ? 'có' : 'không',
+    'Câu trả lời của người học': yc.traLoi
+  });
+}
+
 /**
  * duLieu = { monTen, loaiLuot: "hoc"|"on"|"lam-lai", cauHoi, cap, dapAnGoc, nguonGoc, boiCanh (đoạn đọc chung), traLoi, dungGoiY }
  * Trả { khongCham, phanTram, saiBanChat, doKho, doTinCay, cacY, dung, thieu, sai, nhanXet, nguoiCham, nenChuyenClaude, lyDoChuyen, phienBanQuyTac }.
@@ -305,15 +318,7 @@ function lenhChamGemini(yc) {
       'JSON: {"cacY": [{"y": "ý trong đáp án", "diem": 0|0.5|1}], "khongCham": bool, "phanTram": số hoặc null, "saiBanChat": bool, "doKho": "thuong"|"kho", "doTinCay": số, "dung": [..], "thieu": [..], "sai": [..], "nhanXet": "..."}'
     ].join('\n')
   ].join('\n\n');
-  var noiDung = khoiBoiCanh_({
-    'Môn': yc.monTen, 'loaiLuot': yc.loaiLuot, 'Cấp': yc.cap,
-    'Đoạn đọc chung': yc.boiCanh, 'Câu hỏi': yc.cauHoi,
-    'Đáp án gốc': yc.dapAnGoc, 'Trích tài liệu gốc': yc.nguonGoc,
-    'Có dùng gợi ý': yc.dungGoiY ? 'có' : 'không',
-    'Câu trả lời của người học': yc.traLoi
-  });
-
-  var kq = goiCoDuPhong_(CACH_SAU_JSON, heThong, noiDung);
+  var kq = goiCoDuPhong_(CACH_SAU_JSON, heThong, noiDungCham_(yc));
   var o = docJson_(kq.vanBan);
   var khongCham = laDung_(o.khongCham);
   // Thiếu điểm mà không phải bài luận: báo lỗi để người dùng tự chấm, không âm thầm tính thành 0 (Đỏ).
@@ -423,7 +428,9 @@ function lenhSoanGiaiThich(yc) {
     'Trình bày: ngắt dòng hợp lý, chọn lọc ý, cân đối độ dài giữa các phần, không dồn hết chữ vào một khối.',
     yc.tiengAnhChuyenNganh
       ? 'Môn Tiếng Anh chuyên ngành: phần Đáp án ghi bằng tiếng Anh (bài matching kèm định nghĩa chính bằng tiếng Anh); phần Mở rộng giải thích chi tiết bằng tiếng Việt; kèm lưu ý quan trọng.'
-      : 'Viết bằng tiếng Việt, giữ nguyên thuật ngữ gốc khi cần.'
+      : 'Viết bằng tiếng Việt, giữ nguyên thuật ngữ gốc khi cần.',
+    '',
+    quyTacChung_(yc.tiengAnhChuyenNganh ? ['chung', 'nguPhap'] : ['chung'])
   ].join('\n');
   var noiDung = khoiBoiCanh_({
     'Môn': yc.monTen, 'Câu hỏi': yc.cauHoi, 'Đáp án': yc.dapAn, 'Trích tài liệu gốc': yc.nguonGoc
