@@ -17,6 +17,28 @@
 
 ## Nhật ký
 
+### 2026-12-13 16:05 · Claude · T36 bước 3 (tiếp): tác vụ dùng lời dặn mới, thử bàn thật trên phiên bản 11
+**Đã làm:**
+- Thay lời dặn tác vụ "Web hoc - ban luan" bằng phần dưới đường kẻ của `TacVuClaude.md`; tải lại, khớp từng chữ. Mô hình, mức suy nghĩ, môi trường, công cụ, khóa giữ nguyên.
+- Mở 9 lần bàn thật từ trang web, cả 9 đều ra kết quả:
+  - Câu cần số liệu, chỉ định Claude: tìm web 3 lần, có link và câu "chưa mở trang"; 57 giây.
+  - Câu kiến thức nền: không tìm web, hai bên khớp ngay; 36 giây.
+  - Câu dễ lệch (lương tối thiểu): tìm 1 lần, lệch ở vòng 1, Gemini phản biện, Claude đổi ý rồi thống nhất; 135 giây.
+  - Chấm điểm: đưa vào điểm Gemini 45 cố ý sai, sau khi bàn hai bên thống nhất 100; 50 giây.
+  - Đang làm câu, đã đồng ý nhận Đỏ: trả lời đầy đủ, có ghi `loDapAn`; 78 giây.
+  - Đang làm câu, hỏi khái niệm: không lộ; 191 giây.
+  - Ba câu kiến thức nền mở cùng lúc: 65, 85, 106 giây.
+- Ba câu dễ làm lộ đáp án khi đang làm câu: máy chủ hỏi người dùng trước, chưa mở bàn, chưa tốn lượt.
+- Hạn mức gói Pro: ba lần bàn cùng lúc làm cửa sổ 5 giờ tăng từ 82% lên 85% (gồm cả phần của phiên đang đo), tức khoảng 1% mỗi lần, thấp hơn mức 3% đã ước tính; tuần từ 37% lên 38%. Mẫu nhỏ, số hiện ra đã làm tròn.
+**Chưa xong / còn lỗi:**
+- Chậm do mô hình nhanh (gemini-3.8-flash): mỗi phép xét nhỏ mất 9–58 giây (xin đáp án, tìm câu cùng ý trong kho, kiểm tra lộ), câu đang làm phải qua 3–4 phép nối nhau. Mô hình chính 4–65 giây. Phiên của Claude 30–85 giây, gồm cả lúc chờ Gemini.
+- Câu 191 giây: `moBan` chạy quá 120 giây nên web báo `MAT_KET_NOI`, nhưng lần bàn vẫn chạy và `xemBan` vẫn lấy được kết quả. Lớp dữ liệu (T37) phải hỏi tiếp `xemBan` khi gặp lỗi này, không báo hỏng.
+- Chưa gặp thật, mới có kiểm thử node: bản cuối lộ đáp án dù đã qua bước xét đầu; lệch đủ 2 vòng; Claude trễ rồi mới xong; hết giới hạn.
+- Các câu thử có lưu vào kho câu đã thống nhất, dưới môn `thu-nghiem`, không lẫn với môn thật.
+- Commit 659ba94 ghi tên "kết quả 9 lần bàn" nhưng chỉ chứa mục 15:44; kết quả nằm ở commit ngay sau đó.
+**Cần người dùng:** duyệt hai đề xuất máy chủ trong `TASKS.md` (giảm mức suy nghĩ cho phép xét nhỏ; "Chưa hiểu vì sao sai"). Giữ giới hạn 20/130 cho tới khi có số đo từ dùng thật.
+**Bên kia làm tiếp:** Gemini chưa có việc mới.
+
 ### 2026-12-13 15:44 · Claude · T36 bước 3 (tiếp): máy chủ phiên bản 11 có quy tắc Claude tìm web
 **Đã làm:**
 - Đưa `QuyTacChung.gs` (commit 773ffbe) lên Apps Script, triển khai phiên bản 11 lúc 15:43. Tải lại trang soạn, nội dung khớp GitHub; link không đổi; không có bảng xin quyền. Các file máy chủ khác giữ nguyên.
