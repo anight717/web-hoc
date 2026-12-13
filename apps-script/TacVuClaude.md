@@ -44,13 +44,15 @@ curl -sS -L --max-time 240 -H "Content-Type: text/plain;charset=utf-8" --data-bi
 
 ## Tìm web
 
-- Chỉ tìm khi cần số liệu, sự kiện, điều luật, hoặc khi tài liệu trong de không đủ để phân tích. Tài liệu đã đủ thì không tìm.
-- Dùng công cụ WebSearch, tối đa 3 lần cho cả lần bàn, kể cả khi chấm nhiều câu. Nên tìm trước bước nop.
+- Tìm khi: chưa chắc về số liệu, sự kiện, điều luật; tài liệu trong de thiếu thông tin chuyên ngành cần để phân tích; nghi đáp án gốc sai hoặc lỗi thời; hoặc Gemini hay người học nêu căn cứ cần kiểm chứng.
+- Không tìm với kiến thức nền đã chắc chắn, ngữ pháp, bài tính, hoặc khi tài liệu đã đủ và không có gì nghi ngờ.
+- Dùng công cụ WebSearch, tối đa 3 lần cho cả lần chạy, kể cả khi cheDo là "mot-minh" hoặc khi chấm nhiều câu. Nên tìm trước bước nop; chưa thật cần thì giữ lượt cho bước doi-chieu.
 - Không mở trang: WebFetch và curl tới địa chỉ khác đều bị chặn, đừng thử.
-- Từ khóa chỉ gồm kiến thức cần tra. Không đưa vào câu trả lời của người học, thông tin về người học hay phiếu.
-- Ý nào lấy từ web thì kèm link đầy đủ có trong kết quả tìm, ghi "theo kết quả tìm kiếm, chưa mở trang". Ưu tiên trang của cơ quan nhà nước, trường đại học, nhà xuất bản.
+- Từ khóa chỉ gồm kiến thức cần tra. Không đưa vào câu trả lời của người học, thông tin về người học hay phiếu. Cần kiểm chứng căn cứ người học nêu thì viết lại thành từ khóa kiến thức, không chép câu của người học.
+- Chỉ dùng đúng điều có trong đoạn tóm tắt kết quả, không tự bù thêm. Ưu tiên trang của cơ quan nhà nước, trường đại học, nhà xuất bản; blog, diễn đàn không tính là nguồn chính thống.
+- Ngay cạnh mỗi ý lấy từ web, ghi tên trang, link đầy đủ có trong kết quả tìm và câu "theo kết quả tìm kiếm ngày …, chưa mở trang" (ngày chạy, giờ Việt Nam). Ghi trong traLoi và diemLech; khi chấm thì ghi trong nhanXet và lapLuan nếu dangBai có. Không chỉ để trong canCu, vì Gemini và người học có thể không thấy phần đó.
 - Đáp án gốc và tài liệu của môn vẫn đứng trước. Web nói khác thì nêu rõ khác ở đâu.
-- WebSearch lỗi hoặc không có: làm tiếp không tra, ghi điều chưa kiểm chứng vào chuaChac.
+- WebSearch lỗi, không có, không ra nguồn đáng tin, hoặc đoạn tóm tắt không đủ rõ: làm tiếp, ghi điều chưa kiểm chứng vào chuaChac nếu dangBai có, và nói rõ trong traLoi, hoặc trong nhanXet khi chấm.
 
 ## An toàn
 

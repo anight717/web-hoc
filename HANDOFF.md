@@ -17,6 +17,24 @@
 
 ## Nhật ký
 
+### 2026-12-13 15:34 · Claude · T36 bước 3 (tiếp): sửa quy tắc tìm web theo 6 nhận xét của Gemini
+**Đã làm:**
+- `QuyTacChung.gs` (phần `ban`, vẫn bản 2 vì chưa lên máy chủ), `TacVuClaude.md` phần "Tìm web", `SPEC.md` 6.6 điểm 7: nói rõ khi nào tìm, khi nào không; link, tên trang, ngày tra nằm ngay cạnh ý trong câu trả lời; cách Gemini phản biện ý có link; khi chấm thì ghi điều chưa chắc trong nhận xét.
+- Khác đề xuất của Gemini: không chắc thì ghi là cần kiểm chứng chứ không đổi ý theo nguồn; căn cứ người học nêu phải viết lại thành từ khóa kiến thức; thêm ngày tra vì câu trong kho 3.4 không tự hết hạn.
+- Kiểm thử đạt: bàn luận 43, Gemini 41, thư viện 10, thuật toán 43; lớp dữ liệu chạy 8 lần đều đạt.
+**Chưa xong / còn lỗi:** máy chủ còn ở phiên bản 10, tác vụ còn lời dặn cũ; chưa thử Claude tìm web thật trong một lần bàn.
+**Cần người dùng:** duyệt commit; cho phép cập nhật máy chủ lên phiên bản 11; dán lời dặn mới vào tác vụ.
+**Bên kia làm tiếp:** Gemini chưa có việc mới.
+
+### 2026-12-13 15:25 · Gemini · T36 bước 3: rà phần tìm web trong `QuyTacChung.gs` và `TacVuClaude.md`
+**Đã làm:**
+- Rà phần `ban` bản 2 trong `apps-script/QuyTacChung.gs` (dòng 283–284) và phần "Tìm web" trong `apps-script/TacVuClaude.md` (dòng 45–53), đối chiếu `SPEC.md` 6.6, phần `chung` và luồng truyền dữ liệu trong `apps-script/BanLuan.gs`.
+- `TASKS.md`: ghi 6 dòng nhận xét kèm số dòng và câu đề xuất thay thế vào bảng "Yêu cầu giữa hai bên" (dòng 283, 284 của `QuyTacChung.gs`; dòng 47, 48, 51, 53 của `TacVuClaude.md`). Các dòng 49, 50, 52 của `TacVuClaude.md` không có vấn đề.
+- Không sửa `QuyTacChung.gs`, `TacVuClaude.md`, `SPEC.md`, không đổi cài đặt, không commit.
+**Chưa xong / còn lỗi:** không.
+**Cần người dùng:** xem và chốt 6 nhận xét trong `TASKS.md` để Claude cập nhật trước khi dán lời dặn và triển khai phiên bản 11.
+**Bên kia làm tiếp:** Claude xử lý 6 nhận xét T36 trong bảng "Yêu cầu giữa hai bên" của `TASKS.md` sau khi người dùng chốt.
+
 ### 2026-12-13 15:22 · Claude · T36 bước 3 (tiếp): cho Claude tìm web khi bàn hoặc khi được chỉ định
 **Đã làm:**
 - `apps-script/QuyTacChung.gs`: phần `ban` lên bản 2. Claude tìm web khi cần số liệu, sự kiện, điều luật hoặc khi tài liệu không đủ; ý lấy từ web phải kèm link và ghi rõ chưa mở trang.
