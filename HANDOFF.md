@@ -17,6 +17,23 @@
 
 ## Nhật ký
 
+### 2026-12-13 13:34 · Claude · T36 bước 3 (tiếp): giải thích dùng mô hình nhanh trước
+**Đã làm (trên máy):**
+- `Gemini.gs`: `soanGiaiThich` gọi mô hình nhanh trước, mô hình chính dự phòng. `SPEC.md` mục 6. Không đổi chấm, ra câu, bàn luận.
+- Kiểm thử: năm bộ 43, 22, 10, 41, 43 đều đạt; lặp 8 lần ba bộ dữ liệu, Gemini, bàn luận không lỗi.
+**Chưa xong / còn lỗi:** máy chủ vẫn phiên bản 9, giải thích còn dùng mô hình chính trước. Chưa rõ hạn mức ngày của mô hình nhanh. Chưa sửa tốc độ. Chưa thử câu chỉ định Claude.
+**Cần người dùng:** duyệt commit, push, đưa lên máy chủ thành phiên bản 10.
+**Bên kia làm tiếp:** chưa đến lượt Gemini.
+
+### 2026-12-13 13:25 · Claude · T36 bước 3 (tiếp): máy chủ phiên bản 9, mô hình chính chỉ có 20 lượt mỗi ngày
+**Đã làm:**
+- Commit 401981b, đưa `Gemini.gs` lên Apps Script, triển khai phiên bản 9 lúc 13:23; đối chiếu khớp GitHub, link không đổi.
+- Soạn lại câu thuế suất: không còn lần gọi tra Google; hai chỗ nêu mức thuế ngoài đáp án đều ghi "cần đối chiếu". Mất 36 giây, do mô hình nhanh (gemini-3.8-flash) soạn trong 28 giây.
+- Nhật ký: mô hình chính (gemini-4-hydrogen) bị 429 ở lần gọi không tra Google, lý do là hết hạn mức miễn phí 20 lượt mỗi ngày; có lại lúc khoảng 15:00 giờ Việt Nam.
+**Chưa xong / còn lỗi:** hết 20 lượt thì chấm, ra câu, giải thích, bàn luận đều chuyển sang mô hình nhanh. Chưa rõ hạn mức ngày của mô hình nhanh. Chưa sửa tốc độ; cả hai mô hình đều có lúc trả lời 28–40 giây. Chưa thử câu chỉ định Claude.
+**Cần người dùng:** duyệt đề xuất để dành lượt mô hình chính (TASKS).
+**Bên kia làm tiếp:** chưa đến lượt Gemini.
+
 ### 2026-12-13 13:15 · Claude · T36 bước 3 (tiếp): phiên bản 8 thử mô hình nhẹ tra Google, không được; bỏ bước tra Google trên máy
 **Đã làm:**
 - Thử tra Google bằng `gemini-2.5-flash-lite`: commit 7d8449e, triển khai phiên bản 8 lúc 13:13, đối chiếu khớp GitHub, link không đổi. Gọi thử một giải thích: mô hình này báo 404 `NOT_FOUND`; mô hình sâu soạn thay, xong sau 9,4 giây.

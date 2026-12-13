@@ -490,7 +490,8 @@ function gonPhuongAn_(x) {
 
 /**
  * duLieu = { monTen, cauHoi, dapAn, nguonGoc, tiengAnhChuyenNganh: bool }
- * Không tra Google: gói miễn phí không cho (SPEC 6.4). Có gói trả tiền thì thêm timKiem: true vào cách gọi đầu.
+ * Không tra Google: gói miễn phí không cho (SPEC 6.4). Có gói trả tiền thì thêm timKiem: true vào cách gọi.
+ * Mô hình nhanh soạn trước, để dành lượt mô hình sâu (20 lượt miễn phí mỗi ngày) cho chấm, ra câu, bàn luận (SPEC 6).
  */
 function lenhSoanGiaiThich(yc) {
   var heThong = [
@@ -513,8 +514,8 @@ function lenhSoanGiaiThich(yc) {
   });
 
   var kq = goiCoDuPhong_([
-    { moHinh: 'MO_HINH_SAU', nhan: 'gemini' },
-    { moHinh: 'MO_HINH_NHANH', nhan: 'gemini-nhanh' }
+    { moHinh: 'MO_HINH_NHANH', nhan: 'gemini-nhanh' },
+    { moHinh: 'MO_HINH_SAU', nhan: 'gemini' }
   ], heThong, noiDung);
   return {
     giaiThich: kq.nguon.length ? kq.vanBan : ghiChuaTraCuu_(kq.vanBan),

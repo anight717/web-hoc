@@ -253,10 +253,11 @@ kt('Giải thích: tra được nguồn thì giữ nguyên bài và trả danh s
   giong([r.giaiThich, r.nguon], ['## Mở rộng\nÝ.', [{ tieuDe: 'Trang A', url: 'https://vi.du/a' }]]);
   assert.ok(daGoi[0].heThong.includes('không nêu tên sách'));
 });
-kt('Giải thích: không tra Google; mô hình sâu hết lượt thì mô hình nhanh soạn; dặn ghi số cần đối chiếu', () => {
+kt('Giải thích: không tra Google; mô hình nhanh soạn trước, hết lượt mới dùng mô hình sâu; dặn ghi số cần đối chiếu', () => {
+  giong([soan('## Mở rộng\nÝ.').nguoiSoan, daGoi.length], ['gemini-nhanh', 1]); daGoi.length = 0;
   hangTra.push(429); const r = soan('## Mở rộng\nÝ.');
-  giong(daGoi.map((g) => [g.moHinh, g.traGoogle]), [['sau', false], ['nhanh', false]]);
-  giong([r.nguoiSoan, r.giaiThich.includes(DONG)], ['gemini-nhanh', true]);
+  giong(daGoi.map((g) => [g.moHinh, g.traGoogle]), [['nhanh', false], ['sau', false]]);
+  giong([r.nguoiSoan, r.giaiThich.includes(DONG)], ['gemini', true]);
   assert.ok(daGoi[0].heThong.includes('(cần đối chiếu)')); assert.ok(!/tổng hợp nhiều nguồn/.test(daGoi[0].heThong));
 });
 
