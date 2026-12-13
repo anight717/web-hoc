@@ -2,9 +2,11 @@
  * Gọi Gemini API (gói miễn phí) thay cho trình duyệt. SPEC.md mục 6.
  * Khóa API nằm trong Script Properties (GEMINI_API_KEY), không bao giờ gửi về web.
  * Tên mô hình đặt trong Script Properties: MO_HINH_SAU (suy nghĩ sâu), MO_HINH_NHANH (nhẹ).
+ * Mô hình dự phòng (500 lượt miễn phí mỗi ngày) ghi ở MO_HINH_DU_PHONG bên dưới.
  */
 
 var GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/';
+var MO_HINH_DU_PHONG = 'gemini-3.5-flash-lite';
 
 /**
  * Gọi một mô hình. tuyChon: { json: bool, timKiem: bool }
@@ -140,7 +142,7 @@ function goiCoDuPhong_(cacCach, heThong, noiDung) {
     var quaTai = [];
     for (var i = 0; i < canThu.length; i++) {
       var c = canThu[i];
-      var moHinh = thuocTinh_(c.moHinh);
+      var moHinh = c.ten || thuocTinh_(c.moHinh);
       if (!moHinh) continue;
       try {
         var kq = goiGemini_(moHinh, heThong, noiDung, c);
@@ -163,9 +165,14 @@ var CACH_SAU_JSON = [
   { moHinh: 'MO_HINH_SAU', json: true, nhan: 'gemini' },
   { moHinh: 'MO_HINH_NHANH', json: true, nhan: 'gemini-nhanh' }
 ];
+/** Các phép xét (xin đáp án, lộ đáp án, câu cùng ý): không có dự phòng. Không xét được thì nơi gọi cảnh báo, không giao cho mô hình yếu hơn. */
 var CACH_NHANH_JSON = [
   { moHinh: 'MO_HINH_NHANH', json: true, nhan: 'gemini-nhanh' }
 ];
+/** Gợi ý và câu trả lời Góc hỏi: mô hình nhanh hết 20 lượt mỗi ngày thì dùng mô hình dự phòng (SPEC 6). */
+var CACH_NHANH_DU_PHONG_JSON = CACH_NHANH_JSON.concat([
+  { ten: MO_HINH_DU_PHONG, json: true, nhan: 'gemini-nhanh' }
+]);
 
 function docJson_(vanBan) {
   var s = String(vanBan || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
@@ -201,7 +208,7 @@ function lenhXinGoiY(yc) {
   });
 
   for (var lan = 0; lan < 2; lan++) {
-    var kq = goiCoDuPhong_(CACH_NHANH_JSON, heThong, noiDung + (lan ? '\n\nLần trước gợi ý lộ quá nhiều đáp án. Viết gợi ý mơ hồ hơn.' : ''));
+    var kq = goiCoDuPhong_(CACH_NHANH_DU_PHONG_JSON, heThong, noiDung + (lan ? '\n\nLần trước gợi ý lộ quá nhiều đáp án. Viết gợi ý mơ hồ hơn.' : ''));
     var goiY = String(docJson_(kq.vanBan).goiY || '');
     if (goiY && !loDapAn_(goiY, yc.dapAnGoc) && !nhacPhuongAn_(goiY, luaChon)) return { goiY: goiY, loai: 'gemini' };
   }
@@ -287,7 +294,7 @@ function lenhHoiGemini(yc) {
     'Trả về JSON: {"xinDapAn": true|false, "canBan": "khong"|"kho"|"moi", "traLoi": "..."}'
   ].join('\n\n');
 
-  var kq = goiCoDuPhong_(CACH_NHANH_JSON, heThong, noiDungHoi_(yc));
+  var kq = goiCoDuPhong_(CACH_NHANH_DU_PHONG_JSON, heThong, noiDungHoi_(yc));
   var o = docJson_(kq.vanBan);
   var traLoi = String(o.traLoi || '').trim();
   if (!traLoi) nem_('LOI_GEMINI', 'Gemini không trả nội dung.');
@@ -493,7 +500,7 @@ function gonPhuongAn_(x) {
 /**
  * duLieu = { monTen, cauHoi, dapAn, nguonGoc, tiengAnhChuyenNganh: bool }
  * Không tra Google: gói miễn phí không cho (SPEC 6.4). Có gói trả tiền thì thêm timKiem: true vào cách gọi.
- * Mô hình nhanh soạn trước, để dành lượt mô hình sâu (20 lượt miễn phí mỗi ngày) cho chấm, ra câu, bàn luận (SPEC 6).
+ * Mô hình nhanh soạn trước, rồi tới mô hình dự phòng, để dành lượt mô hình sâu (20 lượt miễn phí mỗi ngày) cho chấm, ra câu, bàn luận (SPEC 6).
  */
 function lenhSoanGiaiThich(yc) {
   var heThong = [
@@ -517,6 +524,7 @@ function lenhSoanGiaiThich(yc) {
 
   var kq = goiCoDuPhong_([
     { moHinh: 'MO_HINH_NHANH', nhan: 'gemini-nhanh' },
+    { ten: MO_HINH_DU_PHONG, nhan: 'gemini-nhanh' },
     { moHinh: 'MO_HINH_SAU', nhan: 'gemini' }
   ], heThong, noiDung);
   return {

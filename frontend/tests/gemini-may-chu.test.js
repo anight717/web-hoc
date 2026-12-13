@@ -48,6 +48,7 @@ function kt(ten, fn) {
   assert.equal(hangTra.length, 0, ten + ': còn câu trả lời giả chưa dùng');
   dem++; console.log('✓ ' + ten);
 }
+const DU_PHONG = 'gemini-3.5-flash-lite';
 const nemMa = (ma) => (e) => e.ma === ma;
 const giong = (a, b) => assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), b);   // deepEqual thường coi 55 bằng null
 
@@ -229,6 +230,29 @@ kt('Câu trả lời rất dài vẫn vừa bộ nhớ tạm; câu trống thì 
   hangTra.push({ xinDapAn: false, traLoi: '' }); assert.throws(() => ctx.lenhHoiGemini(hoi()), nemMa('LOI_GEMINI'));
 });
 
+/* ---------- Mô hình dự phòng ---------- */
+kt('Dự phòng: gợi ý và Góc hỏi chuyển mô hình khi mô hình nhanh hết lượt, quá tải; còn lượt thì không dùng', () => {
+  hangTra.push(429, { goiY: 'Nghĩ tới giá.' }); assert.equal(ctx.lenhXinGoiY(cauTN).loai, 'gemini');
+  hangTra.push(503, { xinDapAn: false, canBan: 'khong', traLoi: 'E' }); assert.equal(ctx.lenhHoiGemini(hoi()).traLoi, 'E');
+  hangTra.push({ goiY: 'Nghĩ tới giá.' }); ctx.lenhXinGoiY(cauTN);
+  giong(daGoi.map((g) => g.moHinh), ['nhanh', DU_PHONG, 'nhanh', DU_PHONG, 'nhanh']); assert.equal(daCho.length, 0);
+});
+kt('Dự phòng: gợi ý của mô hình dự phòng vẫn qua lớp chặn lộ', () => {
+  hangTra.push(429, { goiY: 'GDP thực tế' }, 429, { goiY: 'Chọn phương án B' });
+  assert.equal(ctx.lenhXinGoiY(cauTN).loai, 'chung');
+});
+kt('Dự phòng: không được xét lộ đáp án; đang làm câu mà mô hình nhanh hết lượt thì hỏi người học trước', () => {
+  hangTra.push(429, { xinDapAn: false, canBan: 'khong', traLoi: 'F' }, 429);
+  const r = ctx.lenhHoiGemini(hoi({ dangLamCau: true }));
+  giong([r.canXacNhan, r.lyDo, r.traLoi === undefined], [true, 'chua-kiem-tra-duoc', true]);
+  giong(daGoi.map((g) => g.moHinh), ['nhanh', DU_PHONG, 'nhanh']);
+});
+kt('Dự phòng: chấm và ra câu không dùng; hỏng hết thì báo lỗi', () => {
+  hangTra.push(429, 429); assert.throws(() => ctx.lenhChamGemini(cauCham), nemMa('HET_LUOT'));
+  assert.ok(!daGoi.some((g) => g.moHinh === DU_PHONG));
+  hangTra.push(429, 429); assert.throws(() => ctx.lenhXinGoiY(cauTN), nemMa('HET_LUOT'));
+});
+
 /* ---------- Giải thích: ghi rõ khi chưa tra cứu nguồn ---------- */
 const CAU = { monTen: 'TCDN', cauHoi: 'Hỏi', dapAn: 'Đáp' };
 const DONG = '(Chưa tra cứu nguồn, viết theo kiến thức chung.)';
@@ -253,10 +277,12 @@ kt('Giải thích: tra được nguồn thì giữ nguyên bài và trả danh s
   giong([r.giaiThich, r.nguon], ['## Mở rộng\nÝ.', [{ tieuDe: 'Trang A', url: 'https://vi.du/a' }]]);
   assert.ok(daGoi[0].heThong.includes('không nêu tên sách'));
 });
-kt('Giải thích: không tra Google; mô hình nhanh soạn trước, hết lượt mới dùng mô hình sâu; dặn ghi số cần đối chiếu', () => {
+kt('Giải thích: không tra Google; mô hình nhanh soạn trước, rồi dự phòng, sau cùng mới mô hình sâu; dặn ghi số cần đối chiếu', () => {
   giong([soan('## Mở rộng\nÝ.').nguoiSoan, daGoi.length], ['gemini-nhanh', 1]); daGoi.length = 0;
-  hangTra.push(429); const r = soan('## Mở rộng\nÝ.');
-  giong(daGoi.map((g) => [g.moHinh, g.traGoogle]), [['nhanh', false], ['sau', false]]);
+  hangTra.push(429); assert.equal(soan('## Mở rộng\nÝ.').nguoiSoan, 'gemini-nhanh');
+  giong(daGoi.map((g) => g.moHinh), ['nhanh', DU_PHONG]); daGoi.length = 0;
+  hangTra.push(429, 429); const r = soan('## Mở rộng\nÝ.');
+  giong(daGoi.map((g) => [g.moHinh, g.traGoogle]), [['nhanh', false], [DU_PHONG, false], ['sau', false]]);
   giong([r.nguoiSoan, r.giaiThich.includes(DONG)], ['gemini', true]);
   assert.ok(daGoi[0].heThong.includes('(cần đối chiếu)')); assert.ok(!/tổng hợp nhiều nguồn/.test(daGoi[0].heThong));
 });
