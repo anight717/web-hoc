@@ -17,6 +17,16 @@
 
 ## Nhật ký
 
+### 2026-12-13 15:44 · Claude · T36 bước 3 (tiếp): máy chủ phiên bản 11 có quy tắc Claude tìm web
+**Đã làm:**
+- Đưa `QuyTacChung.gs` (commit 773ffbe) lên Apps Script, triển khai phiên bản 11 lúc 15:43. Tải lại trang soạn, nội dung khớp GitHub; link không đổi; không có bảng xin quyền. Các file máy chủ khác giữ nguyên.
+- Gọi thử `ping` (1,5 giây) và `taiDuLieu` từ trang thật: đều trả lời được.
+**Chưa xong / còn lỗi:**
+- Tác vụ "Web hoc - ban luan" còn lời dặn cũ nên Claude chưa tìm web.
+- Chưa thử một lần bàn nào trên phiên bản 11.
+**Cần người dùng:** đưa lời dặn mới trong `apps-script/TacVuClaude.md` vào tác vụ, rồi cho phép hỏi thử hai câu.
+**Bên kia làm tiếp:** Gemini chưa có việc mới.
+
 ### 2026-12-13 15:34 · Claude · T36 bước 3 (tiếp): sửa quy tắc tìm web theo 6 nhận xét của Gemini
 **Đã làm:**
 - `QuyTacChung.gs` (phần `ban`, vẫn bản 2 vì chưa lên máy chủ), `TacVuClaude.md` phần "Tìm web", `SPEC.md` 6.6 điểm 7: nói rõ khi nào tìm, khi nào không; link, tên trang, ngày tra nằm ngay cạnh ý trong câu trả lời; cách Gemini phản biện ý có link; khi chấm thì ghi điều chưa chắc trong nhận xét.
