@@ -17,6 +17,20 @@
 
 ## Nhật ký
 
+### 2026-12-13 18:32 · Claude · T37 xong
+**Đã làm:** commit 4e6da7e đã lên web thật. Thử trên trang thử với máy chủ phiên bản 14, môn Hành vi khách hàng, không lưu kết quả (dữ liệu vẫn bản sửa 9):
+- Hỏi thường khi đang làm câu: Gemini trả lời sau 20–30 giây, lúc đó câu mới bị hạ tối đa Vàng.
+- Xin đáp án: bị chặn (`xin-dap-an`). Chọn "Xem sau", nộp bài, Gemini chấm 17%, câu trả lời tự hiện, không đổi thêm màu.
+- "Chưa hiểu vì sao sai": tải lại trang giữa chừng vẫn theo dõi tiếp, không mở lần bàn mới; hai bên thống nhất sau 57 giây. Đã đọc trọn bản cuối: đủ ba phần, chỉ đúng chỗ sai, tách "sai" với "thiếu".
+- "Hỏi kỹ" rồi nhận Đỏ: ghi Đỏ, hiện đáp án gốc, đóng câu; hai bên thống nhất sau 50 giây.
+- Hộp thư: đọc được, đang trống. Tốn 2 lượt bàn; lúc thử xong còn 3 trong 5 giờ, 111 trong 7 ngày.
+**Chưa xong / còn lỗi:**
+- Bước xét lộ của `moBan` trên phiên bản 14 vẫn chưa chạy trọn: thử 2 lần đều trả `chua-kiem-tra-duoc`, nên web hỏi người học trước (đúng luật, không tốn lượt bàn).
+- Gợi ý và giải thích chuyển sang mô hình dự phòng: chưa gặp dịp thử thật.
+- Hộp thư đang trống nên việc ẩn thư về câu đang làm mới có kiểm thử giả lập.
+**Cần người dùng:** không; người dùng đã đồng ý chuyển T37 sang "Xong".
+**Bên kia làm tiếp:** T19, sau khi người dùng duyệt lời giao việc.
+
 ### 2026-12-13 18:20 · Claude · T37 viết xong
 **Đã làm:**
 - `frontend/goc-hoi.js` (mới): `WebHocGocHoi` gửi câu hỏi, chọn người trả lời, lệnh gõ, theo dõi lần bàn, "Xem sau khi trả lời xong", "Chưa hiểu vì sao sai", lưu trao đổi, hộp thư.
