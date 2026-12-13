@@ -140,7 +140,7 @@ function goiCoDuPhong_(cacCach, heThong, noiDung) {
     var quaTai = [];
     for (var i = 0; i < canThu.length; i++) {
       var c = canThu[i];
-      var moHinh = c.tenMoHinh || thuocTinh_(c.moHinh);
+      var moHinh = thuocTinh_(c.moHinh);
       if (!moHinh) continue;
       try {
         var kq = goiGemini_(moHinh, heThong, noiDung, c);
@@ -488,18 +488,19 @@ function gonPhuongAn_(x) {
 
 /* ---------- 6.4 Giải thích hai tầng ---------- */
 
-/** Gói miễn phí không cho mô hình sâu tra Google (429). Đang thử mô hình nhẹ này; bị từ chối thì hai cách sau chạy như cũ. */
-var MO_HINH_TRA_GOOGLE = 'gemini-2.5-flash-lite';
-
-/** duLieu = { monTen, cauHoi, dapAn, nguonGoc, tiengAnhChuyenNganh: bool } */
+/**
+ * duLieu = { monTen, cauHoi, dapAn, nguonGoc, tiengAnhChuyenNganh: bool }
+ * Không tra Google: gói miễn phí không cho (SPEC 6.4). Có gói trả tiền thì thêm timKiem: true vào cách gọi đầu.
+ */
 function lenhSoanGiaiThich(yc) {
   var heThong = [
     'Bạn soạn phần giải thích cho một câu hỏi ôn tập, bằng Markdown, theo đúng cấu trúc:',
     '## Câu hỏi — chép lại nguyên văn.',
     '## Đáp án',
     '## Từ tài liệu gốc — chỉ trích nguyên văn đoạn liên quan trong phần "Trích tài liệu gốc"; không có thì ghi "(Chưa có trích dẫn tài liệu gốc.)".',
-    '## Mở rộng — suy luận, tra cứu và tổng hợp nhiều nguồn rồi đúc kết. Không viết dòng "Nguồn", không nêu tên sách, giáo trình, trang web làm nguồn: máy chủ tự ghi nguồn tra cứu được.',
+    '## Mở rộng — suy luận từ đáp án, phần trích tài liệu gốc và kiến thức chắc chắn, rồi đúc kết. Bạn không tra cứu được: không viết như thể đã tra cứu, không viết dòng "Nguồn", không nêu tên sách, giáo trình, trang web làm nguồn.',
     '## Lưu ý quan trọng — chỉ khi thật sự có.',
+    'Số liệu, tỉ lệ, mức thuế, điều luật không có trong đáp án hoặc tài liệu gốc có thể đã cũ: chỉ nêu khi cần để hiểu bài và ghi "(cần đối chiếu)" ngay sau.',
     'Trình bày: ngắt dòng hợp lý, chọn lọc ý, cân đối độ dài giữa các phần, không dồn hết chữ vào một khối.',
     yc.tiengAnhChuyenNganh
       ? 'Môn Tiếng Anh chuyên ngành: phần Đáp án ghi bằng tiếng Anh (bài matching kèm định nghĩa chính bằng tiếng Anh); phần Mở rộng giải thích chi tiết bằng tiếng Việt; kèm lưu ý quan trọng.'
@@ -512,7 +513,6 @@ function lenhSoanGiaiThich(yc) {
   });
 
   var kq = goiCoDuPhong_([
-    { tenMoHinh: MO_HINH_TRA_GOOGLE, timKiem: true, nhan: 'gemini-nhanh' },
     { moHinh: 'MO_HINH_SAU', nhan: 'gemini' },
     { moHinh: 'MO_HINH_NHANH', nhan: 'gemini-nhanh' }
   ], heThong, noiDung);

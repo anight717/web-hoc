@@ -252,12 +252,12 @@ kt('Giải thích: tra được nguồn thì giữ nguyên bài và trả danh s
   const r = soan({ coNguon: true, chu: '## Mở rộng\nÝ.' });
   giong([r.giaiThich, r.nguon], ['## Mở rộng\nÝ.', [{ tieuDe: 'Trang A', url: 'https://vi.du/a' }]]);
   assert.ok(daGoi[0].heThong.includes('không nêu tên sách'));
-  giong([daGoi.length, daGoi[0].moHinh, daGoi[0].traGoogle, r.nguoiSoan], [1, 'gemini-2.5-flash-lite', true, 'gemini-nhanh']);
 });
-kt('Giải thích: tra Google bị từ chối thì mô hình sâu soạn, không tra', () => {
+kt('Giải thích: không tra Google; mô hình sâu hết lượt thì mô hình nhanh soạn; dặn ghi số cần đối chiếu', () => {
   hangTra.push(429); const r = soan('## Mở rộng\nÝ.');
-  giong(daGoi.map((g) => [g.moHinh, g.traGoogle]), [['gemini-2.5-flash-lite', true], ['sau', false]]);
-  giong([r.nguoiSoan, r.giaiThich.includes(DONG)], ['gemini', true]);
+  giong(daGoi.map((g) => [g.moHinh, g.traGoogle]), [['sau', false], ['nhanh', false]]);
+  giong([r.nguoiSoan, r.giaiThich.includes(DONG)], ['gemini-nhanh', true]);
+  assert.ok(daGoi[0].heThong.includes('(cần đối chiếu)')); assert.ok(!/tổng hợp nhiều nguồn/.test(daGoi[0].heThong));
 });
 
 /* ---------- Nhật ký gọi Gemini ---------- */

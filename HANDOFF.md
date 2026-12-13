@@ -17,6 +17,16 @@
 
 ## Nhật ký
 
+### 2026-12-13 13:15 · Claude · T36 bước 3 (tiếp): phiên bản 8 thử mô hình nhẹ tra Google, không được; bỏ bước tra Google trên máy
+**Đã làm:**
+- Thử tra Google bằng `gemini-2.5-flash-lite`: commit 7d8449e, triển khai phiên bản 8 lúc 13:13, đối chiếu khớp GitHub, link không đổi. Gọi thử một giải thích: mô hình này báo 404 `NOT_FOUND`; mô hình sâu soạn thay, xong sau 9,4 giây.
+- Trên máy, chưa commit: `Gemini.gs` bỏ lần gọi tra Google ở `soanGiaiThich`; lời dặn nói rõ không tra cứu được, số liệu và điều luật ngoài đáp án, tài liệu gốc phải ghi "(cần đối chiếu)". `SPEC.md` 6.4.
+- Kiểm thử: năm bộ 43, 22, 10, 41, 43 đều đạt; lặp 8 lần ba bộ dữ liệu, Gemini, bàn luận không lỗi.
+- `TASKS.md`: thêm đề xuất File Search cho T22.
+**Chưa xong / còn lỗi:** máy chủ phiên bản 8 vẫn gọi thừa mô hình nhẹ (bị từ chối trong 0,1 giây), web chạy bình thường. Chưa thử lời dặn mới với Gemini thật. Chưa sửa tốc độ.
+**Cần người dùng:** duyệt commit, push, đưa lên máy chủ thành phiên bản 9.
+**Bên kia làm tiếp:** chưa đến lượt Gemini.
+
 ### 2026-12-13 10:30 · Claude · T36 bước 3 (tiếp): máy chủ phiên bản 7, rõ lý do không tra được Google
 **Đã làm:**
 - Đưa `Gemini.gs` (commit 46e23bf) lên Apps Script, triển khai phiên bản 7 lúc 10:27; đối chiếu khớp GitHub, link không đổi.

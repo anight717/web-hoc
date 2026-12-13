@@ -516,7 +516,7 @@ Soạn khi người dùng mở giải thích lần đầu; lưu vào `giaiThich`
 1. **Câu hỏi** — chép lại nguyên văn.
 2. **Đáp án.**
 3. **Tầng 1 · Từ tài liệu gốc** — trích nguyên văn đoạn liên quan trong tài liệu người dùng cung cấp (`nguonGoc`).
-4. **Tầng 2 · Mở rộng** — Gemini suy luận, tra Google, tổng hợp nhiều nguồn rồi đúc kết; ghi rõ nguồn. Nguồn chỉ lấy từ kết quả tra Google; không tra được thì cuối phần ghi "Chưa tra cứu nguồn, viết theo kiến thức chung.", không để Gemini tự nêu tên sách. Đang thử: tra Google bằng `gemini-2.5-flash-lite`, vì gói miễn phí không cho mô hình sâu tra.
+4. **Tầng 2 · Mở rộng** — Gemini suy luận từ đáp án, đoạn trích và kiến thức chung rồi đúc kết. Không tra Google, vì khóa miễn phí không dùng được. Cuối phần ghi "Chưa tra cứu nguồn, viết theo kiến thức chung."; Gemini không tự nêu tên sách; số liệu, điều luật ngoài đáp án và tài liệu gốc thì ghi "(cần đối chiếu)".
 5. **Lưu ý quan trọng** (nếu có).
 
 **Trình bày:** ngắt dòng hợp lý, chọn lọc ý, cân đối độ dài giữa các phần; không dồn hết chữ vào một khối.
