@@ -7,7 +7,7 @@
 var GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/';
 
 /**
- * Gọi một mô hình. tuyChon: { json: bool, timKiem: bool, mucNghi: "low"|"medium"|"high" (thiếu thì theo mặc định của mô hình) }
+ * Gọi một mô hình. tuyChon: { json: bool, timKiem: bool }
  * Trả về { vanBan, nguon: [{tieuDe, url}] }.
  */
 function goiGemini_(moHinh, heThong, noiDung, tuyChon) {
@@ -18,7 +18,6 @@ function goiGemini_(moHinh, heThong, noiDung, tuyChon) {
     generationConfig: {}
   };
   if (tuyChon.json) than.generationConfig.responseMimeType = 'application/json';
-  if (tuyChon.mucNghi) than.generationConfig.thinkingConfig = { thinkingLevel: tuyChon.mucNghi };
   if (tuyChon.timKiem) than.tools = [{ google_search: {} }];
 
   var khoa = canThuocTinh_('GEMINI_API_KEY');
@@ -166,10 +165,6 @@ var CACH_SAU_JSON = [
 ];
 var CACH_NHANH_JSON = [
   { moHinh: 'MO_HINH_NHANH', json: true, nhan: 'gemini-nhanh' }
-];
-/** Phép xét nhỏ (xin đáp án, câu cùng ý, lộ đáp án): chỉ phân loại, nghĩ ít cho nhanh. Không dùng để viết bài hay chấm. */
-var CACH_XET_JSON = [
-  { moHinh: 'MO_HINH_NHANH', json: true, mucNghi: 'low', nhan: 'gemini-nhanh' }
 ];
 
 function docJson_(vanBan) {
@@ -354,7 +349,7 @@ function kiemTraLo_(yc, traLoi) {
     'Người học hỏi': yc.cauHoiNguoiDung, 'Đoạn cần kiểm tra': traLoi
   });
   try {
-    var mucLo = docJson_(goiCoDuPhong_(CACH_XET_JSON, heThong, noiDung).vanBan).mucLo;
+    var mucLo = docJson_(goiCoDuPhong_(CACH_NHANH_JSON, heThong, noiDung).vanBan).mucLo;
     return ['khong', 'mot-phan', 'phan-lon'].indexOf(mucLo) >= 0 ? mucLo : null;
   } catch (err) {
     console.error('Chưa kiểm tra được lộ đáp án: ' + (err && (err.thongBao || err.message) || err));

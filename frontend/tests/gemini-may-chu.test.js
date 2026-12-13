@@ -21,7 +21,7 @@ const ctx = {
   Utilities: { sleep: (ms) => { daCho.push(ms); }, getUuid: () => 'uuid-' + (daGoi.length), formatDate: () => '2026-12-12T00:00:00+07:00' },
   UrlFetchApp: { fetch(url, o) {
     const than = JSON.parse(o.payload);
-    daGoi.push({ traGoogle: !!(than.tools && than.tools[0].google_search), moHinh: url.split('/models/')[1].split(':')[0], heThong: than.systemInstruction.parts[0].text, noiDung: than.contents[0].parts[0].text, mucNghi: (than.generationConfig.thinkingConfig || {}).thinkingLevel });
+    daGoi.push({ traGoogle: !!(than.tools && than.tools[0].google_search), moHinh: url.split('/models/')[1].split(':')[0], heThong: than.systemInstruction.parts[0].text, noiDung: than.contents[0].parts[0].text });
     if (!hangTra.length) throw new Error('Gọi Gemini nhiều hơn dự kiến');
     const t = hangTra.shift();
     gioGia += 12340;
@@ -184,11 +184,6 @@ kt('Góc hỏi, đang làm câu: không lộ hoặc lộ một phần thì hiệ
     assert.equal(ctx.lenhHoiGemini(hoi({ dangLamCau: true })).traLoi, 'B'); assert.equal(daGoi.length, 2);
   });
   assert.ok(daGoi[1].heThong.includes('# Kiểm tra lộ đáp án'));
-});
-kt('Góc hỏi: câu trả lời giữ mức suy nghĩ mặc định, chỉ bước kiểm tra lộ dùng mức thấp', () => {
-  hangTra.push({ xinDapAn: false, canBan: 'khong', traLoi: 'x' }, { mucLo: 'khong' });
-  ctx.lenhHoiGemini({ cauHoiNguoiDung: 'Hỏi', dangLamCau: true, boiCanh: { tieuDe: 'Câu', dapAnGoc: 'Gốc' } });
-  giong(daGoi.map((g) => g.mucNghi || null), [null, 'low']);
 });
 kt('Góc hỏi: xin đáp án thì giữ lại ngay, không gọi lần hai; xác nhận xong mới trả', () => {
   hangTra.push({ xinDapAn: true, canBan: 'khong', traLoi: 'ĐÁP ÁN' });

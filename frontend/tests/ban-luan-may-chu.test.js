@@ -45,7 +45,7 @@ const ctx = {
       return { getResponseCode: () => traClaude, getContentText: () => '{}' };
     }
     assert.ok(url.includes('/models/'), 'Gọi địa chỉ lạ: ' + url);
-    const g = { moHinh: url.split('/models/')[1].split(':')[0], heThong: than.systemInstruction.parts[0].text, noiDung: than.contents[0].parts[0].text, mucNghi: (than.generationConfig.thinkingConfig || {}).thinkingLevel };
+    const g = { moHinh: url.split('/models/')[1].split(':')[0], heThong: than.systemInstruction.parts[0].text, noiDung: than.contents[0].parts[0].text };
     goiGemini.push(g);
     // Máy chủ bắt lỗi của Gemini, nên phải ghi lại để kiểm thử báo hỏng ở cuối.
     if (!hangTra.length) { loiGia = 'Gọi Gemini nhiều hơn dự kiến: ' + g.heThong.slice(0, 80); throw new Error(loiGia); }
@@ -294,13 +294,6 @@ kt('Bản cuối không lộ: hiện bình thường, không ghi Đỏ', () => {
 kt('Hai yêu cầu cùng mã chạy chồng nhau: vẫn chỉ gọi Claude một lần, tính một lượt', () => {
   const y = lam(); hangTra.push(() => { hangTra.unshift({ xinDapAn: false }, gBai(), { mucLo: 'khong' }); web('moBan', y); return { xinDapAn: false }; });
   web('moBan', y); assert.equal(goiClaude.length, 1); assert.equal(soLuot(), 1);
-});
-
-kt('Mức suy nghĩ: chỉ phép xét nhỏ dùng mức thấp; bài bàn và phản biện giữ mặc định', () => {
-  hangTra.push({ xinDapAn: false }, gBai(), { mucLo: 'khong' }); const y = lam(); web('moBan', y); claude('nop', cBai());
-  hangTra.push({ dongY: true, conLech: [], lapLuan: 'ok' }); claude('doi-chieu', { khop: false, diemLech: lech }, 1);
-  hangTra.push({ mucLo: 'khong' }); claude('ket', { khop: true, traLoi: 'C' });
-  giong(goiGemini.map((g) => [g.moHinh, g.mucNghi || null]), [['nhanh', 'low'], ['sau', null], ['nhanh', 'low'], ['sau', null], ['nhanh', 'low']]);
 });
 
 /* ---------- Chưa hiểu vì sao sai ---------- */
