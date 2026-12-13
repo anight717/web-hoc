@@ -1,6 +1,6 @@
 # SPEC — Web học
 
-> Bản 0.15 · 13/12/2026 · Claude soạn, chờ người dùng duyệt. (0.3: luật chia phiên lịch [Ôn] mục 7; nguyên tắc rà chéo mục 2. 0.4: lượt Học 4.11–4.13, sửa/xóa câu Học, `giaiThichAI`. 0.5: đề xuất cải tiến chéo mục 2. 0.6: nguồn dữ liệu mục 3.3; đề xuất trong mọi lần trao đổi mục 2. 0.7: lượt Ôn 4.11, 4.12, 6.5, sổ lỗi `hoiLai`. 0.8: Sổ lỗi 4.10 — đóng lỗi, làm lại, `saiGi`, `loaiLoi`. 0.9: Rep 4.15, trường `rep`. 0.10: Góc hỏi 6.2; Claude và Gemini bàn với nhau 6.6, kho câu đã thống nhất 3.4, phiếu một lần 5.1. 0.11: chấm theo ý và theo dạng bài 6.3, hỗ trợ ngữ pháp tiếng Anh 6.2, soát câu tính toán 6.5. 0.12: người dùng chỉ định người trả lời 6.2, 6.6; gợi ý trắc nghiệm 6.1; gửi kèm đoạn đọc 6.3, 6.5. 0.13: chi tiết một lần bàn 6.6, kho 3.4, lệnh `moBan`/`xemBan`/`banLuan` 5.2. 0.14: nhật ký gọi Gemini kèm lý do lỗi 5.2, 5.4; ghi rõ khi giải thích chưa tra cứu nguồn 6.4; không tra Google, giải thích dùng mô hình nhẹ trước 6, 6.4. 0.15: Claude tìm web khi bàn 6.6; giờ có lại lượt Gemini 6.)
+> Bản 0.16 · 13/12/2026 · Claude soạn, chờ người dùng duyệt. (0.3: luật chia phiên lịch [Ôn] mục 7; nguyên tắc rà chéo mục 2. 0.4: lượt Học 4.11–4.13, sửa/xóa câu Học, `giaiThichAI`. 0.5: đề xuất cải tiến chéo mục 2. 0.6: nguồn dữ liệu mục 3.3; đề xuất trong mọi lần trao đổi mục 2. 0.7: lượt Ôn 4.11, 4.12, 6.5, sổ lỗi `hoiLai`. 0.8: Sổ lỗi 4.10 — đóng lỗi, làm lại, `saiGi`, `loaiLoi`. 0.9: Rep 4.15, trường `rep`. 0.10: Góc hỏi 6.2; Claude và Gemini bàn với nhau 6.6, kho câu đã thống nhất 3.4, phiếu một lần 5.1. 0.11: chấm theo ý và theo dạng bài 6.3, hỗ trợ ngữ pháp tiếng Anh 6.2, soát câu tính toán 6.5. 0.12: người dùng chỉ định người trả lời 6.2, 6.6; gợi ý trắc nghiệm 6.1; gửi kèm đoạn đọc 6.3, 6.5. 0.13: chi tiết một lần bàn 6.6, kho 3.4, lệnh `moBan`/`xemBan`/`banLuan` 5.2. 0.14: nhật ký gọi Gemini kèm lý do lỗi 5.2, 5.4; ghi rõ khi giải thích chưa tra cứu nguồn 6.4; không tra Google, giải thích dùng mô hình nhẹ trước 6, 6.4. 0.15: Claude tìm web khi bàn 6.6; giờ có lại lượt Gemini 6. 0.16: "Chưa hiểu vì sao sai" 6.3, 6.6; phép xét nhỏ dùng mức suy nghĩ thấp 6.6.)
 > Đây là luật chung của repo. Khi code, TASKS.md, HANDOFF.md hay lời dặn trong chat mâu thuẫn với file này thì **file này đúng**. Muốn đổi logic thì sửa SPEC.md trước, người dùng duyệt, rồi mới sửa code.
 
 ---
@@ -415,7 +415,7 @@ Chạy trong lớp dữ liệu (`du-lieu.js`, `thuat-toan.js`); giao diện ch�
 | `moRep` / `giaHanRep` / `dongRep` | Ghi rep, tạo/sửa sự kiện [Set] |
 | `xinGoiY` | Gợi ý cho câu đang làm (6.1) |
 | `hoiGemini` | Góc hỏi tự do (6.2); tự chọn mức xử lý (6.6); nhận `chiDinh` (`"gemini"`·`"claude"`·trống) |
-| `moBan` | Mở một lần bàn Claude – Gemini, hoặc để Claude trả lời một mình (`chiDinh: "claude"`): tìm trong kho, kiểm tra giới hạn, cấp phiếu, kích hoạt tác vụ Claude (6.6). Web tự đặt `maBan`; gửi lại cùng `maBan` không mở lần mới |
+| `moBan` | Mở một lần bàn Claude – Gemini, hoặc để Claude trả lời một mình (`chiDinh: "claude"`): tìm trong kho, kiểm tra giới hạn, cấp phiếu, kích hoạt tác vụ Claude (6.6). Có `baiSai` thì là "Chưa hiểu vì sao sai" (6.3). Web tự đặt `maBan`; gửi lại cùng `maBan` không mở lần mới |
 | `banLuan` | Tác vụ Claude gửi bài và nhận bài Gemini; xác thực bằng **phiếu**, không dùng mã bí mật |
 | `xemBan` | Web hỏi tiến độ và lấy kết quả một lần bàn; trả kèm số lần bàn còn lại. `dongYLo: true` khi người dùng đồng ý xem câu trả lời có lộ đáp án |
 | `chamGemini` | Chấm tự luận (6.3) |
@@ -507,6 +507,10 @@ Gemini API **gói miễn phí**, chỉ gọi qua máy chủ. Mô hình suy nghĩ
 - **Gom theo lượt:** mọi câu cần bàn trong một lượt được gửi **một lần** khi kết thúc lượt, không gửi từng câu. Trước khi đo được một lần gom tốn bao nhiêu (T36), mỗi câu trong lần gom vẫn tính là một lần bàn vào giới hạn 6.6.
 - Trong lúc chờ Claude: dùng điểm Gemini tạm (nếu có) để xếp lịch, gắn nhãn "Chờ Claude rà". Gemini không chấm được thì người dùng tự đối chiếu và chọn mức (`nguoiCham "tu-cham"`).
 - Claude chấm lại: nếu lượt đó vẫn là lượt mới nhất của mục → tính lại lượt theo thuật toán với kết quả của Claude (`nguoiCham "claude"`). Nếu mục đã có lượt mới hơn → chỉ ghi nhận xét vào sổ lỗi, không đổi lịch.
+- **"Chưa hiểu vì sao sai"** *(người dùng chốt 13/12/2026)*: nút ở kết quả chấm tự luận. Bấm thì hai bên bàn (6.6): máy chủ gửi nguyên văn câu trả lời của người học và bài chấm cho cả hai; Claude phân tích, Gemini phản biện; trả về **một** lời giải thích ba phần: sai ở đâu, vì sao sai, hiểu đúng là thế nào.
+  - Không chấm lại, không đổi điểm, màu hay lịch. Thấy bài chấm sai thì nói rõ và nhắc nút "Không đồng ý điểm".
+  - Tính một lần bàn. Không tìm trong kho 3.4 và không lưu vào kho, vì chỉ đúng với một bài làm.
+  - Chỉ dùng khi câu đã chấm xong; đang làm câu thì máy chủ từ chối.
 
 ### 6.4 Giải thích hai tầng
 
@@ -564,6 +568,8 @@ Soạn khi người dùng mở giải thích lần đầu; lưu vào `giaiThich`
 6. Đang làm câu mà câu hỏi bị coi là xin đáp án → chỉ mở bàn sau khi người dùng đã đồng ý nhận Đỏ. Gemini xét việc này trước khi gọi Claude, kể cả khi chỉ định Claude. Câu trả lời cuối và phần tranh luận cũng qua lượt kiểm tra lộ đáp án (6.2 điểm 4).
 7. Chấm điểm: máy chủ tự so điểm hai bên theo quy tắc chung (cùng sai bản chất, cùng khoảng điểm, chênh không quá 10, không trái nhau ở ý nào), không chỉ tin lời tác vụ.
 8. Gemini không làm được bài → Claude trả lời một mình, ghi rõ "chưa được Gemini đối chiếu".
+
+9. Ba phép xét nhỏ của Gemini (câu hỏi có xin đáp án không, kho có câu cùng ý không, câu trả lời có lộ đáp án không) dùng mô hình nhanh ở mức suy nghĩ thấp, vì chỉ phân loại và chạy nối nhau. Chấm, trả lời, phản biện giữ mức mặc định.
 
 **4. Cách tiết kiệm trong một lần bàn:** cả quá trình nằm trong một phiên Claude; chỉ gửi phần bối cảnh liên quan; hai bên trao đổi bằng ý chính, chỉ viết đầy đủ ở câu cuối; chỉ tìm web khi cần, tối đa 3 lần (điểm 7); chấm bài gom theo lượt (6.3).
 

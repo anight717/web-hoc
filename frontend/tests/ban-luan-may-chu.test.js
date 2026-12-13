@@ -45,7 +45,7 @@ const ctx = {
       return { getResponseCode: () => traClaude, getContentText: () => '{}' };
     }
     assert.ok(url.includes('/models/'), 'Gọi địa chỉ lạ: ' + url);
-    const g = { moHinh: url.split('/models/')[1].split(':')[0], heThong: than.systemInstruction.parts[0].text, noiDung: than.contents[0].parts[0].text };
+    const g = { moHinh: url.split('/models/')[1].split(':')[0], heThong: than.systemInstruction.parts[0].text, noiDung: than.contents[0].parts[0].text, mucNghi: (than.generationConfig.thinkingConfig || {}).thinkingLevel };
     goiGemini.push(g);
     // Máy chủ bắt lỗi của Gemini, nên phải ghi lại để kiểm thử báo hỏng ở cuối.
     if (!hangTra.length) { loiGia = 'Gọi Gemini nhiều hơn dự kiến: ' + g.heThong.slice(0, 80); throw new Error(loiGia); }
@@ -294,6 +294,41 @@ kt('Bản cuối không lộ: hiện bình thường, không ghi Đỏ', () => {
 kt('Hai yêu cầu cùng mã chạy chồng nhau: vẫn chỉ gọi Claude một lần, tính một lượt', () => {
   const y = lam(); hangTra.push(() => { hangTra.unshift({ xinDapAn: false }, gBai(), { mucLo: 'khong' }); web('moBan', y); return { xinDapAn: false }; });
   web('moBan', y); assert.equal(goiClaude.length, 1); assert.equal(soLuot(), 1);
+});
+
+kt('Mức suy nghĩ: chỉ phép xét nhỏ dùng mức thấp; bài bàn và phản biện giữ mặc định', () => {
+  hangTra.push({ xinDapAn: false }, gBai(), { mucLo: 'khong' }); const y = lam(); web('moBan', y); claude('nop', cBai());
+  hangTra.push({ dongY: true, conLech: [], lapLuan: 'ok' }); claude('doi-chieu', { khop: false, diemLech: lech }, 1);
+  hangTra.push({ mucLo: 'khong' }); claude('ket', { khop: true, traLoi: 'C' });
+  giong(goiGemini.map((g) => [g.moHinh, g.mucNghi || null]), [['nhanh', 'low'], ['sau', null], ['nhanh', 'low'], ['sau', null], ['nhanh', 'low']]);
+});
+
+/* ---------- Chưa hiểu vì sao sai ---------- */
+const sai = (o) => hoi(Object.assign({ cauHoiNguoiDung: '', mucId: 'm1', boiCanh: { tieuDe: 'Câu đã làm', dapAnGoc: 'Đáp án gốc' },
+  baiSai: { traLoi: 'BÀI LÀM NGUYÊN VĂN', cham: { phanTram: 40, saiBanChat: true, thieu: ['ý A'], nhanXet: 'NHẬN XÉT', cacY: ['thừa'] } } }, o));
+kt('Chưa hiểu vì sao sai: cả hai bên nhận nguyên văn bài làm và bài chấm, đủ ba phần, một lượt', () => {
+  hangTra.push(gBai()); const y = sai(); web('moBan', y); const lay = claude('lay');
+  [lay.de, goiGemini[0].noiDung].forEach((s) => ['Câu đã làm', 'Đáp án gốc', 'BÀI LÀM NGUYÊN VĂN', 'NHẬN XÉT', '"phanTram":40', 'Vì sao câu trả lời'].forEach((t) => assert.ok(s.includes(t), t)));
+  [lay.chiDan, goiGemini[0].heThong].forEach((s) => ['Sai ở đâu', 'Vì sao sai', 'Hiểu đúng là'].forEach((t) => assert.ok(s.includes(t), t)));
+  claude('nop', cBai()); hangTra.push({ dongY: true, conLech: [], lapLuan: 'ok' }); claude('doi-chieu', { khop: false, diemLech: lech }, 1);
+  assert.ok(goiGemini[1].noiDung.includes('BÀI LÀM NGUYÊN VĂN') && goiGemini[1].heThong.includes('Hiểu đúng là'), 'phản biện cũng phải thấy bài làm');
+  claude('ket', { khop: true, traLoi: 'GIẢI THÍCH', cauHoiDayDu: 'Đủ nghĩa' });
+  const r = web('xemBan', { maBan: y.maBan }); giong([r.ketQua.traLoi, r.ketQua.thongNhat, r.ketQua.loDapAn, r.canXacNhan], ['GIẢI THÍCH', true, false, false]);
+  assert.equal(soLuot(), 1);
+});
+kt('Chưa hiểu vì sao sai: không lấy từ kho, không lưu vào kho', () => {
+  banXong(hoi({ mucId: 'm1' })); assert.equal(kho().length, 1);
+  banXong(sai()); assert.equal(goiGemini.length, 2, 'không hỏi câu cùng ý'); assert.equal(kho().length, 1); assert.equal(soLuot(), 2);
+});
+kt('Chưa hiểu vì sao sai: đang làm câu, thiếu bài làm hoặc thiếu câu hỏi thì từ chối; chưa có điểm vẫn dùng được', () => {
+  [{ dangLamCau: true }, { baiSai: { traLoi: ' ' } }, { boiCanh: {} }].forEach((o) => assert.equal(webLoi('moBan', sai(o)), 'THIEU_DU_LIEU'));
+  assert.equal(goiClaude.length, 0); assert.equal(soLuot(), 0);
+  hangTra.push(gBai()); web('moBan', sai({ baiSai: { traLoi: 'LÀM', cham: { khongCham: true, nhanXet: 'CHỈ NHẬN XÉT' } } })); assert.ok(claude('lay').de.includes('CHỈ NHẬN XÉT'));
+  hangTra.push(gBai()); web('moBan', sai({ baiSai: { traLoi: 'LÀM' } })); assert.ok(!claude('lay').de.includes('Bài chấm câu trả lời đó'));
+});
+kt('Câu hỏi thường: không có phần bài làm, không dặn giải thích chỗ sai', () => {
+  hangTra.push(gBai()); web('moBan', hoi()); const lay = claude('lay');
+  assert.ok(!lay.de.includes('Câu trả lời của người học') && !lay.chiDan.includes('Sai ở đâu'));
 });
 
 /* ---------- Kho ---------- */
