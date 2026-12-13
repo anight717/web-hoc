@@ -19,13 +19,14 @@ const ctx={console,DriveApp:{getFolderById:id=>wrapF(all[id]),getFileById:id=>wr
 vm.createContext(ctx);
 fs.readdirSync(require('path').join(__dirname,'..','..','apps-script')).filter(f=>f.endsWith('.gs')).forEach(f=>vm.runInContext(fs.readFileSync(require('path').join(__dirname,'..','..','apps-script',f),'utf8'),ctx));
 const a=require('assert');
+const giong=(x,y)=>a.deepStrictEqual(JSON.parse(JSON.stringify(x)),y);   // dữ liệu từ máy chủ giả thuộc vùng khác, phải chép lại mới so chặt được
 const ds=ctx.lenhThuVienLietKe({});
-a.equal(ds.goc.id,'g02'); a.deepEqual(ds.mucs.map(m=>[m.ten,m.duongDan.join('/')]),[['Anh chuyên ngành',''],['ESP','Anh chuyên ngành'],['Ghi chú','Anh chuyên ngành/ESP'],['README.md','Anh chuyên ngành/ESP'],['a.png','Anh chuyên ngành/ESP']]);
+a.equal(ds.goc.id,'g02'); giong(ds.mucs.map(m=>[m.ten,m.duongDan.join('/')]),[['Anh chuyên ngành',''],['ESP','Anh chuyên ngành'],['Ghi chú','Anh chuyên ngành/ESP'],['README.md','Anh chuyên ngành/ESP'],['a.png','Anh chuyên ngành/ESP']]);
 a.equal(ds.mucs.some(m=>m.id==='bm'),false,'không lộ file ngoài 02');
-const ds2=ctx.lenhThuVienLietKe({thuMucId:'esp'}); a.deepEqual(ds2.mucs.map(m=>m.ten),['Ghi chú','README.md','a.png']); a.deepEqual(ds2.mucs[0].duongDan,['Anh chuyên ngành','ESP']);
+const ds2=ctx.lenhThuVienLietKe({thuMucId:'esp'}); giong(ds2.mucs.map(m=>m.ten),['Ghi chú','README.md','a.png']); giong(ds2.mucs[0].duongDan,['Anh chuyên ngành','ESP']);
 a.throws(()=>ctx.lenhThuVienLietKe({thuMucId:'x'}),e=>e.ma==='NGOAI_THU_VIEN');
-let r=ctx.lenhThuVienDocFile({fileId:'rd'}); a.deepEqual([r.docDuoc,r.noiDung,r.duongDan.join('/')],[true,'# Đọc tôi','Anh chuyên ngành/ESP']);
-r=ctx.lenhThuVienDocFile({fileId:'img'}); a.deepEqual([r.docDuoc,r.noiDung],[false,null]);
+let r=ctx.lenhThuVienDocFile({fileId:'rd'}); giong([r.docDuoc,r.noiDung,r.duongDan.join('/')],[true,'# Đọc tôi','Anh chuyên ngành/ESP']);
+r=ctx.lenhThuVienDocFile({fileId:'img'}); giong([r.docDuoc,r.noiDung],[false,null]);
 r=ctx.lenhThuVienDocFile({fileId:'gd'}); a.equal(r.noiDung,'Nội dung Docs gd');
 a.throws(()=>ctx.lenhThuVienDocFile({fileId:'bm'}),e=>e.ma==='NGOAI_THU_VIEN');
 a.throws(()=>ctx.lenhThuVienDocFile({fileId:'data'}),e=>e.ma==='NGOAI_THU_VIEN','webhoc-data.json nằm ngoài 02');

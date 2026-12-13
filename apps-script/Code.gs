@@ -10,6 +10,9 @@
 
 var MUI_GIO = 'Asia/Ho_Chi_Minh';
 
+/** Tên lệnh của lần chạy này, để ghi nhật ký gọi Gemini. */
+var LENH_DANG_CHAY = '';
+
 /** Bảng lệnh tạo khi chạy (các file .gs nạp theo thứ tự, nên không khai báo ở cấp ngoài cùng). */
 function bangLenh_() {
   return {
@@ -24,6 +27,7 @@ function bangLenh_() {
     chamGemini: lenhChamGemini,
     raCauGemini: lenhRaCauGemini,
     soanGiaiThich: lenhSoanGiaiThich,
+    nhatKyGemini: lenhNhatKyGemini,
     guiClaude: lenhGuiClaude,
     guiChamLai: lenhGuiChamLai,
     docHopThu: lenhDocHopThu,
@@ -51,6 +55,7 @@ function doPost(e) {
   // Chặn trước khi đọc gì khác: phiếu chỉ dùng được với banLuan, và banLuan chỉ nhận phiếu.
   if (yeuCau && yeuCau.lenh === 'banLuan') {
     if (e.postData.contents.length > 100000) return traVe_(loi_('QUA_DAI', 'Nội dung gửi lên quá dài.'));
+    LENH_DANG_CHAY = 'banLuan';
     return chayLenh_(xuLyBanLuan_, yeuCau);
   }
 
@@ -65,6 +70,7 @@ function doPost(e) {
     return traVe_(loi_('LENH_KHONG_CO', 'Không có lệnh "' + yeuCau.lenh + '".'));
   }
 
+  LENH_DANG_CHAY = yeuCau.lenh;
   return chayLenh_(ham, yeuCau.duLieu || {});
 }
 

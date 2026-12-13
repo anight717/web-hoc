@@ -233,6 +233,7 @@
     chamGemini: function (o) { return goi('chamGemini', o); },
     raCauGemini: function (o) { return goi('raCauGemini', o); },
     soanGiaiThich: function (o) { return goi('soanGiaiThich', o); },
+    nhatKyGemini: function () { return goi('nhatKyGemini'); },
 
     // Claude và Gemini bàn với nhau (SPEC 6.6). Web tự đặt maBan bằng taoMaBan(), gọi moBan rồi gọi xemBan
     // cách vài giây; chưa thấy lần bàn (HET_HAN) khi moBan chưa trả lời thì chờ, không mở lại bằng mã khác.

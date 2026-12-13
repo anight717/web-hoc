@@ -20,15 +20,21 @@ function goiGemini_(moHinh, heThong, noiDung, tuyChon) {
   if (tuyChon.json) than.generationConfig.responseMimeType = 'application/json';
   if (tuyChon.timKiem) than.tools = [{ google_search: {} }];
 
-  var phanHoi = UrlFetchApp.fetch(GEMINI_URL + encodeURIComponent(moHinh) + ':generateContent', {
-    method: 'post',
-    contentType: 'application/json',
-    headers: { 'x-goog-api-key': canThuocTinh_('GEMINI_API_KEY') },
-    payload: JSON.stringify(than),
-    muteHttpExceptions: true
-  });
+  var khoa = canThuocTinh_('GEMINI_API_KEY');
+  var batDau = Date.now(), ma = 0, phanHoi;
+  try {
+    phanHoi = UrlFetchApp.fetch(GEMINI_URL + encodeURIComponent(moHinh) + ':generateContent', {
+      method: 'post',
+      contentType: 'application/json',
+      headers: { 'x-goog-api-key': khoa },
+      payload: JSON.stringify(than),
+      muteHttpExceptions: true
+    });
+    ma = phanHoi.getResponseCode();
+  } finally {
+    ghiNhatKyGemini_(moHinh, ma, Date.now() - batDau);
+  }
 
-  var ma = phanHoi.getResponseCode();
   if (ma === 429) nem_('HET_LUOT', 'Gemini (' + moHinh + ') đã hết lượt miễn phí.');
   if (ma !== 200) {
     console.error('Gemini ' + ma + ': ' + phanHoi.getContentText().slice(0, 500));
@@ -51,6 +57,40 @@ function goiGemini_(moHinh, heThong, noiDung, tuyChon) {
     });
   }
   return { vanBan: vanBan, nguon: nguon };
+}
+
+/* ---------- Nhật ký gọi Gemini (SPEC 5.4) ---------- */
+
+var GIU_NHAT_KY = 60;
+
+/**
+ * Ghi một lần gọi: giờ xong, lệnh, mô hình, mã trả lời (0 = không gọi được), mili giây. Không ghi nội dung, không ghi khóa.
+ * Không dùng khóa ghi: hai lệnh chạy cùng lúc có thể mất một dòng. Hỏng thì bỏ qua, không ảnh hưởng câu trả lời.
+ */
+function ghiNhatKyGemini_(moHinh, ma, mili) {
+  try {
+    var ds = docNhatKyGemini_();
+    ds.push([bayGio_(), LENH_DANG_CHAY, String(moHinh).slice(0, 40), ma, mili]);
+    PropertiesService.getScriptProperties().setProperty('NHAT_KY_GEMINI', JSON.stringify(ds.slice(-GIU_NHAT_KY)));
+  } catch (err) {
+    console.error('Chưa ghi được nhật ký Gemini.');
+  }
+}
+
+function docNhatKyGemini_() {
+  try {
+    var ds = JSON.parse(thuocTinh_('NHAT_KY_GEMINI') || '[]');
+    return Array.isArray(ds) ? ds : [];
+  } catch (err) {
+    return [];
+  }
+}
+
+/** Trả { cacLan: [{ gio, lenh, moHinh, ma, giay }] }, mới nhất trước. */
+function lenhNhatKyGemini() {
+  return { cacLan: docNhatKyGemini_().reverse().map(function (x) {
+    return { gio: x[0], lenh: x[1], moHinh: x[2], ma: x[3], giay: Math.round(x[4] / 100) / 10 };
+  }) };
 }
 
 /** Thời gian chờ (mili giây) trước khi thử lại lúc Gemini quá tải. */
@@ -423,7 +463,7 @@ function lenhSoanGiaiThich(yc) {
     '## Câu hỏi — chép lại nguyên văn.',
     '## Đáp án',
     '## Từ tài liệu gốc — chỉ trích nguyên văn đoạn liên quan trong phần "Trích tài liệu gốc"; không có thì ghi "(Chưa có trích dẫn tài liệu gốc.)".',
-    '## Mở rộng — suy luận, tra cứu và tổng hợp nhiều nguồn rồi đúc kết; nêu nguồn ở cuối phần này.',
+    '## Mở rộng — suy luận, tra cứu và tổng hợp nhiều nguồn rồi đúc kết. Không viết dòng "Nguồn", không nêu tên sách, giáo trình, trang web làm nguồn: máy chủ tự ghi nguồn tra cứu được.',
     '## Lưu ý quan trọng — chỉ khi thật sự có.',
     'Trình bày: ngắt dòng hợp lý, chọn lọc ý, cân đối độ dài giữa các phần, không dồn hết chữ vào một khối.',
     yc.tiengAnhChuyenNganh
@@ -441,5 +481,26 @@ function lenhSoanGiaiThich(yc) {
     { moHinh: 'MO_HINH_SAU', nhan: 'gemini' },
     { moHinh: 'MO_HINH_NHANH', nhan: 'gemini-nhanh' }
   ], heThong, noiDung);
-  return { giaiThich: kq.vanBan, nguon: kq.nguon, nguoiSoan: kq.nhan, soanLuc: bayGio_() };
+  return {
+    giaiThich: kq.nguon.length ? kq.vanBan : ghiChuaTraCuu_(kq.vanBan),
+    nguon: kq.nguon, nguoiSoan: kq.nhan, soanLuc: bayGio_()
+  };
+}
+
+var CHUA_TRA_CUU = '(Chưa tra cứu nguồn, viết theo kiến thức chung.)';
+
+/** Không có nguồn tra cứu: bỏ dòng nguồn Gemini tự ghi ở cuối phần Mở rộng, thay bằng câu nói rõ là chưa tra cứu. */
+function ghiChuaTraCuu_(vanBan) {
+  var s = String(vanBan || '').normalize('NFC').replace(/\r\n/g, '\n');
+  var moRong = s.search(/^#+[ \t\d.)*_]*Mở rộng/mi);
+  var keTiep = moRong < 0 ? -1 : s.slice(moRong).search(/\n##?[ \t]/);
+  var het = keTiep < 0 ? s.length : moRong + keTiep + 1;
+  var truoc = s.slice(0, het), sau = s.slice(het);
+  if (moRong >= 0) {
+    // Chỉ bỏ khi sau dòng "Nguồn:" không còn gì ngoài danh sách, để không cắt nhầm nội dung bài.
+    var dau = truoc.slice(0, moRong), giua = truoc.slice(moRong);
+    giua = giua.replace(/\n[ \t#*_]*(?:nguồn tham khảo|tài liệu tham khảo|nguồn)[ \t*_]*(?::[^\n]*)?(?:\n[ \t]*(?:(?:[-*+]|\d+[.)])[ \t][^\n]*)?)*$/i, '\n');
+    truoc = dau + giua;
+  }
+  return truoc.replace(/\s+$/, '') + '\n\n' + CHUA_TRA_CUU + (sau ? '\n\n' + sau : '');
 }

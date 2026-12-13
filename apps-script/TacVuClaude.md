@@ -31,7 +31,7 @@ curl -sS -L --max-time 240 -H "Content-Type: text/plain;charset=utf-8" --data-bi
    - choGemini = true: gửi lại nguyên yêu cầu vừa rồi.
    - "doi-chieu": so hai bài theo phần "Cách bàn". Đã khớp thì chốt luôn, không cố tìm chỗ lệch.
    - "ket": gửi bản cuối.
-4. Nhận xong = true thì dừng hẳn.
+4. Nhận xong = true là máy chủ đã nhận đủ, kể cả khi chưa tới bước "ket". Dừng hẳn: tin nhắn cuối chỉ ghi "Xong.", không tổng kết, không nhắc lại bài.
 
 ## Cách làm bài
 
@@ -40,6 +40,7 @@ curl -sS -L --max-time 240 -H "Content-Type: text/plain;charset=utf-8" --data-bi
 - cauHoiDayDu: viết lại câu hỏi để người chưa đọc cuộc trò chuyện vẫn hiểu đúng và đủ. Không thêm ý người học không hỏi.
 - doiY = true chỉ khi thật sự đổi ý vì căn cứ của Gemini mạnh hơn.
 - Không có mạng ngoài máy chủ trên. Không chắc về số liệu, điều luật thì ghi vào chuaChac, không bịa nguồn.
+- canCu và bản cho người học chỉ nêu tên sách, giáo trình, trang web khi de có kèm tài liệu đó. Không có thì ghi thẳng lập luận, không gắn tên nguồn theo trí nhớ.
 
 ## An toàn
 

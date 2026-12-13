@@ -17,6 +17,41 @@
 
 ## Nhật ký
 
+### 2026-12-13 10:40 · Claude · T36 bước 3 (tiếp): năm sửa đổi cho phiên bản 6
+**Đã làm:**
+- `Gemini.gs`, `Code.gs`, `api.js`: ghi 60 lần gọi Gemini gần nhất (giờ, lệnh, mô hình, mã trả lời, số giây; không ghi nội dung, khóa) vào `NHAT_KY_GEMINI`; lệnh `nhatKyGemini` để đọc.
+- `Gemini.gs` (`soanGiaiThich`): không tra được nguồn thì bỏ dòng nguồn Gemini tự ghi, cuối phần Mở rộng ghi "Chưa tra cứu nguồn, viết theo kiến thức chung."
+- `TacVuClaude.md`: không nêu tên sách theo trí nhớ; xong thì chỉ ghi "Xong."
+- `CLAUDE.md`: đủ năm bộ kiểm thử. Ba bộ cũ đổi sang so chặt.
+- `SPEC.md` 0.14: 5.2, 5.4, 6.4.
+- Kiểm thử: năm bộ 43, 22, 10, 36 (thêm 8), 43 đều đạt; lặp 10 lần không lỗi. Cố ý làm hỏng 9 chỗ: bắt được cả 9.
+**Chưa xong / còn lỗi:** máy chủ thật vẫn phiên bản 5; lời dặn trong tác vụ Claude vẫn bản cũ. Giải thích đã lưu trước đây giữ nguyên nội dung cũ.
+**Cần người dùng:** duyệt để commit, push; cho phép đưa lên máy chủ và cập nhật lời dặn (hỏi riêng).
+**Bên kia làm tiếp:** chưa đến lượt Gemini.
+
+### 2026-12-13 10:05 · Claude · T36 bước 3 (tiếp): tác vụ Claude đã cài, bàn thật 3 phép thử
+**Đã làm:**
+- Tác vụ "Web hoc - ban luan" trên claude.ai: Opus 5.5 mức Medium, môi trường Web-hoc, chỉ kích hoạt bằng API, không kết nối, không kho code, không thông báo. Người dùng tự tạo khóa và tự dán `KHOA_TAC_VU_CLAUDE`, `LINK_TAC_VU_CLAUDE`.
+- Thử 1, câu hỏi thường: hai bài khớp ngay, có kết quả sau 39 giây, trừ 1 lượt.
+- Thử 2, hỏi lại cùng ý bằng lời khác: lấy lại câu trong kho, không trừ lượt, nhưng mất 42 giây.
+- Thử 3, chấm câu mẫu với điểm Gemini giả 95: Claude chấm 33, tranh luận 1 vòng, Gemini đổi theo căn cứ, thống nhất 33. Có kết quả sau 51 giây, trừ 1 lượt.
+- Hạn mức 5 giờ: 23% → 25% ở thử 1; 27% → 29% qua thử 2 và 3; gồm cả phiên chat. Chưa thấy lý do đổi giới hạn 20/130.
+**Chưa xong / còn lỗi:**
+- Thử 2 chậm: lệnh chạy 41 giây trên máy chủ. Lúc 09:56 và 09:57 cũng có hai lệnh khác mất 41–42 giây, nên không riêng phần kho. Nhiều khả năng ở lần gọi Gemini; chưa biết do trả lời chậm hay quá tải rồi thử lại, vì nhật ký đám mây không bật.
+- Claude ghi "giáo trình Tài chính doanh nghiệp" làm căn cứ dù không mở tài liệu nào; xong việc vẫn viết một đoạn tổng kết không ai đọc (xem Đề xuất cải tiến).
+- Chưa thử trên máy chủ thật: câu chỉ định Claude, tranh luận đủ 2 vòng, câu đang làm có nguy cơ lộ đáp án, Claude trễ giờ.
+- Kho có 2 câu thử. Câu chấm mẫu không gắn mục nên không bao giờ được dùng lại.
+**Cần người dùng:** duyệt các đề xuất thuộc T36.
+**Bên kia làm tiếp:** chưa đến lượt Gemini.
+
+### 2026-12-13 09:16 · Claude · T36 bước 3 (phần đầu): máy chủ phiên bản 5
+**Đã làm:**
+- Commit và push `0b46c92`. Apps Script: thêm `BanLuan.gs`, cập nhật `Code.gs`, `Gemini.gs`; tải lại trang đối chiếu, ba file này và `QuyTacChung.gs` khớp `0b46c92`. Phiên bản 5 triển khai lúc 09:15 13/12/2026, link không đổi, không xin thêm quyền. Quay lại bản cũ: chọn phiên bản 4.
+- Gọi thử từ trang thật: `ping` được (1,3 giây); `banLuan` với phiếu sai và không có phiếu đều bị từ chối (`SAI_PHIEU`); dùng phiếu cho lệnh khác bị từ chối (`SAI_MA`); `soanGiaiThich` đủ các phần, 7,9 giây, không lưu vào dữ liệu học.
+**Chưa xong / còn lỗi:** phần giải thích ghi tên hai giáo trình làm nguồn trong khi danh sách nguồn tra Google trống (xem Đề xuất cải tiến). Chưa gọi `moBan` trên máy chủ thật.
+**Cần người dùng:** kiểm tra ai có quyền vào dự án Apps Script, rồi tạo tác vụ Claude và tự dán khóa.
+**Bên kia làm tiếp:** chưa đến lượt Gemini.
+
 ### 2026-12-12 19:31 · Claude · T36 bước 2b: Claude và Gemini bàn với nhau (code và kiểm thử)
 **Đã làm:**
 - `apps-script/BanLuan.gs` (mới): `moBan`, `xemBan`, `banLuan`; phiếu một lần; đếm lượt 20/5 giờ và 130/7 ngày; kho câu đã thống nhất; Claude trả lời một mình.

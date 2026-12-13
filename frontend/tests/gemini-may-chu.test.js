@@ -6,9 +6,14 @@ const hangTra = [];      // câu trả lời giả theo thứ tự; số = mã l
 const daGoi = [];        // { moHinh, heThong, noiDung }
 const daCho = [];        // số mili giây mỗi lần chờ
 const boNho = {};
+const thuocTinh = { GEMINI_API_KEY: 'khoa-gia', MO_HINH_SAU: 'sau', MO_HINH_NHANH: 'nhanh', MA_BI_MAT: 'ma-gia' };
+let ghiHong = false, gioGia = 1000;
 const ctx = {
-  console: { log() {}, error() {} },
-  PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => ({ GEMINI_API_KEY: 'gia', MO_HINH_SAU: 'sau', MO_HINH_NHANH: 'nhanh' })[k] || null }) },
+  console: { log() {}, error() {} }, gioGia_: () => gioGia,
+  PropertiesService: { getScriptProperties: () => ({
+    getProperty: (k) => thuocTinh[k] || null,
+    setProperty: (k, v) => { if (ghiHong) throw new Error('hết hạn mức ghi'); assert.ok(Buffer.byteLength(v, 'utf8') <= 9 * 1024, 'Quá 9 KB'); thuocTinh[k] = v; }
+  }) },
   CacheService: { getScriptCache: () => ({
     get: (k) => boNho[k] || null,
     put: (k, v) => { if (Buffer.byteLength(v, 'utf8') > 100 * 1024) throw new Error('Quá 100 KB'); boNho[k] = v; }
@@ -19,13 +24,19 @@ const ctx = {
     daGoi.push({ moHinh: url.split('/models/')[1].split(':')[0], heThong: than.systemInstruction.parts[0].text, noiDung: than.contents[0].parts[0].text });
     if (!hangTra.length) throw new Error('Gọi Gemini nhiều hơn dự kiến');
     const t = hangTra.shift();
+    gioGia += 12340;
+    if (t === 'MAT_MANG') throw new Error('mất mạng');
+    if (t && t.coNguon) return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ candidates: [{
+      content: { parts: [{ text: t.chu }] }, groundingMetadata: { groundingChunks: [{ web: { uri: 'https://vi.du/a', title: 'Trang A' } }] } }] }) };
     if (typeof t === 'number') return { getResponseCode: () => t, getContentText: () => 'loi' };
     const chu = typeof t === 'string' ? t : JSON.stringify(t);
     return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ candidates: [{ content: { parts: [{ text: chu }] } }] }) };
   } },
-  DriveApp: {}, LockService: {}, ContentService: {}, ScriptApp: {}
+  DriveApp: {}, LockService: {}, ScriptApp: {},
+  ContentService: { MimeType: { JSON: 1 }, createTextOutput: (s) => ({ setMimeType: () => s }) }
 };
 vm.createContext(ctx);
+vm.runInContext('Date.now = function () { return gioGia_(); };', ctx);
 const thuMuc = path.join(__dirname, '..', '..', 'apps-script');
 fs.readdirSync(thuMuc).filter((f) => f.endsWith('.gs')).forEach((f) => vm.runInContext(fs.readFileSync(path.join(thuMuc, f), 'utf8'), ctx, { filename: f }));
 
@@ -215,6 +226,62 @@ kt('Câu trả lời rất dài vẫn vừa bộ nhớ tạm; câu trống thì 
   hangTra.push({ xinDapAn: true, traLoi: 'ế'.repeat(60000) });
   assert.ok(ctx.lenhHoiGemini(hoi({ dangLamCau: true })).canXacNhan);
   hangTra.push({ xinDapAn: false, traLoi: '' }); assert.throws(() => ctx.lenhHoiGemini(hoi()), nemMa('LOI_GEMINI'));
+});
+
+/* ---------- Giải thích: ghi rõ khi chưa tra cứu nguồn ---------- */
+const CAU = { monTen: 'TCDN', cauHoi: 'Hỏi', dapAn: 'Đáp' };
+const DONG = '(Chưa tra cứu nguồn, viết theo kiến thức chung.)';
+const soan = (chu) => { hangTra.push(chu); return ctx.lenhSoanGiaiThich(CAU); };
+kt('Giải thích: không tra được nguồn thì bỏ nguồn Gemini tự ghi, thay bằng câu nói rõ, đúng cuối phần Mở rộng', () => {
+  const dau = '## Câu hỏi\nHỏi\n\n## Đáp án\nĐáp\n\n## Mở rộng\nÝ một.\n\n- Ý hai.', cuoi = '## Lưu ý quan trọng\nNhớ kỹ.';
+  ['\n\n**Nguồn tham khảo:**\n- Giáo trình X\n- Sách Y', '\n\nNguồn: Giáo trình X, NXB Y.', '\n\n### Tài liệu tham khảo\n1. Giáo trình X', '\n\n*Nguồn:* Giáo trình X', ''].forEach((n) => {
+    giong(soan(dau + n + '\n\n' + cuoi).giaiThich, dau + '\n\n' + DONG + '\n\n' + cuoi);
+    giong(soan(dau + n).giaiThich, dau + '\n\n' + DONG);
+  });
+});
+kt('Giải thích: không cắt nhầm nội dung bài có chữ "nguồn"', () => {
+  ['## Mở rộng\nNguồn: lợi nhuận giữ lại\n\nĐoạn giải thích sau đó.', '## Mở rộng\nNguồn vốn nội bộ gồm:\n- Lợi nhuận giữ lại', '## Mở rộng\nCác loại:\n- Nguồn: vốn vay'].forEach((s) => {
+    giong(soan(s).giaiThich, s + '\n\n' + DONG);
+  });
+  giong(soan('## Đáp án\nNguồn: vốn vay').giaiThich, '## Đáp án\nNguồn: vốn vay\n\n' + DONG);
+  const s = '## 4. **Mở rộng**\r\nÝ.\r\n\r\n### Chi tiết\r\nThêm.\r\n\r\nNguồn: Sách X'.normalize('NFD');
+  giong(soan(s).giaiThich, '## 4. **Mở rộng**\nÝ.\n\n### Chi tiết\nThêm.\n\n' + DONG);
+});
+kt('Giải thích: tra được nguồn thì giữ nguyên bài và trả danh sách nguồn', () => {
+  const r = soan({ coNguon: true, chu: '## Mở rộng\nÝ.' });
+  giong([r.giaiThich, r.nguon], ['## Mở rộng\nÝ.', [{ tieuDe: 'Trang A', url: 'https://vi.du/a' }]]);
+  assert.ok(daGoi[0].heThong.includes('không nêu tên sách'));
+});
+
+/* ---------- Nhật ký gọi Gemini ---------- */
+const goiLenh = (lenh, duLieu, ma) => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify({ maBiMat: ma || 'ma-gia', lenh, duLieu }) } }));
+kt('Nhật ký: ghi từng lần gọi kèm lệnh, mã trả lời, số giây; mới nhất trước', () => {
+  delete thuocTinh.NHAT_KY_GEMINI;
+  hangTra.push(503, 503, diem());
+  assert.ok(goiLenh('chamGemini', cauCham).ok);
+  giong(goiLenh('nhatKyGemini').ketQua.cacLan, [['sau', 200], ['nhanh', 503], ['sau', 503]].map(([moHinh, ma]) => (
+    { gio: '2026-12-12T00:00:00+07:00', lenh: 'chamGemini', moHinh, ma, giay: 12.3 })));
+});
+kt('Nhật ký: mất mạng vẫn ghi với mã 0 và lỗi vẫn báo ra', () => {
+  hangTra.push('MAT_MANG'); assert.equal(goiLenh('chamGemini', cauCham).ok, false);
+  giong(goiLenh('nhatKyGemini').ketQua.cacLan[0].ma, 0);
+});
+kt('Nhật ký: không chứa câu hỏi, câu trả lời, khóa hay mã bí mật; cần mã bí mật mới đọc được', () => {
+  hangTra.push(diem({ nhanXet: 'nhận xét riêng' }));
+  goiLenh('chamGemini', Object.assign({}, cauCham, { cauHoi: 'câu hỏi riêng', traLoi: 'trả lời riêng' }));
+  assert.ok(!/riêng|khoa-gia|ma-gia/.test(thuocTinh.NHAT_KY_GEMINI));
+  giong(goiLenh('nhatKyGemini', null, 'sai').loi, 'SAI_MA');
+});
+kt('Nhật ký: giữ 60 lần gần nhất, tên mô hình dài vẫn vừa 9 KB', () => {
+  thuocTinh.MO_HINH_SAU = 'mo-hinh-'.repeat(20);
+  for (let i = 0; i < 70; i++) { hangTra.push(diem()); goiLenh('chamGemini', cauCham); }
+  thuocTinh.MO_HINH_SAU = 'sau';
+  assert.equal(goiLenh('nhatKyGemini').ketQua.cacLan.length, 60);
+});
+kt('Nhật ký hỏng hoặc không ghi được thì lệnh chính vẫn chạy', () => {
+  thuocTinh.NHAT_KY_GEMINI = 'hỏng{'; giong(goiLenh('nhatKyGemini').ketQua, { cacLan: [] });
+  hangTra.push(diem()); assert.ok(goiLenh('chamGemini', cauCham).ok); assert.equal(goiLenh('nhatKyGemini').ketQua.cacLan.length, 1);
+  ghiHong = true; hangTra.push(diem()); assert.ok(goiLenh('chamGemini', cauCham).ok); ghiHong = false;
 });
 
 console.log('Đạt ' + dem + ' kiểm thử máy chủ Gemini');
