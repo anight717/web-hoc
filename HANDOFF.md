@@ -17,6 +17,22 @@
 
 ## Nhật ký
 
+### 2026-12-13 16:15 · Claude · T36 bước 3 (tiếp): thử phiên bản 12 rồi quay về 11; mô hình nhanh cũng chỉ có 20 lượt mỗi ngày
+**Đã làm:**
+- Commit afda6bf: `Gemini.gs`, `BanLuan.gs`, `SPEC.md` 0.16, kiểm thử. (1) Ba phép xét nhỏ dùng mức suy nghĩ "low". (2) `moBan` nhận `baiSai` cho nút "Chưa hiểu vì sao sai". Kiểm thử đạt: bàn luận 48, Gemini 42, thư viện 10, thuật toán 43, lớp dữ liệu 8 lần.
+- Triển khai phiên bản 12 lúc 16:08, thử trên máy chủ thật:
+  - "Chưa hiểu vì sao sai" với một câu trả lời ngược cơ chế: 43 giây, hai bên thống nhất, đủ ba phần đúng thứ tự. Mới đọc được đoạn đầu lời giải thích trong nhật ký tác vụ (trích đúng chỗ sai), chưa đọc hết.
+  - Câu ba chức năng của tiền và câu nhu cầu, mong muốn: vẫn hỏi người dùng trước (7 và 22 giây).
+  - Câu "giá dầu tăng" khi đang làm câu "Lạm phát chi phí đẩy là gì?": phiên bản 11 hỏi người dùng trước, phiên bản 12 mở bàn và cho xem câu trả lời không cảnh báo, qua cả hai lớp xét. Mới thử một lần mỗi bên.
+  - Mỗi phép xét ở mức "low" mất 6–41 giây (trước là 9–58), không nhanh hơn chắc chắn.
+- Vì sót câu trên, quay máy chủ về **phiên bản 11** theo đúng điều kiện người dùng đã duyệt. `ping` trả lời được.
+**Chưa xong / còn lỗi:**
+- **Mô hình nhanh (gemini-3.8-flash) cũng chỉ có 20 lượt miễn phí mỗi ngày** (lỗi 429 ghi rõ hạn mức 20). Các lần thử đã dùng hết lúc 16:10; Google báo có lại sau khoảng 23 giờ, tức khoảng 15:00 ngày 14/12. Từ giờ tới đó gợi ý và Góc hỏi nhiều khả năng báo lỗi, vì hai lệnh này không có mô hình dự phòng. Chấm còn khoảng 8 lượt của mô hình chính.
+- Một câu hỏi khi đang làm câu tốn 2–4 lượt mô hình nhanh, nên mỗi ngày chỉ được khoảng 5–10 câu như vậy. Phép xét hết lượt thì máy chủ cảnh báo "chưa kiểm tra được" thay vì cho qua (đã gặp thật, đúng thiết kế).
+- Code trên GitHub và trong trang soạn Apps Script đang đi trước bản đang chạy (phiên bản 11). `SPEC.md` 6.6 điểm 9 chưa đúng với máy chủ.
+**Cần người dùng:** duyệt bỏ mức "low", giữ "Chưa hiểu vì sao sai" rồi triển khai lại; xem đề xuất về 20 lượt mỗi ngày trong `TASKS.md`.
+**Bên kia làm tiếp:** Gemini chưa có việc mới.
+
 ### 2026-12-13 16:05 · Claude · T36 bước 3 (tiếp): tác vụ dùng lời dặn mới, thử bàn thật trên phiên bản 11
 **Đã làm:**
 - Thay lời dặn tác vụ "Web hoc - ban luan" bằng phần dưới đường kẻ của `TacVuClaude.md`; tải lại, khớp từng chữ. Mô hình, mức suy nghĩ, môi trường, công cụ, khóa giữ nguyên.

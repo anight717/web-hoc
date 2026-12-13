@@ -450,7 +450,7 @@ Trình kích hoạt tự chạy: `saoLuuHangNgay` khoảng 03:00 — chép `webh
 
 ## 6. AI trên web
 
-Gemini API **gói miễn phí**, chỉ gọi qua máy chủ. Mô hình suy nghĩ sâu chỉ có 20 lượt miễn phí mỗi ngày (theo thông báo lỗi của Google ngày 13/12/2026), có lại lúc nửa đêm giờ Thái Bình Dương, tức khoảng 15:00 giờ Việt Nam (mùa hè 14:00), nên để dành cho chấm tự luận, ra câu và bàn với Claude; hết lượt → tự chuyển mô hình nhẹ hơn và gắn nhãn "chấm nhanh". Giải thích (6.4) dùng mô hình nhẹ trước, gắn nhãn "Soạn nhanh"; mô hình nhẹ hết lượt hoặc lỗi mới dùng mô hình sâu.
+Gemini API **gói miễn phí**, chỉ gọi qua máy chủ. Mô hình suy nghĩ sâu và mô hình nhẹ, mỗi mô hình chỉ có 20 lượt miễn phí mỗi ngày (theo thông báo lỗi của Google ngày 13/12/2026), có lại lúc nửa đêm giờ Thái Bình Dương, tức khoảng 15:00 giờ Việt Nam (mùa hè 14:00), nên để dành cho chấm tự luận, ra câu và bàn với Claude; hết lượt → tự chuyển mô hình nhẹ hơn và gắn nhãn "chấm nhanh". Giải thích (6.4) dùng mô hình nhẹ trước, gắn nhãn "Soạn nhanh"; mô hình nhẹ hết lượt hoặc lỗi mới dùng mô hình sâu.
 
 ### 6.1 Gợi ý (nút "Xin gợi ý")
 
