@@ -17,6 +17,16 @@
 
 ## Nhật ký
 
+### 2026-12-13 14:05 · Claude · T36 bước 3 (tiếp): xác nhận phiên bản 10 chạy đúng, sửa câu giờ có lại lượt trong SPEC
+**Đã làm:**
+- Gọi thử một giải thích từ trang thật lúc 14:01: mô hình nhanh (gemini-3.8-flash) soạn ngay lần gọi đầu, 12,5 giây, mã 200; nhật ký không có lần gọi mô hình chính nào. Có câu "Chưa tra cứu nguồn". Không lưu vào dữ liệu học.
+- `SPEC.md` mục 6: bỏ câu "có lại khoảng 15:00 giờ Việt Nam", ghi "chưa rõ lúc nào có lại".
+**Chưa xong / còn lỗi:**
+- Lần thử 13:52 dùng mô hình chính nhiều khả năng do phiên bản 9 còn trả lời ngay sau khi triển khai; không kiểm chứng lại được. Sau khi triển khai nên chờ vài phút rồi mới gọi thử.
+- Chưa sửa tốc độ. Chưa thử trên máy chủ thật: câu chỉ định Claude, tranh luận đủ 2 vòng, câu đang làm có nguy cơ lộ đáp án, Claude trễ giờ.
+**Cần người dùng:** duyệt commit, push `SPEC.md` và `HANDOFF.md`.
+**Bên kia làm tiếp:** chưa đến lượt Gemini.
+
 ### 2026-12-13 13:53 · Claude · T36 bước 3 (tiếp): máy chủ phiên bản 10, gọi thử chưa thấy mô hình nhanh soạn trước
 **Đã làm:**
 - Commit b2eeddc, đưa `Gemini.gs` lên Apps Script, triển khai phiên bản 10 lúc 13:51; đối chiếu khớp GitHub, link không đổi.
