@@ -17,6 +17,17 @@
 
 ## Nhật ký
 
+### 2026-12-13 16:22 · Claude · T36 bước 3 (tiếp): máy chủ phiên bản 13 có "Chưa hiểu vì sao sai"
+**Đã làm:**
+- Commit 24c60cd: bỏ mức suy nghĩ "low", giữ phần máy chủ "Chưa hiểu vì sao sai". Kiểm thử đạt: bàn luận 47, Gemini 41, thư viện 10, thuật toán 43, lớp dữ liệu 8 lần.
+- Triển khai phiên bản 13 lúc 16:18; tải lại trang soạn, hai file khớp GitHub, link không đổi. `ping`, `taiDuLieu` chạy được; gửi `baiSai` khi đang làm câu thì bị từ chối đúng.
+- Đọc trang hạn mức AI Studio: gemini-4-hydrogen và gemini-3.8-flash đều 5 lượt/phút, 20 lượt/ngày; gemini-3.1-flash-lite 15 lượt/phút, **500 lượt/ngày**.
+**Chưa xong / còn lỗi:**
+- Thử "Chưa hiểu vì sao sai" trên phiên bản 13 với bài chỉ thiếu ý: cả hai bên đã nộp bài, đều nói là thiếu chứ không phải sai; rồi phiên Claude bị dừng vì gói Pro hết hạn mức 5 giờ (có lại 17:40), nên **chưa có bản cuối**. Trên phiên bản 12 câu kiểu này đã chạy trọn.
+- Chưa hỏi lại câu "giá dầu tăng" trên phiên bản 13: chờ mô hình nhanh có lại lượt, khoảng 15:00 ngày 14/12.
+**Cần người dùng:** xem đề xuất dùng gemini-3.1-flash-lite trong `TASKS.md`.
+**Bên kia làm tiếp:** Gemini chưa có việc mới.
+
 ### 2026-12-13 16:15 · Claude · T36 bước 3 (tiếp): thử phiên bản 12 rồi quay về 11; mô hình nhanh cũng chỉ có 20 lượt mỗi ngày
 **Đã làm:**
 - Commit afda6bf: `Gemini.gs`, `BanLuan.gs`, `SPEC.md` 0.16, kiểm thử. (1) Ba phép xét nhỏ dùng mức suy nghĩ "low". (2) `moBan` nhận `baiSai` cho nút "Chưa hiểu vì sao sai". Kiểm thử đạt: bàn luận 48, Gemini 42, thư viện 10, thuật toán 43, lớp dữ liệu 8 lần.
