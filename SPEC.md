@@ -450,7 +450,7 @@ Trình kích hoạt tự chạy: `saoLuuHangNgay` khoảng 03:00 — chép `webh
 
 ## 6. AI trên web
 
-Gemini API **gói miễn phí**, chỉ gọi qua máy chủ. Mô hình suy nghĩ sâu và mô hình nhẹ, mỗi mô hình chỉ có 20 lượt miễn phí mỗi ngày (theo thông báo lỗi của Google ngày 13/12/2026), có lại lúc nửa đêm giờ Thái Bình Dương, tức khoảng 15:00 giờ Việt Nam (mùa hè 14:00), nên để dành cho chấm tự luận, ra câu và bàn với Claude; hết lượt → tự chuyển mô hình nhẹ hơn và gắn nhãn "chấm nhanh". Giải thích (6.4) dùng mô hình nhẹ trước, gắn nhãn "Soạn nhanh"; mô hình nhẹ hết lượt hoặc lỗi thì dùng mô hình dự phòng, sau cùng mới dùng mô hình sâu.
+Gemini API **gói miễn phí**, chỉ gọi qua máy chủ. Mô hình suy nghĩ sâu và mô hình nhẹ, mỗi mô hình chỉ có 20 lượt miễn phí mỗi ngày (theo thông báo lỗi của Google ngày 13/12/2026). Google không trả lại lượt đúng một giờ cố định: đã gặp gọi lại được sau khoảng 30 phút đến gần 2 giờ (13/12/2026). Lượt ít nên để dành cho chấm tự luận, ra câu và bàn với Claude; hết lượt → tự chuyển mô hình nhẹ hơn và gắn nhãn "chấm nhanh". Giải thích (6.4) dùng mô hình nhẹ trước, gắn nhãn "Soạn nhanh"; mô hình nhẹ hết lượt hoặc lỗi thì dùng mô hình dự phòng, sau cùng mới dùng mô hình sâu.
 
 **Mô hình dự phòng** *(người dùng chốt 13/12/2026)*: `gemini-3.5-flash-lite`, 500 lượt miễn phí mỗi ngày (trang hạn mức AI Studio ngày 13/12/2026), tên ghi trong `Gemini.gs`. Chỉ dùng cho gợi ý (6.1), câu trả lời Góc hỏi (6.2) và giải thích (6.4) khi mô hình nhẹ hết lượt hoặc lỗi. Không dùng để xét lộ đáp án, chấm, ra câu và bàn (6.6): mô hình nhẹ không xét lộ được thì web hỏi người học trước khi cho xem (6.2 điểm 4).
 

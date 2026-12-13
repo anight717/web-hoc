@@ -17,6 +17,14 @@
 
 ## Nhật ký
 
+### 2026-12-13 17:59 · Claude · T36 xong
+**Đã làm:**
+- Người dùng đồng ý chuyển T36 sang "Xong". Máy chủ đang chạy phiên bản 14.
+- `SPEC.md` mục 6: bỏ câu "có lại khoảng 15:00", ghi theo thực tế đã gặp. Không đổi code.
+**Chưa xong / còn lỗi:** hai chỗ chưa thử hết ghi ở mục 17:58; gặp lại khi làm T37 thì kiểm tra luôn.
+**Cần người dùng:** ra lệnh thì Claude bắt đầu T37.
+**Bên kia làm tiếp:** Gemini chưa có việc mới; T19 chờ T37.
+
 ### 2026-12-13 17:58 · Claude · T36 bước 3 (tiếp): máy chủ phiên bản 14 có mô hình dự phòng
 **Đã làm:**
 - Commit 37990df: gợi ý, câu trả lời Góc hỏi, giải thích dùng `gemini-3.5-flash-lite` khi mô hình nhanh hết lượt hoặc lỗi. Xét lộ đáp án, chấm, ra câu, bàn không dùng. `SPEC.md` bản 0.17. Kiểm thử đạt: Gemini 45, bàn luận 47, thư viện 10, thuật toán 43, lớp dữ liệu 8 lần.
