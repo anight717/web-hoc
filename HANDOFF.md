@@ -17,6 +17,17 @@
 
 ## Nhật ký
 
+### 2026-12-13 13:53 · Claude · T36 bước 3 (tiếp): máy chủ phiên bản 10, gọi thử chưa thấy mô hình nhanh soạn trước
+**Đã làm:**
+- Commit b2eeddc, đưa `Gemini.gs` lên Apps Script, triển khai phiên bản 10 lúc 13:51; đối chiếu khớp GitHub, link không đổi.
+- Gọi thử một giải thích lúc 13:52: xong sau 9,3 giây, nội dung đủ phần, có câu "Chưa tra cứu nguồn". Nhật ký chỉ có một lần gọi, là mô hình chính (gemini-4-hydrogen, 200); không có lần gọi mô hình nhanh.
+**Chưa xong / còn lỗi:**
+- Phiên bản 10 chưa được xác nhận chạy đúng. Khả năng cao là lần thử, khoảng một phút sau khi triển khai, vẫn do phiên bản 9 trả lời; chưa kiểm chứng.
+- Mô hình chính báo hết hạn mức ngày lúc 13:24 nhưng 13:52 đã gọi được, nên câu "có lại khoảng 15:00" ở mục 13:25 và `SPEC.md` mục 6 là sai. Chưa rõ Google trả lại lượt theo cách nào. Con số 20 là mức Google ghi trong lỗi 429.
+- Chưa sửa tốc độ. Chưa thử câu chỉ định Claude.
+**Cần người dùng:** cho phép gọi thử thêm một giải thích; cho phép sửa câu về giờ có lại lượt trong `SPEC.md`.
+**Bên kia làm tiếp:** chưa đến lượt Gemini.
+
 ### 2026-12-13 13:34 · Claude · T36 bước 3 (tiếp): giải thích dùng mô hình nhanh trước
 **Đã làm (trên máy):**
 - `Gemini.gs`: `soanGiaiThich` gọi mô hình nhanh trước, mô hình chính dự phòng. `SPEC.md` mục 6. Không đổi chấm, ra câu, bàn luận.
