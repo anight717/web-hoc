@@ -140,7 +140,7 @@ function goiCoDuPhong_(cacCach, heThong, noiDung) {
     var quaTai = [];
     for (var i = 0; i < canThu.length; i++) {
       var c = canThu[i];
-      var moHinh = thuocTinh_(c.moHinh);
+      var moHinh = c.tenMoHinh || thuocTinh_(c.moHinh);
       if (!moHinh) continue;
       try {
         var kq = goiGemini_(moHinh, heThong, noiDung, c);
@@ -488,6 +488,9 @@ function gonPhuongAn_(x) {
 
 /* ---------- 6.4 Giải thích hai tầng ---------- */
 
+/** Gói miễn phí không cho mô hình sâu tra Google (429). Đang thử mô hình nhẹ này; bị từ chối thì hai cách sau chạy như cũ. */
+var MO_HINH_TRA_GOOGLE = 'gemini-2.5-flash-lite';
+
 /** duLieu = { monTen, cauHoi, dapAn, nguonGoc, tiengAnhChuyenNganh: bool } */
 function lenhSoanGiaiThich(yc) {
   var heThong = [
@@ -509,7 +512,7 @@ function lenhSoanGiaiThich(yc) {
   });
 
   var kq = goiCoDuPhong_([
-    { moHinh: 'MO_HINH_SAU', timKiem: true, nhan: 'gemini' },
+    { tenMoHinh: MO_HINH_TRA_GOOGLE, timKiem: true, nhan: 'gemini-nhanh' },
     { moHinh: 'MO_HINH_SAU', nhan: 'gemini' },
     { moHinh: 'MO_HINH_NHANH', nhan: 'gemini-nhanh' }
   ], heThong, noiDung);

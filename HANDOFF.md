@@ -17,6 +17,15 @@
 
 ## Nhật ký
 
+### 2026-12-13 10:30 · Claude · T36 bước 3 (tiếp): máy chủ phiên bản 7, rõ lý do không tra được Google
+**Đã làm:**
+- Đưa `Gemini.gs` (commit 46e23bf) lên Apps Script, triển khai phiên bản 7 lúc 10:27; đối chiếu khớp GitHub, link không đổi.
+- Gọi thử `soanGiaiThich`: bước tra Google bị 429, lý do chỉ có `RESOURCE_EXHAUSTED`, Google không gửi tên hạn mức. Đọc trang giá của Google (aistudio.google.com/docs/pricing): với gemini-4-hydrogen, gói miễn phí ghi "Not available" ở mục tra Google; gói trả tiền có 5.000 lượt tra miễn phí mỗi tháng, sau đó 14 USD/1.000 lượt.
+- Tốc độ: một lần gọi Gemini duy nhất, không lỗi, không thử lại, mất 39,8 giây; lần trước cùng câu hỏi mất 16,6 giây. Vậy có lúc chậm do chính mô hình trả lời lâu. Lần tra kho 41 giây trước đây nhiều khả năng cùng nguyên nhân, chưa có nhật ký để xác nhận.
+**Chưa xong / còn lỗi:** giải thích chưa thể có nguồn tra cứu trên gói miễn phí. Chưa sửa tốc độ.
+**Cần người dùng:** chọn bỏ bước tra Google, giữ nguyên, hay chuyển gói trả tiền.
+**Bên kia làm tiếp:** chưa đến lượt Gemini.
+
 ### 2026-12-13 10:25 · Claude · T36 bước 3 (tiếp): nhật ký Gemini ghi thêm lý do lỗi
 **Đã làm:**
 - `Gemini.gs`: lần gọi bị lỗi ghi thêm `lyDo` (mã lỗi, tên hạn mức, mức, thời gian chờ của Google). Không chép câu thông báo, tên dự án, câu hỏi hay khóa. Nhật ký quá dài thì bỏ dòng cũ nhất, nên có thể còn dưới 60 dòng.

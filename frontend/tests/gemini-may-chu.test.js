@@ -21,7 +21,7 @@ const ctx = {
   Utilities: { sleep: (ms) => { daCho.push(ms); }, getUuid: () => 'uuid-' + (daGoi.length), formatDate: () => '2026-12-12T00:00:00+07:00' },
   UrlFetchApp: { fetch(url, o) {
     const than = JSON.parse(o.payload);
-    daGoi.push({ moHinh: url.split('/models/')[1].split(':')[0], heThong: than.systemInstruction.parts[0].text, noiDung: than.contents[0].parts[0].text });
+    daGoi.push({ traGoogle: !!(than.tools && than.tools[0].google_search), moHinh: url.split('/models/')[1].split(':')[0], heThong: than.systemInstruction.parts[0].text, noiDung: than.contents[0].parts[0].text });
     if (!hangTra.length) throw new Error('Gọi Gemini nhiều hơn dự kiến');
     const t = hangTra.shift();
     gioGia += 12340;
@@ -252,6 +252,12 @@ kt('Giải thích: tra được nguồn thì giữ nguyên bài và trả danh s
   const r = soan({ coNguon: true, chu: '## Mở rộng\nÝ.' });
   giong([r.giaiThich, r.nguon], ['## Mở rộng\nÝ.', [{ tieuDe: 'Trang A', url: 'https://vi.du/a' }]]);
   assert.ok(daGoi[0].heThong.includes('không nêu tên sách'));
+  giong([daGoi.length, daGoi[0].moHinh, daGoi[0].traGoogle, r.nguoiSoan], [1, 'gemini-2.5-flash-lite', true, 'gemini-nhanh']);
+});
+kt('Giải thích: tra Google bị từ chối thì mô hình sâu soạn, không tra', () => {
+  hangTra.push(429); const r = soan('## Mở rộng\nÝ.');
+  giong(daGoi.map((g) => [g.moHinh, g.traGoogle]), [['gemini-2.5-flash-lite', true], ['sau', false]]);
+  giong([r.nguoiSoan, r.giaiThich.includes(DONG)], ['gemini', true]);
 });
 
 /* ---------- Nhật ký gọi Gemini ---------- */
