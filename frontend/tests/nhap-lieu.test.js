@@ -169,6 +169,20 @@ async function kt(ten, fn) {
     assert.deepStrictEqual(ds.map((c) => [c.cauHoi, c.dapAn, c.nguonGoc, c.canDoiChieu.length]), [['Văn hóa', 'Đoạn một.\nĐoạn hai.', 'Nguồn: Chương 2, slide 4–19', 1], ['Gia đình', 'Lời giải hai.', null, 0], ['Cá tính', null, null, 1]]);
   });
 
+  await kt('File có mục lục: Gemini ghi dòng ở mục lục, lời giải ở thân bài thì vẫn ghép đúng và lấy tên câu đầy đủ', async () => {
+    T('ml', 'ml.docx', 'hv', DOCX, w(['Nội dung', 'Câu 1. Yếu tố văn hóa', 'Câu 2. Đánh giá / lựa chọn', 'Câu 3. Sau mua', 'Câu 1. Yếu tố văn hóa ảnh hưởng thế nào?', 'Nguồn: slide 1', 'Giải một a, yếu tố văn hóa.', 'Giải một b.',
+      'Câu 2. Đánh giá và lựa chọn', 'Nguồn: slide 2', 'Giải hai.', 'Câu 3. Sau mua', 'Giải ba.']));
+    hangTra.push({ cau: [C({ dong: 2, cauHoi: 'Yếu tố văn hóa', dapAnDong: [7, 8], nguonDong: 6 }), C({ dong: 3, cauHoi: 'Đánh giá / lựa chọn', dapAnDong: [10, 11], nguonDong: 10 }),
+      C({ dong: 4, cauHoi: 'Sau mua' }), C({ dong: 12, cauHoi: 'Sau mua', dapAnDong: [13, 13] })] });
+    const r = await K.tachFile('ml', HV);
+    assert.deepStrictEqual(K.danhSach(HV).map((c) => [c.cauHoi, c.dapAn, c.nguonGoc, c.canDoiChieu]), [['Yếu tố văn hóa ảnh hưởng thế nào?', 'Giải một a, yếu tố văn hóa.\nGiải một b.', 'Nguồn: slide 1', []],
+      ['Đánh giá và lựa chọn', 'Giải hai.', 'Nguồn: slide 2', []], ['Sau mua', 'Giải ba.', null, []]]);
+    assert.equal(r.boTrung, 0);
+    // Lời giải không liên quan tới câu hỏi thì không được ghép bừa.
+    hangTra.push({ cau: [C({ dong: 1, cauHoi: 'Nội dung', dapAnDong: [13, 13] })] }); T('ml2', 'ml2.docx', 'hv', DOCX, tep.ml.nd);
+    await K.tachFile('ml2', HV); const la = K.danhSach(HV).filter((c) => c.nguonNhap.fileId === 'ml2'); assert.deepStrictEqual(la.map((c) => [c.cauHoi, c.canDoiChieu.length]), [['Nội dung', 1]], 'câu ghép lạ phải giữ tên gốc và được nhắc');
+  });
+
   await kt('File dài: câu ở chỗ cắt được tách lại trọn ở phần sau; lỗi giữa chừng giữ phần đã xong và làm tiếp được', async () => {
     const dong = []; for (let i = 0; i < 30; i++) dong.push('Câu ' + (i + 1) + '. Chủ đề số ' + i + ' là gì', ('Ý một của ' + i + ' ').repeat(40), ('Ý hai của ' + i + ' ').repeat(40));
     T('dai', 'dai.txt', 'hv', 'text/plain', dong.join('\r\n'));

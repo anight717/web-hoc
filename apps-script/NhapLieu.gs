@@ -245,7 +245,7 @@ function tachCauGemini_(dong, tu, den, monTen, nguon) {
       '# Cách tách',
       '- Chỉ lấy câu hỏi, bài tập có thật trong file. Không tự đặt câu hỏi từ nội dung bài giảng. File chỉ có bài giảng thì trả "cau": [].',
       '- Danh sách có tiêu đề như "Câu hỏi ôn tập", "Đề cương": mỗi mục là một câu, kể cả mục chỉ nêu tên chủ đề.',
-      '- Mục lục, danh sách "Nội dung" liệt kê lại các câu được trình bày đầy đủ ở phần khác của file: không tách. Chỉ lấy câu ở chỗ có lời giải.',
+      '- Mục lục, danh sách "Nội dung" liệt kê lại các câu được trình bày đầy đủ ở phần khác của file: không tách. Chỉ lấy câu ở chỗ có lời giải, dong là dòng câu hỏi ngay trên lời giải, không phải dòng trong mục lục.',
       '- dong: số dòng chứa câu hỏi. cauHoi, luaChon: chép nguyên văn từng chữ, không sửa, không dịch, không rút gọn. Bỏ "Câu 1.", số thứ tự và chữ A, B, C, D đứng đầu.',
       '- Lời giải nằm ở các dòng riêng: dapAnDong = [dòng đầu, dòng cuối], lấy đủ đến hết lời giải, không chép chữ vào dapAn.',
       '- Đáp án nằm chung dòng với chữ khác: chép phần đáp án vào dapAn, dapAnDong null.',
@@ -283,11 +283,28 @@ function tachCauGemini_(dong, tu, den, monTen, nguon) {
   var doan = {}, demDoan = {};
   (Array.isArray(o.doan) ? o.doan : []).forEach(function (d) { var k = d && d.ma ? khoang(d.dong) : null; if (k) doan[d.ma] = k; });
   var ds = o.cau.filter(function (c) { return c && String(c.cauHoi || '').trim(); })
-    .map(function (c) { return { c: c, dong: dongCua(c.cauHoi, c.dong) }; });
+    .map(function (c) {
+      var x = { c: c, dong: dongCua(c.cauHoi, c.dong), cauHoi: boDauDong_(c.cauHoi).trim() };
+      // File có mục lục: Gemini hay lấy câu hỏi ở mục lục nhưng lời giải ở thân bài. Câu hỏi thật là dòng ngay trên lời giải
+      // (có thể cách một dòng ghi nguồn), thường đầy đủ hơn trong mục lục.
+      var k = khoang(c.dapAnDong), chuHoi = tapTu_(x.cauHoi);
+      if (k && (x.dong < 0 || k[0] - x.dong > 2)) {
+        // Đoạn đầu lời giải hay nhắc lại cả câu hỏi, nên không lấy dòng đầu tiên đủ chữ mà chấm: ít chữ thừa, có đánh số "Câu N", nằm trên lời giải.
+        var tot = null, diem = 0, sau = x.dong;
+        [k[0], k[0] - 1, k[0] - 2].forEach(function (i) {
+          if (i <= sau || i < tu || !dong[i]) return;
+          var co = tapTu_(boDauDong_(dong[i])), chung = chuHoi.filter(function (t) { return co.indexOf(t) >= 0; }).length;
+          if (chuHoi.length < 2 || chung < chuHoi.length * 0.8) return;
+          var d = chung / co.length + (/^\s*câu\s+\d/i.test(dong[i]) ? 1 : 0) + (i < k[0] ? 0.3 : 0);
+          if (d > diem) { diem = d; tot = i; }
+        });
+        if (tot !== null) { x.dong = tot; x.cauHoi = boDauDong_(dong[tot]).trim(); }
+      }
+      return x;
+    });
 
   return ds.map(function (x) {
-    var c = x.c, can = [];
-    var cauHoi = boDauDong_(c.cauHoi).trim();
+    var c = x.c, can = [], cauHoi = x.cauHoi;
     var luaChon = mangChu_(c.luaChon).map(function (l) { return boDauDong_(l).trim(); });
     if (phanKhop_(cauHoi, goc) < 1) can.push('Câu hỏi không khớp nguyên văn file.');
     if (luaChon.length === 1) luaChon = [];
@@ -309,8 +326,11 @@ function tachCauGemini_(dong, tu, den, monTen, nguon) {
         if (!(luaChon[dapAn] && phanKhop_(c.trichDapAn, goc) === 1)) { dapAn = null; can.push('Không thấy chỗ file ghi đáp án, đã bỏ đáp án.'); }
       }
     } else {
-      var tron = chuKhoang(khoang(c.dapAnDong));
-      if (tron) dapAn = tron;
+      var kGiai = khoang(c.dapAnDong), tron = chuKhoang(kGiai);
+      if (tron) {
+        dapAn = tron;
+        if (kGiai[0] - x.dong > 3) can.push('Lời giải nằm cách xa câu hỏi trong file, có thể ghép nhầm.');
+      }
       else if (dapAn !== null) {
         dapAn = mangChu_(dapAn).join('\n').trim();
         var khop = phanKhop_(dapAn, goc);
@@ -333,6 +353,9 @@ function tachCauGemini_(dong, tu, den, monTen, nguon) {
     };
     moi.maCau = 'c-' + bam_(khoaCau_(moi));
     return moi;
+  }).filter(function (m, i, tatCa) {
+    // Dòng mục lục bị tách thành câu riêng trong khi câu đó đã có ở thân bài kèm lời giải.
+    return m.dapAn !== null || !tatCa.some(function (k) { return k !== m && k.dapAn !== null && k.dauCum > m.dauCum && gonChu_(k.cauHoi).indexOf(gonChu_(m.cauHoi)) === 0; });
   });
 }
 
