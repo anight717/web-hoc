@@ -1,9 +1,10 @@
 /**
- * Thư viện 02 Tài liệu gốc — CHỈ ĐỌC. SPEC.md mục 3.3, 5.2.
+ * Thư viện 02 Tài liệu gốc. SPEC.md mục 3.3, 3.6, 5.2.
  * Claude giữ file này; Gemini không sửa.
  *
- * - Không tạo, sửa, đổi tên, di chuyển hay xóa bất kỳ file nào trên Drive.
- * - Chỉ trả về file/thư mục NẰM TRONG thư mục "02 Tài liệu gốc".
+ * - Với thư mục 02 chỉ đọc và THÊM file người dùng tải lên. Không sửa, ghi đè, đổi tên, di chuyển hay xóa file nào trong đó.
+ * - Hai thư mục phụ nằm cạnh hộp thư Claude: "Tải lên tạm" và "Chữ đọc từ ảnh" (3.6).
+ * - Lệnh đọc chỉ trả về file/thư mục NẰM TRONG thư mục "02 Tài liệu gốc".
  * - Thư mục 02 tìm tự động: là thư mục con tên "02 Tài liệu gốc" của thư mục cha
  *   chứa "01 Dữ liệu" (nơi có webhoc-data.json). Nếu Script Properties có
  *   ID_THU_MUC_GOC thì dùng giá trị đó.
@@ -204,6 +205,119 @@ function docSlide_(doc, cacTen) {
     // Số trang tự động không phải nội dung.
     return { ten: 'Slide ' + (i + 1), chu: chuTrongXml_(doc(t).replace(/<a:fld\s[\s\S]*?<\/a:fld>/g, ''), 'a') };
   }).filter(function (p) { return p.chu; });
+}
+
+/* ---------- Tải file lên (SPEC 3.6) ---------- */
+
+var TL_TOI_DA_BYTE = 15 * 1024 * 1024;
+var TL_TAM_NGAY = 7;                      // file tạm bỏ dở quá số ngày này thì vào thùng rác
+var TEN_THU_MUC_TAM = 'Tải lên tạm';
+var TEN_THU_MUC_CHU = 'Chữ đọc từ ảnh';
+
+/** Loại file nhận tải lên. dau: các byte đầu file phải có (tại vị trí tu). */
+var LOAI_TAI_LEN = {
+  pdf: { mime: 'application/pdf', dau: '%PDF' },
+  jpg: { mime: 'image/jpeg', dau: '\u00ff\u00d8\u00ff' }, jpeg: { mime: 'image/jpeg', dau: '\u00ff\u00d8\u00ff' },
+  png: { mime: 'image/png', dau: '\u0089PNG' }, webp: { mime: 'image/webp', dau: 'WEBP', tu: 8 },
+  heic: { mime: 'image/heic', dau: 'ftyp', tu: 4 }, heif: { mime: 'image/heif', dau: 'ftyp', tu: 4 },
+  docx: { mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', dau: 'PK' },
+  pptx: { mime: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', dau: 'PK' },
+  txt: { mime: 'text/plain' }, md: { mime: 'text/markdown' }, csv: { mime: 'text/csv' }, tsv: { mime: 'text/tab-separated-values' },
+  json: { mime: 'application/json' }
+};
+
+/** Mục đầu tiên chưa bị bỏ vào thùng rác, null nếu không có. */
+function mucDau_(it) {
+  while (it.hasNext()) { var m = it.next(); if (!m.isTrashed()) return m; }
+  return null;
+}
+
+/** Thư mục phụ cạnh hộp thư Claude; tao thì tạo nếu chưa có (gọi trong khóa). */
+function thuMucPhu_(ten, tao) {
+  var cha = DriveApp.getFileById(canThuocTinh_('ID_FILE_HOP_THU')).getParents().next();
+  return mucDau_(cha.getFoldersByName(ten)) || (tao ? cha.createFolder(ten) : null);
+}
+
+/** Tên → mã không dấu, giống maMon() trong du-lieu.js. */
+function maKhongDau_(s) {
+  return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+
+/** Thư mục của một môn trong 02: trùng tên môn, không kể dấu và hoa thường. tao thì tạo nếu chưa có (gọi trong khóa). */
+function thuMucMon_(monTen, tao) {
+  var goc = thuMucGoc_(), ma = maKhongDau_(monTen), it = goc.getFolders(), gan = null;
+  while (it.hasNext()) {
+    var f = it.next();
+    if (f.isTrashed()) continue;
+    if (f.getName() === monTen) return f;
+    if (!gan && ma && maKhongDau_(f.getName()) === ma) gan = f;
+  }
+  return gan || (tao ? goc.createFolder(String(monTen).replace(/[\/\\]/g, '-')) : null);
+}
+
+/** File được phép nhập: nằm trong 02, hoặc là file tạm vừa tải lên. Trả { tep, duongDan, tam }. */
+function layTepNhap_(fileId) {
+  if (!fileId) nem_('THIEU_DU_LIEU', 'Chưa có fileId.');
+  var tep = DriveApp.getFileById(String(fileId)), tam = thuMucPhu_(TEN_THU_MUC_TAM, false), cha = tep.getParents();
+  while (tam && cha.hasNext()) {
+    if (cha.next().getId() !== tam.getId()) continue;
+    if (tep.isTrashed()) nem_('KHONG_TIM_THAY', 'File tạm này đã được dọn. Tải lại file để làm tiếp.');
+    return { tep: tep, duongDan: [], tam: true };
+  }
+  var f = layTepTrongGoc_(fileId);
+  return { tep: f.tep, duongDan: f.duongDan, tam: false };
+}
+
+/** Lưu một file vào thư mục (gọi trong khóa). Trùng nội dung thì dùng file đã có; trùng tên thì thêm "(2)". Trả { tep, daCo }. */
+function luuTep_(thuMuc, ten, mime, bytes) {
+  var dau = bamByte_(bytes), it = thuMuc.getFiles(), tenDaCo = {};
+  while (it.hasNext()) {
+    var t = it.next();
+    if (t.isTrashed()) continue;
+    if (t.getSize() === bytes.length && bamByte_(t.getBlob().getBytes()) === dau) return { tep: t, daCo: true };
+    tenDaCo[t.getName().toLowerCase()] = true;
+  }
+  var duoi = /\.[^.]+$/.exec(ten)[0], than = ten.slice(0, -duoi.length), moi = ten;
+  for (var n = 2; tenDaCo[moi.toLowerCase()]; n++) moi = than + ' (' + n + ')' + duoi;
+  return { tep: thuMuc.createFile(Utilities.newBlob(bytes, mime, moi)), daCo: false };
+}
+
+function bamByte_(bytes) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, bytes)
+    .map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
+}
+
+/* ---------- Bản chép chữ của ảnh, PDF (SPEC 3.6) ---------- */
+
+/** "anh" · "pdf" · null (file không cần chép chữ). */
+function loaiChep_(tep) {
+  var mime = tep.getMimeType(), ten = tep.getName();
+  if (mime === 'application/pdf' || /\.pdf$/i.test(ten)) return 'pdf';
+  return /^image\/(jpeg|png|webp|heic|heif)$/.test(mime) ? 'anh' : null;
+}
+
+function dauTep_(tep) { return tep.getSize() + '|' + tep.getLastUpdated().getTime(); }
+
+/** Bản chép đã lưu: { tep (null khi chưa có), chu: { dau, tongTrang, trang, thu } }. File gốc đã đổi thì trả bản trống. */
+function docChuTrang_(tep) {
+  var thuMuc = thuMucPhu_(TEN_THU_MUC_CHU, false), dau = dauTep_(tep);
+  var luu = thuMuc ? mucDau_(thuMuc.getFilesByName(tep.getId() + '.json')) : null, o = null;
+  if (luu) { try { o = JSON.parse(luu.getBlob().getDataAsString('UTF-8')); } catch (err) { console.error('Bản chép chữ bị hỏng, chép lại.'); } }
+  if (!o || o.dau !== dau || !o.trang || !o.thu) o = { dau: dau, tongTrang: null, trang: {}, thu: {} };
+  return { tep: luu, chu: o };
+}
+
+/** Ghi bản chép (gọi trong khóa). */
+function ghiChuTrang_(tep, mo) {
+  var s = JSON.stringify(mo.chu);
+  if (mo.tep) mo.tep.setContent(s);
+  else thuMucPhu_(TEN_THU_MUC_CHU, true).createFile(tep.getId() + '.json', s, 'application/json');
+}
+
+/** Các trang đã chép trong khoảng [tu, den], dạng giống docPhanFile_: [{ ten: "Trang 3", chu }]. Bỏ trang trống. */
+function phanTrang_(chu, tu, den) {
+  return Object.keys(chu.trang).map(Number).filter(function (n) { return n >= tu && n <= den && chu.trang[n]; })
+    .sort(function (a, b) { return a - b; }).map(function (n) { return { ten: 'Trang ' + n, chu: chu.trang[n] }; });
 }
 
 function thoiGian_(d) {

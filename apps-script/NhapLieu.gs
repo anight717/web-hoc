@@ -1,8 +1,8 @@
 /**
- * Nhập câu hỏi từ thư viện 02 qua khay chờ. SPEC.md mục 3.3, 3.5, 5.2.
+ * Nhập câu hỏi từ thư viện 02 hoặc file tải lên, qua khay chờ. SPEC.md mục 3.3, 3.5, 3.6, 5.2.
  * Claude giữ file này; Gemini không sửa.
  *
- * - Thư mục 02 chỉ đọc. Chỉ ghi một file: khay-cho.json, nằm cạnh hộp thư Claude.
+ * - Với thư mục 02 chỉ thêm file người dùng tải lên. Khay là khay-cho.json, nằm cạnh hộp thư Claude.
  * - Câu trong khay chưa phải câu Học. Web đưa vào Học khi người dùng duyệt (du-lieu.js).
  * - Gemini chỉ được chép từ tài liệu. Máy chủ so lại nguyên văn, chỗ không khớp thì bỏ hoặc ghi vào canDoiChieu.
  */
@@ -14,7 +14,10 @@ var KHAY = {
   chuGoiDau: 1000,              // phần không thấy câu nào: phần sau lặp lại đoạn cuối, để không đứt câu
   chuTaiLieu: 160000,           // tối đa chữ tài liệu gửi kèm khi tìm đáp án
   chuMoiDoan: 1200,             // file không chia sẵn slide thì cắt thành đoạn cỡ này
-  fileMoiMon: 40                // tối đa số file đọc khi tìm đáp án
+  fileMoiMon: 40,               // tối đa số file đọc khi tìm đáp án
+  trangMoiLuot: 5,              // số trang ảnh, PDF chép chữ mỗi lượt Gemini
+  trangMoiLan: 50,              // số trang tối đa mỗi lần nhập
+  lanThuTrang: 2                // trang không chép được sau số lần này thì bỏ qua và báo lại
 };
 
 /** Tách câu: mô hình dự phòng trước (500 lượt mỗi ngày), vì máy chủ so lại nguyên văn từng câu. Là hàm để không phụ thuộc thứ tự nạp file .gs. */
@@ -148,33 +151,239 @@ function lenhKhaySua(yc) {
   });
 }
 
+/* ---------- Tải file lên, chép chữ từ ảnh và PDF (SPEC 3.6) ---------- */
+
+/**
+ * Lệnh khayTaiLen — nhận một file từ web. duLieu: { monId, cach: "02" | "tam", ten, noiDung (base64) }
+ * Trả { fileId, ten, daCo (trùng nội dung file đã có, dùng lại), tam, canChep }.
+ */
+function lenhKhayTaiLen(yc) {
+  var mon = (docDuLieu_().duLieu.mon || {})[yc.monId];
+  if (!mon) nem_('KHONG_TIM_THAY', 'Không có môn này trên web.');
+  if (yc.cach !== '02' && yc.cach !== 'tam') nem_('THIEU_DU_LIEU', 'Chưa chọn nơi lưu file.');
+  var ten = String(yc.ten || '').normalize('NFC').replace(/[\/\\\x00-\x1f\x7f]+/g, ' ').replace(/^[.\s]+/, '').trim();
+  var duoi = (/\.([a-z0-9]+)$/i.exec(ten) || [])[1], loai = duoi && Object.prototype.hasOwnProperty.call(LOAI_TAI_LEN, duoi.toLowerCase()) ? LOAI_TAI_LEN[duoi.toLowerCase()] : null;
+  if (!loai) nem_('SAI_DINH_DANG', 'Web không nhận loại file này. Nhận: Word .docx, PowerPoint .pptx, PDF, ảnh, .txt, .md, .csv, .json.');
+  if (ten.length > 120) ten = ten.slice(0, 119 - duoi.length).trim() + '.' + duoi;
+
+  var ma = String(yc.noiDung || ''), bytes;
+  if (!ma) nem_('THIEU_DU_LIEU', 'File không có nội dung.');
+  if (ma.length > TL_TOI_DA_BYTE / 3 * 4 + 4) nem_('QUA_DAI', 'File lớn hơn 15 MB.');
+  try { bytes = Utilities.base64Decode(ma); } catch (err) { nem_('SAI_DINH_DANG', 'File gửi lên bị hỏng trên đường đi, thử lại.'); }
+  if (loai.dau) {
+    if (!coDau_(bytes, loai)) nem_('SAI_DINH_DANG', 'Nội dung file không đúng loại .' + duoi.toLowerCase() + '. File có thể bị hỏng, có đặt mật khẩu hoặc bị đổi đuôi tên.');
+  } else {
+    if (bytes.length > TV_TOI_DA_BYTE) nem_('QUA_DAI', 'File chữ lớn hơn 2 MB.');
+    for (var j = 0; j < bytes.length && j < 2000; j++) if (bytes[j] === 0) nem_('SAI_DINH_DANG', 'File này không phải file chữ UTF-8. Lưu lại dạng UTF-8 hoặc Word rồi thử lại.');
+  }
+
+  var tam = yc.cach === 'tam';
+  var luu = trongKhoa_(function () {
+    if (tam) donTam_();
+    var kq = luuTep_(tam ? thuMucPhu_(TEN_THU_MUC_TAM, true) : thuMucMon_(mon.ten, true), ten, loai.mime, bytes);
+    // Dấu nội dung giữ mã câu không đổi khi tải lại cùng một file sau khi bản tạm đã được dọn.
+    if (tam && !kq.daCo) kq.tep.setDescription('sha256:' + bamByte_(bytes));
+    return kq;
+  });
+  return { fileId: luu.tep.getId(), ten: luu.tep.getName(), daCo: luu.daCo, tam: tam, canChep: !!loaiChep_(luu.tep) };
+}
+
+/** File có đúng các byte đặc trưng của loại đó không. Phần đầu PDF được phép lùi lại tới 1024 byte. */
+function coDau_(bytes, loai) {
+  for (var tu = loai.tu || 0, het = loai.mime === 'application/pdf' ? 1024 : tu; tu <= het; tu++) {
+    for (var i = 0; i < loai.dau.length && (bytes[tu + i] & 255) === loai.dau.charCodeAt(i);) i++;
+    if (i === loai.dau.length) return true;
+  }
+  return false;
+}
+
+/** Lệnh khayXoaTam — nhập xong thì bỏ file tạm vào thùng rác. duLieu: { fileId } → { daXoa }. File ngoài chỗ tạm thì từ chối. */
+function lenhKhayXoaTam(yc) {
+  return trongKhoa_(function () {
+    var f = layTepNhap_(yc.fileId);
+    if (!f.tam) nem_('NGOAI_THU_VIEN', 'File này không nằm trong chỗ tạm nên không được dọn.');
+    boTam_(f.tep);
+    return { daXoa: true };
+  });
+}
+
+function boTam_(tep) {
+  var chu = docChuTrang_(tep).tep;
+  if (chu) chu.setTrashed(true);
+  tep.setTrashed(true);
+}
+
+/** File tạm bỏ dở quá hạn thì vào thùng rác. Chỉ xét file nằm ngay trong thư mục tạm. */
+function donTam_() {
+  var thuMuc = thuMucPhu_(TEN_THU_MUC_TAM, false), it = thuMuc ? thuMuc.getFiles() : null, han = Date.now() - TL_TAM_NGAY * 86400000, cu = [];
+  while (it && it.hasNext()) { var t = it.next(); if (!t.isTrashed() && t.getLastUpdated().getTime() < han) cu.push(t); }
+  cu.forEach(boTam_);
+}
+
+/** Khoảng trang [tu, den] người dùng chọn, đã gọt theo giới hạn và số trang thật (tong null khi chưa biết). */
+function khoangTrang_(yc, tong) {
+  var tu = Math.max(1, Math.floor(Number(yc.tuTrang)) || 1), den = Math.floor(Number(yc.denTrang)) || 0;
+  if (den && den < tu) nem_('THIEU_DU_LIEU', 'Trang cuối phải sau trang đầu.');
+  if (den && den - tu + 1 > KHAY.trangMoiLan) nem_('QUA_DAI', 'Mỗi lần đọc tối đa ' + KHAY.trangMoiLan + ' trang.');
+  if (tong && tu > tong) nem_('THIEU_DU_LIEU', 'File chỉ có ' + tong + ' trang.');
+  return { tu: tu, den: Math.min(den || tu + KHAY.trangMoiLan - 1, tong || Infinity) };
+}
+
+/** Tình trạng các trang trong khoảng: chuaXong (còn phải chép), hong (đã thử đủ lần mà không được). */
+function soatTrang_(chu, k) {
+  var kq = { xong: 0, chuaXong: [], hong: [] };
+  for (var n = k.tu; n <= k.den; n++) {
+    if (chu.trang[n] !== undefined) kq.xong++;
+    else if ((chu.thu[n] || 0) >= KHAY.lanThuTrang) kq.hong.push(n);
+    else kq.chuaXong.push(n);
+  }
+  return kq;
+}
+
+/**
+ * Lệnh khayChepChu — chép chữ một nhóm trang của ảnh hoặc PDF, mỗi lần gọi tối đa một lượt Gemini.
+ * duLieu: { fileId, tuTrang, denTrang, thuLai (thử lại các trang đã hỏng; chỉ gửi ở lần gọi đầu) }
+ * Trả { tu, den, tongTrang, daXong (số trang đã chép hoặc đã bỏ qua), tong (số trang trong khoảng), trangHong, xong }. Gọi lặp đến khi xong.
+ */
+function lenhKhayChepChu(yc) {
+  var tep = layTepNhap_(yc.fileId).tep, loai = loaiChep_(tep);
+  if (!loai) nem_('KHONG_DOC_DUOC', 'File này không phải ảnh hay PDF.');
+  if (tep.getSize() > TV_TOI_DA_OFFICE) nem_('QUA_DAI', 'File lớn hơn 20 MB.');
+  var chu = docChuTrang_(tep).chu;
+  if (loai === 'anh') chu.tongTrang = 1;
+  var k = khoangTrang_(yc, chu.tongTrang);
+  if (laDung_(yc.thuLai)) for (var n = k.tu; n <= k.den; n++) if (chu.trang[n] === undefined && chu.thu[n]) chu.thu[n] = KHAY.lanThuTrang - 1;
+
+  var can = soatTrang_(chu, k).chuaXong;
+  if (can.length) {
+    // Trang từng hỏng thì thử riêng, để một trang xấu không kéo hỏng cả nhóm.
+    var nhom = [can[0]];
+    if (!chu.thu[can[0]]) for (var i = 1; i < can.length && nhom.length < KHAY.trangMoiLuot && can[i] === can[i - 1] + 1 && !chu.thu[can[i]]; i++) nhom.push(can[i]);
+    var r = chepTrangGemini_(tep, loai, nhom, chu);
+    chu = trongKhoa_(function () {
+      var mo = docChuTrang_(tep);
+      if (laDung_(yc.thuLai)) for (var n = k.tu; n <= k.den; n++) if (mo.chu.thu[n]) mo.chu.thu[n] = KHAY.lanThuTrang - 1;
+      mo.chu.tongTrang = r.tongTrang;
+      Object.keys(r.trang).forEach(function (so) { mo.chu.trang[so] = r.trang[so]; delete mo.chu.thu[so]; });
+      nhom.forEach(function (so) {
+        if (mo.chu.trang[so] === undefined && (!r.tongTrang || so <= r.tongTrang)) mo.chu.thu[so] = (chu.thu[so] || 0) + 1;
+      });
+      // Chưa biết số trang mà mấy trang đầu đều hỏng: dừng hẳn, xóa số lần thử để bấm lại là thử lại từ đầu.
+      var biTuChoi = !r.tongTrang && soatTrang_(mo.chu, k).hong.length >= KHAY.trangMoiLuot;
+      if (biTuChoi) mo.chu.thu = {};
+      ghiChuTrang_(tep, mo);
+      return biTuChoi ? null : mo.chu;
+    });
+    if (!chu) nem_('KHONG_DOC_DUOC', 'Gemini từ chối đọc file này. Thử chụp ảnh từng trang rồi tải lên.');
+    if (chu.tongTrang && k.tu > chu.tongTrang) nem_('THIEU_DU_LIEU', 'File chỉ có ' + chu.tongTrang + ' trang.');
+    k = khoangTrang_(yc, chu.tongTrang);
+  }
+  var s = soatTrang_(chu, k), tong = k.den - k.tu + 1;
+  return { tu: k.tu, den: k.den, tongTrang: chu.tongTrang, daXong: tong - s.chuaXong.length, tong: tong, trangHong: s.hong, xong: !s.chuaXong.length };
+}
+
+/** Một lượt Gemini chép các trang trong nhom. Trả { tongTrang, trang: { số: chữ } }; trang thiếu thì không có trong kết quả. */
+function chepTrangGemini_(tep, loai, nhom, chu) {
+  var heThong = [
+    'Bạn chép lại chữ trong ảnh hoặc PDF tài liệu học tập thành văn bản. Bạn chỉ chép.',
+    '# Cách chép',
+    '- Chép đúng từng chữ, kể cả lỗi chính tả. Không sửa, không dịch, không tóm tắt, không thêm, không trả lời câu hỏi trong tài liệu.',
+    '- Dòng đầu tiên của câu trả lời: TONG_TRANG: <tổng số trang của file>.',
+    '- Mỗi trang bắt đầu bằng một dòng riêng ===TRANG n===. n là thứ tự trang trong file, trang đầu tiên là 1, không phải số in trên trang. Trang không có chữ vẫn ghi dòng đó.',
+    '- Chép hết mọi chữ trên trang theo thứ tự đọc; trang chia cột thì hết cột này mới sang cột sau. Bỏ số trang và đầu trang, chân trang lặp lại.',
+    '- Dòng bị ngắt chỉ vì hết chiều rộng thì nối lại. Mỗi tiêu đề, câu hỏi, lựa chọn, ý gạch đầu dòng nằm trên một dòng riêng.',
+    '- Bảng: mỗi hàng một dòng, các ô cách nhau bằng " | ". Công thức viết thành chữ trên một dòng.',
+    '- Hình vẽ, biểu đồ, sơ đồ: ghi [hình] ở đúng chỗ, không mô tả. Chữ không đọc được: ghi [không rõ], không đoán.',
+    '- Lựa chọn được khoanh, tô hoặc đánh dấu: ghi thêm [được đánh dấu] ở cuối dòng lựa chọn đó.'
+  ].join('\n');
+  var loiDan = loai === 'anh' ? 'Chép chữ trong ảnh này. Ảnh là trang 1, file có 1 trang.'
+    : 'Chép ' + (nhom.length > 1 ? 'các trang từ ' + nhom[0] + ' đến ' + nhom[nhom.length - 1] : 'đúng trang ' + nhom[0]) + ' của file PDF này. Không chép trang khác.';
+  var bytes = tep.getBlob().getBytes(), mime = loai === 'pdf' ? 'application/pdf' : tep.getMimeType(), kq = null;
+  try {
+    kq = goiCoDuPhong_([{ ten: MO_HINH_DU_PHONG, nhan: 'gemini-nhanh' }], heThong, [{ inlineData: { mimeType: mime, data: Utilities.base64Encode(bytes) } }, { text: loiDan }]);
+  } catch (err) {
+    if (err && err.kem && err.kem.maHttp === 400) nem_('KHONG_DOC_DUOC', 'Gemini không mở được file này. File có thể bị hỏng hoặc có đặt mật khẩu.');
+    // Gemini từ chối trả nội dung: tính là một lần hỏng của các trang này, không chặn các trang khác.
+    if (!(err && err.kem && err.kem.khongNoiDung)) throw err;
+  }
+  var vanBan = kq ? kq.vanBan : '', bao = /TONG_TRANG\s*:\s*(\d+)/.exec(vanBan), doc = {}, thuTu = [];
+  var manh = vanBan.split(/^[ \t]*=+[ \t]*TRANG[ \t]+(\d+)[ \t]*=+[ \t]*$/m);
+  for (var i = 1; i < manh.length; i += 2) {
+    var so = Number(manh[i]);
+    if (doc[so] === undefined) thuTu.push(so);
+    doc[so] = (doc[so] === undefined ? '' : doc[so] + '\n') + manh[i + 1].replace(/\r/g, '').replace(/```\s*$/, '').trim();
+  }
+  // Câu trả lời bị dừng giữa chừng thì trang cuối thiếu chữ: bỏ, lần sau chép lại.
+  if (kq && kq.ketThuc && kq.ketThuc !== 'STOP' && thuTu.length) delete doc[thuTu[thuTu.length - 1]];
+
+  var daCo = {}, trang = {};
+  Object.keys(chu.trang).forEach(function (n) { if (nhom.indexOf(Number(n)) < 0) daCo[gonChu_(chu.trang[n])] = true; });
+  nhom.forEach(function (n) {
+    if (doc[n] === undefined) return;
+    var g = gonChu_(doc[n]);
+    if (g.length >= 80 && daCo[g]) return;   // giống hệt một trang khác: Gemini chép nhầm trang
+    daCo[g] = true;
+    trang[n] = doc[n];
+  });
+  if (loai === 'anh') return { tongTrang: 1, trang: trang };
+  var caoNhat = Math.max.apply(null, [0].concat(Object.keys(chu.trang), Object.keys(trang)).map(Number));
+  // Lấy số lớn nhất: báo thiếu trang thì mất câu mà không ai biết, báo thừa thì chỉ hiện trang không đọc được.
+  var tong = Math.max(bao ? Number(bao[1]) : chu.tongTrang || 0, caoNhat, demTrangPdf_(bytes));
+  if (!kq) return { tongTrang: chu.tongTrang, trang: {} };
+  if (!bao && !chu.tongTrang) nem_('LOI_GEMINI', 'Gemini chưa báo được số trang của file, thử lại.');
+  return { tongTrang: tong, trang: trang };
+}
+
+/** Số trang đọc thẳng từ PDF; 0 khi PDF nén phần mô tả trang. Chỉ dùng làm mức tối thiểu. */
+function demTrangPdf_(bytes) {
+  var s = Utilities.newBlob(bytes).getDataAsString('ISO-8859-1'), mau = /\/Type\s*\/Page(?![a-zA-Z])/g, so = {}, m;
+  while ((m = mau.exec(s))) {
+    var doi = s.slice(Math.max(0, m.index - 2000), m.index).match(/\d+\s+\d+\s+obj\b/g);
+    if (doi) so[doi[doi.length - 1]] = true;
+  }
+  return Object.keys(so).length;
+}
+
 /* ---------- Tách câu từ một file ---------- */
 
 /**
- * Lệnh khayTachCau — đưa câu hỏi của MỘT file trong 02 vào khay.
- * duLieu: { fileId, monId, tu (dòng bắt đầu, từ 0, không bắt buộc) }
+ * Lệnh khayTachCau — đưa câu hỏi của MỘT file trong 02 hoặc file tạm vào khay.
+ * duLieu: { fileId, monId, tu (dòng bắt đầu, từ 0, không bắt buộc), tuTrang, denTrang, noiTiep, thuLai (ảnh, PDF) }
  * File .json soạn sẵn: chuyển thẳng, không gọi Gemini. File chữ, Word, PowerPoint: Gemini tách từng phần.
- * Trả: { them, boTrung, ids, tongDong, tiep (dòng bắt đầu của lần gọi sau, null khi hết file), kieu ("soan-san"|"tach") }
+ * Ảnh, PDF: tách từ bản chép; chưa chép đủ trang thì báo CAN_CHEP_CHU để web gọi khayChepChu trước.
+ * thuLai: còn trang từng chép hỏng thì cũng báo CAN_CHEP_CHU, để thử lại các trang đó.
+ * noiTiep: web sẽ đọc tiếp các trang sau, nên câu cuối có thể bị cắt ở trang cuối được để lại cho lần sau.
+ * Trả: { them, boTrung, ids, tongDong, tiep (dòng bắt đầu của lần gọi sau, null khi hết file), kieu ("soan-san"|"tach"), tam,
+ *   trang: null | { tu, den, tongTrang, hong: [số trang], tiep (trang bắt đầu của đợt sau, null khi hết file) } }
  */
 function lenhKhayTachCau(yc) {
   var mon = (docDuLieu_().duLieu.mon || {})[yc.monId];
   if (!mon) nem_('KHONG_TIM_THAY', 'Không có môn này trên web.');
-  var f = layTepTrongGoc_(yc.fileId);
-  var nguon = { loai: 'thu-vien-02', fileId: f.tep.getId(), tenFile: f.tep.getName(), thuMuc: f.duongDan[0] || null };
-  var kq = { kieu: 'tach', tongDong: 1, tiep: null }, cau;
+  var f = layTepNhap_(yc.fileId);
+  var nguon = { loai: f.tam ? 'tai-len' : 'thu-vien-02', fileId: f.tep.getId(), tenFile: f.tep.getName(), thuMuc: f.duongDan[0] || null };
+  if (f.tam) nguon.khoa = f.tep.getDescription() || nguon.fileId;
+  var kq = { kieu: 'tach', tongDong: 1, tiep: null, tam: f.tam, trang: null }, cau;
 
   if (/\.json$/i.test(nguon.tenFile)) {
     kq.kieu = 'soan-san';
     cau = docFileSoanSan_(f.tep);
   } else {
-    var doc = docPhanFile_(f.tep);
-    if (!doc) nem_('KHONG_DOC_DUOC', 'Web chưa đọc được loại file này. Đọc được: Word, PowerPoint, Google Tài liệu, .md, .txt, .json soạn sẵn.');
-    var dong = dongVanBan_(doc.phan), tu = Number(yc.tu) || 0;
+    var doc, trang = null;
+    if (loaiChep_(f.tep)) {
+      var chu = docChuTrang_(f.tep).chu, k = khoangTrang_(yc, chu.tongTrang), soat = soatTrang_(chu, k);
+      if (!chu.tongTrang || soat.chuaXong.length || (laDung_(yc.thuLai) && soat.hong.length)) nem_('CAN_CHEP_CHU', 'File này cần chép chữ trước khi tách câu.');
+      trang = kq.trang = { tu: k.tu, den: k.den, tongTrang: chu.tongTrang, hong: soat.hong, tiep: k.den < chu.tongTrang ? k.den + 1 : null };
+      doc = { phan: phanTrang_(chu, k.tu, k.den) };
+      // Khoảng trang không có chữ: đọc từng đợt thì vẫn đi tiếp được tới đợt sau.
+      if (!doc.phan.length && (trang.hong.length || (trang.tiep && yc.noiTiep))) return Object.assign(kq, { them: 0, boTrung: 0, ids: [] });
+    } else doc = docPhanFile_(f.tep);
+    if (!doc) nem_('KHONG_DOC_DUOC', 'Web chưa đọc được loại file này. Đọc được: Word, PowerPoint, PDF, ảnh, Google Tài liệu, .md, .txt, .json soạn sẵn.');
+    var dong = dongVanBan_(doc.phan, !!trang), tu = Number(yc.tu) || 0;
     if (!dong.length) nem_('KHONG_CO_CHU', 'File không có chữ nào đọc được. File có thể chỉ gồm ảnh.');
     if (!(tu >= 0 && tu < dong.length)) nem_('THIEU_DU_LIEU', 'File không có dòng ' + (tu + 1) + '.');
     var den = tu, dai = 0;
     while (den < dong.length && (den === tu || dai + dong[den].length <= KHAY.chuMoiPhan)) dai += dong[den++].length;
-    cau = tachCauGemini_(dong, tu, den, mon.ten, nguon);
+    cau = tachCauGemini_(dong, tu, den, mon.ten, nguon, !!trang);
     kq.tongDong = dong.length;
     if (den < dong.length) {
       // Câu cuối phần có thể bị cắt dở: bỏ ra, lần sau tách lại trọn từ đầu câu đó (hoặc từ đầu đoạn đọc chung của nó).
@@ -186,6 +395,15 @@ function lenhKhayTachCau(yc) {
         cau.forEach(function (c) { c.canDoiChieu.push('Câu rất dài, có thể bị cắt ở cuối.'); });
         kq.tiep = den;
         for (var n = 0; kq.tiep - 1 > tu && n + dong[kq.tiep - 1].length <= KHAY.chuGoiDau;) n += dong[--kq.tiep].length;
+      }
+    } else if (trang && trang.tiep && cau.length) {
+      // Hết đợt trang nhưng file còn trang sau: câu cuối có thể nằm vắt sang đó.
+      var cuoi = cau.reduce(function (m, c) { return Math.max(m, c.dauCum); }, -1), trangCuoi = cuoi >= 0 ? trangCuaDong_(dong, cuoi) : 0;
+      if (yc.noiTiep && trangCuoi > trang.tu) {
+        cau = cau.filter(function (c) { return c.dauCum < cuoi; });
+        trang.tiep = trangCuoi;
+      } else {
+        cau.forEach(function (c) { if (c.dauCum === cuoi) c.canDoiChieu.push('Câu cuối của phần trang đã chọn, có thể bị cắt ở trang ' + trang.den + '.'); });
       }
     }
   }
@@ -221,11 +439,11 @@ function docFileSoanSan_(tep) {
   });
 }
 
-/** Các dòng có chữ của file; file chia slide thì kèm dòng tên slide. */
-function dongVanBan_(phan) {
+/** Các dòng có chữ của file; file chia slide hoặc trang thì kèm dòng tên. luonGhiTen: một trang vẫn ghi tên, để biết câu nằm trang nào. */
+function dongVanBan_(phan, luonGhiTen) {
   var dong = [];
   phan.forEach(function (p) {
-    if (phan.length > 1) dong.push('[' + p.ten + ']');
+    if (phan.length > 1 || luonGhiTen) dong.push('[' + p.ten + ']');
     p.chu.split('\n').forEach(function (d) {
       for (var i = 0; i < d.length; i += KHAY.chuMoiPhan) if (d.trim()) dong.push(d.slice(i, i + KHAY.chuMoiPhan).trim());
     });
@@ -233,11 +451,19 @@ function dongVanBan_(phan) {
   return dong;
 }
 
+var MAU_DONG_TRANG = /^\[Trang (\d+)\]$/;
+
+/** Số trang của một dòng trong bản chép; 0 khi không thấy. */
+function trangCuaDong_(dong, i) {
+  for (; i >= 0; i--) { var m = MAU_DONG_TRANG.exec(dong[i]); if (m) return Number(m[1]); }
+  return 0;
+}
+
 /**
  * Tách câu trong các dòng [tu, den). Gemini chỉ báo số dòng của lời giải và đoạn đọc; máy chủ tự cắt nguyên văn từ file,
- * nên lời giải dài không bị chép sai. dauCum: dòng bắt đầu câu, hoặc bắt đầu đoạn đọc chung của câu.
+ * nên lời giải dài không bị chép sai. tuAnh: các dòng là bản Gemini chép từ ảnh, PDF. dauCum: dòng bắt đầu câu, hoặc bắt đầu đoạn đọc chung của câu.
  */
-function tachCauGemini_(dong, tu, den, monTen, nguon) {
+function tachCauGemini_(dong, tu, den, monTen, nguon, tuAnh) {
   var heThong = [
     'Bạn tách câu hỏi có sẵn trong một file tài liệu học tập. Bạn chỉ chép, không soạn. Mỗi dòng của file có số dòng đứng trước dấu |.',
     quyTacChung_(['chung']),
@@ -255,7 +481,10 @@ function tachCauGemini_(dong, tu, den, monTen, nguon) {
       '- Nhiều câu dùng chung một đoạn đọc: ghi đoạn đó một lần vào "doan" bằng số dòng, mỗi câu ghi mã đoạn.',
       '- chuDe: tên chương, bài hoặc phần mà file ghi ngay trên câu đó; không có thì để trống.',
       'JSON: {"doan": [{"ma": "D1", "dong": [3, 5]}], "cau": [{"dong": 6, "cauHoi": "...", "luaChon": [], "dapAn": null, "dapAnDong": [7, 9], "trichDapAn": "", "nguonDong": null, "giaiThichDong": null, "chuDe": "", "doan": null}]}'
-    ].join('\n')
+    ].concat(tuAnh ? [
+      '- File này chép từ ảnh hoặc PDF. Dòng [Trang n] chỉ báo hết trang, không phải nội dung; câu hỏi hoặc lời giải có thể chạy qua dòng đó.',
+      '- [được đánh dấu] ở cuối một lựa chọn: file đánh dấu lựa chọn đó. Nếu không có bảng đáp án thì lấy nó làm dapAn, trichDapAn chép cả dòng đó. Không chép [được đánh dấu] vào luaChon.'
+    ] : []).join('\n')
   ].join('\n\n');
   var phan = dong.slice(tu, den);
   var o = docJson_(goiCoDuPhong_(cachTachCau_(), heThong, khoiBoiCanh_({
@@ -305,7 +534,7 @@ function tachCauGemini_(dong, tu, den, monTen, nguon) {
 
   return ds.map(function (x) {
     var c = x.c, can = [], cauHoi = x.cauHoi;
-    var luaChon = mangChu_(c.luaChon).map(function (l) { return boDauDong_(l).trim(); });
+    var luaChon = mangChu_(c.luaChon).map(function (l) { return boDauDong_(tuAnh ? l.replace(/\s*\[được đánh dấu\]/g, '') : l).trim(); });
     if (phanKhop_(cauHoi, goc) < 1) can.push('Câu hỏi không khớp nguyên văn file.');
     if (luaChon.length === 1) luaChon = [];
     if (luaChon.some(function (l) { return phanKhop_(l, goc) < 1; })) can.push('Có lựa chọn không khớp nguyên văn file.');
@@ -317,7 +546,7 @@ function tachCauGemini_(dong, tu, den, monTen, nguon) {
       var dau = Math.max(k[0], x.dong + 1);
       var cuoi = ds.reduce(function (m, y) { return y.dong > x.dong ? Math.min(m, y.dong - 1) : m; }, k[1]);
       if (cuoi < k[1]) can.push('Lời giải Gemini báo lấn sang câu sau, đã cắt lại.');
-      return dong.slice(dau, cuoi + 1).filter(function (d, i) { return dau + i !== dongNguon; }).join('\n');
+      return dong.slice(dau, cuoi + 1).filter(function (d, i) { return dau + i !== dongNguon && !(tuAnh && MAU_DONG_TRANG.test(d)); }).join('\n');
     }
     var dapAn = c.dapAn === undefined || c.dapAn === '' ? null : c.dapAn;
     if (luaChon.length) {
@@ -339,11 +568,19 @@ function tachCauGemini_(dong, tu, den, monTen, nguon) {
       } else if (c.dapAnDong) can.push('Gemini báo sai chỗ của lời giải, chưa lấy được.');
     }
 
-    var kDoan = c.doan ? doan[c.doan] || null : null, boiCanh = kDoan ? dong.slice(kDoan[0], kDoan[1] + 1).join('\n') : null, nhom = null, thuTu = null;
+    var kDoan = c.doan ? doan[c.doan] || null : null, boiCanh = kDoan ? dong.slice(kDoan[0], kDoan[1] + 1).filter(function (d) { return !(tuAnh && MAU_DONG_TRANG.test(d)); }).join('\n') : null, nhom = null, thuTu = null;
     if (c.doan && !boiCanh) can.push('Thiếu đoạn đọc của câu này.');
     if (boiCanh) {
       nhom = nguon.tenFile.replace(/\.[^.]+$/, '') + ' · ' + boiCanh.slice(0, 40).trim();
       thuTu = demDoan[c.doan] = (demDoan[c.doan] || 0) + 1;
+    }
+    if (tuAnh) {
+      var soTrang = x.dong >= 0 ? trangCuaDong_(dong, x.dong) : 0, het = ds.reduce(function (m, y) { return y.dong > x.dong ? Math.min(m, y.dong) : m; }, den);
+      var chuCau = [cauHoi, boiCanh, dapAn].concat(luaChon, x.dong >= 0 ? dong.slice(x.dong, het) : []).join('\n');
+      can.unshift('Chữ đọc từ ảnh hoặc PDF' + (soTrang ? ' (trang ' + soTrang + ')' : '') + ', so lại với bản gốc trước khi duyệt.');
+      if (chuCau.indexOf('[không rõ]') >= 0) can.push('Có chỗ không đọc rõ trong bản gốc.');
+      if (chuCau.indexOf('[hình]') >= 0) can.push('Gần câu này có hình, web không lấy được hình.');
+      if (luaChon.length && dapAn !== null && String(c.trichDapAn).indexOf('được đánh dấu') >= 0) can.push('Đáp án lấy từ lựa chọn được đánh dấu trên giấy, có thể là bài làm chứ không phải đáp án.');
     }
     var moi = {
       kieu: luaChon.length ? 'trac-nghiem' : 'tu-luan', chuDe: String(c.chuDe || '').trim(), nhom: nhom, thuTuNhom: thuTu, boiCanh: boiCanh,
@@ -375,7 +612,7 @@ function themVaoKhay_(cau, monId, nguon) {
 
     var ids = [], trung = 0;
     cau.forEach(function (c) {
-      var id = 'k' + bam_([monId, nguon.fileId, c.maCau].join('|'));
+      var id = 'k' + bam_([monId, nguon.khoa || nguon.fileId, c.maCau].join('|'));
       var da = dapAnGon_(c), cung = daCo[khoaCau_(c)] || [];
       // Cùng câu hỏi mà đáp án khác (từ vựng nhiều nghĩa) thì vẫn giữ.
       if (khay[id] || web[monId + '-q-' + id] || (cung.length && (!da || cung.indexOf(da) >= 0))) { trung++; return; }
@@ -417,7 +654,7 @@ function lenhKhayTimDapAn(yc) {
   if (!cau.length) return kq;
 
   var monTen = ((docDuLieu_().duLieu.mon || {})[cau[0].c.monId] || {}).ten || '';
-  var tl = docTaiLieuMon_(cau[0].c.thuMuc || monTen);
+  var tl = docTaiLieuMon_(cau[0].c.thuMuc, monTen);
   kq.soFile = tl.soFile; kq.fileKhongDoc = tl.khongDoc;
   var doan = chonDoan_(tl.doan, cau.map(function (x) { return [x.c.cauHoi].concat(x.c.luaChon || []).join(' '); }));
   var tra = doan.length ? timDapAnGemini_(cau, doan, monTen) : {};
@@ -443,21 +680,28 @@ function lenhKhayTimDapAn(yc) {
   return kq;
 }
 
-/** Đọc chữ mọi tài liệu trong thư mục môn, cắt thành đoạn. Bỏ file .json soạn sẵn. */
-function docTaiLieuMon_(tenThuMuc) {
+/** Đọc chữ mọi tài liệu trong thư mục môn, cắt thành đoạn. Bỏ file .json soạn sẵn. Ảnh, PDF: chỉ dùng các trang đã chép chữ (3.6). */
+function docTaiLieuMon_(tenThuMuc, monTen) {
   var kq = { doan: [], soFile: 0, khongDoc: [] };
-  var thuMuc = thuMucGoc_().getFoldersByName(tenThuMuc);
-  if (!thuMuc.hasNext()) return kq;
-  var ds = lenhThuVienLietKe({ thuMucId: thuMuc.next().getId() }).mucs.filter(function (m) {
+  var thuMuc = tenThuMuc ? mucDau_(thuMucGoc_().getFoldersByName(tenThuMuc)) : thuMucMon_(monTen, false);
+  if (!thuMuc) return kq;
+  var ds = lenhThuVienLietKe({ thuMucId: thuMuc.getId() }).mucs.filter(function (m) {
     return m.loai === 'file' && !/\.json$/i.test(m.ten);
   });
   ds.forEach(function (m) {
-    if (/^image\//.test(m.mimeType)) return;
-    var doc = null;
+    var doc = null, laAnh = /^image\//.test(m.mimeType), thieu = '';
     if (kq.soFile < KHAY.fileMoiMon) {
-      try { doc = docPhanFile_(DriveApp.getFileById(m.id)); } catch (err) { console.error('Không đọc được một tài liệu.'); }
+      try {
+        var tep = DriveApp.getFileById(m.id);
+        if (loaiChep_(tep)) {
+          var chu = docChuTrang_(tep).chu, phan = phanTrang_(chu, 1, Infinity), soTrang = Object.keys(chu.trang).length;
+          if (phan.length) doc = { phan: phan };
+          if (phan.length && soTrang < chu.tongTrang) thieu = ' (mới đọc ' + soTrang + '/' + chu.tongTrang + ' trang)';
+        } else doc = docPhanFile_(tep);
+      } catch (err) { console.error('Không đọc được một tài liệu.'); }
     }
-    if (!doc) { kq.khongDoc.push(m.ten); return; }
+    if (!doc) { if (!laAnh) kq.khongDoc.push(m.ten); return; }
+    if (thieu) kq.khongDoc.push(m.ten + thieu);
     kq.soFile++;
     doc.phan.forEach(function (p) {
       var chuoi = [], dai = 0;

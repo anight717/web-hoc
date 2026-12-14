@@ -1,6 +1,6 @@
 # SPEC — Web học
 
-> Bản 0.22 · 14/12/2026 · Claude soạn, chờ người dùng duyệt. (0.3: luật chia phiên lịch [Ôn] mục 7; nguyên tắc rà chéo mục 2. 0.4: lượt Học 4.11–4.13, sửa/xóa câu Học, `giaiThichAI`. 0.5: đề xuất cải tiến chéo mục 2. 0.6: nguồn dữ liệu mục 3.3; đề xuất trong mọi lần trao đổi mục 2. 0.7: lượt Ôn 4.11, 4.12, 6.5, sổ lỗi `hoiLai`. 0.8: Sổ lỗi 4.10 — đóng lỗi, làm lại, `saiGi`, `loaiLoi`. 0.9: Rep 4.15, trường `rep`. 0.10: Góc hỏi 6.2; Claude và Gemini bàn với nhau 6.6, kho câu đã thống nhất 3.4, phiếu một lần 5.1. 0.11: chấm theo ý và theo dạng bài 6.3, hỗ trợ ngữ pháp tiếng Anh 6.2, soát câu tính toán 6.5. 0.12: người dùng chỉ định người trả lời 6.2, 6.6; gợi ý trắc nghiệm 6.1; gửi kèm đoạn đọc 6.3, 6.5. 0.13: chi tiết một lần bàn 6.6, kho 3.4, lệnh `moBan`/`xemBan`/`banLuan` 5.2. 0.14: nhật ký gọi Gemini kèm lý do lỗi 5.2, 5.4; ghi rõ khi giải thích chưa tra cứu nguồn 6.4; không tra Google, giải thích dùng mô hình nhẹ trước 6, 6.4. 0.15: Claude tìm web khi bàn 6.6; giờ có lại lượt Gemini 6. 0.16: "Chưa hiểu vì sao sai" 6.3, 6.6. 0.17: mô hình dự phòng cho gợi ý, Góc hỏi, giải thích 6. 0.18: lớp dữ liệu Góc hỏi `goc-hoi.js` mục 2, cách tính câu đang làm và "Xem sau khi trả lời xong" 6.2. 0.19: chi tiết nút "Bàn lại từ đầu" 3.4. 0.20: áp điểm hai bên thống nhất vào màu và lịch 6.3; giữ kết quả chấm quá 6 giờ 3.4. 0.21: các trường dữ liệu của T38 mục 3.1. 0.22: nhập câu từ kho 02 qua khay chờ 3.3, 3.5, 5.2; mô hình dự phòng tách câu 6.)
+> Bản 0.23 · 14/12/2026 · Claude soạn, chờ người dùng duyệt. (0.3: luật chia phiên lịch [Ôn] mục 7; nguyên tắc rà chéo mục 2. 0.4: lượt Học 4.11–4.13, sửa/xóa câu Học, `giaiThichAI`. 0.5: đề xuất cải tiến chéo mục 2. 0.6: nguồn dữ liệu mục 3.3; đề xuất trong mọi lần trao đổi mục 2. 0.7: lượt Ôn 4.11, 4.12, 6.5, sổ lỗi `hoiLai`. 0.8: Sổ lỗi 4.10 — đóng lỗi, làm lại, `saiGi`, `loaiLoi`. 0.9: Rep 4.15, trường `rep`. 0.10: Góc hỏi 6.2; Claude và Gemini bàn với nhau 6.6, kho câu đã thống nhất 3.4, phiếu một lần 5.1. 0.11: chấm theo ý và theo dạng bài 6.3, hỗ trợ ngữ pháp tiếng Anh 6.2, soát câu tính toán 6.5. 0.12: người dùng chỉ định người trả lời 6.2, 6.6; gợi ý trắc nghiệm 6.1; gửi kèm đoạn đọc 6.3, 6.5. 0.13: chi tiết một lần bàn 6.6, kho 3.4, lệnh `moBan`/`xemBan`/`banLuan` 5.2. 0.14: nhật ký gọi Gemini kèm lý do lỗi 5.2, 5.4; ghi rõ khi giải thích chưa tra cứu nguồn 6.4; không tra Google, giải thích dùng mô hình nhẹ trước 6, 6.4. 0.15: Claude tìm web khi bàn 6.6; giờ có lại lượt Gemini 6. 0.16: "Chưa hiểu vì sao sai" 6.3, 6.6. 0.17: mô hình dự phòng cho gợi ý, Góc hỏi, giải thích 6. 0.18: lớp dữ liệu Góc hỏi `goc-hoi.js` mục 2, cách tính câu đang làm và "Xem sau khi trả lời xong" 6.2. 0.19: chi tiết nút "Bàn lại từ đầu" 3.4. 0.20: áp điểm hai bên thống nhất vào màu và lịch 6.3; giữ kết quả chấm quá 6 giờ 3.4. 0.21: các trường dữ liệu của T38 mục 3.1. 0.22: nhập câu từ kho 02 qua khay chờ 3.3, 3.5, 5.2; mô hình dự phòng tách câu 6. 0.23: tải file lên từ web, ảnh và PDF 3.3, 3.5, 3.6, 5.2; mô hình dự phòng chép chữ 6.)
 > Đây là luật chung của repo. Khi code, TASKS.md, HANDOFF.md hay lời dặn trong chat mâu thuẫn với file này thì **file này đúng**. Muốn đổi logic thì sửa SPEC.md trước, người dùng duyệt, rồi mới sửa code.
 
 ---
@@ -205,7 +205,7 @@ Mục mới: `cap 1, bac 0, khoang null, heSo 1, mau null, ngayOnKe null, lanCuo
 ### 3.3 Nguồn dữ liệu đưa vào Web học *(người dùng chốt 10/12/2026)*
 
 **Thư viện gốc — `Web học/02 Tài liệu gốc/` trên Drive.** Đây là kho nguồn. **Không tự nhập toàn bộ** vào web.
-- **Web đọc được** *(người dùng chốt 14/12/2026)*: file `.json` soạn sẵn `{ kho: [câu], doanDoc: [{ id, boiCanh }] }` theo mẫu `02-Du-lieu-web`; Word `.docx`, PowerPoint `.pptx`, Google Tài liệu, Google Trang trình bày, file chữ. Word và PowerPoint: máy chủ tự lấy chữ bên trong, chữ nằm trong ảnh thì không lấy được. Ảnh và PDF: T25.
+- **Web đọc được** *(người dùng chốt 14/12/2026)*: file `.json` soạn sẵn `{ kho: [câu], doanDoc: [{ id, boiCanh }] }` theo mẫu `02-Du-lieu-web`; Word `.docx`, PowerPoint `.pptx`, Google Tài liệu, Google Trang trình bày, file chữ. Word và PowerPoint: máy chủ tự lấy chữ bên trong, chữ nằm trong ảnh thì không lấy được. Ảnh (JPG, PNG, WEBP, HEIC) và PDF: Gemini chép chữ trước (3.6).
 - **Bất cứ lúc nào** trên web, người dùng mở thư viện (máy chủ đọc thư mục 02 ngay lúc mở), chọn file; câu hỏi trong file vào **khay chờ** (3.5), người dùng duyệt rồi mới vào Học. Mục ôn sinh từ câu Học như bình thường (4.12).
 - Câu đã nhập được **lưu hẳn trong dữ liệu web** (`webhoc-data.json`), không phụ thuộc Drive nữa, đến khi người dùng xóa. Drive không làm kho trung gian.
 - Mỗi câu đã nhập ghi `nguonNhap` (file, mã câu, lúc nhập) để thư viện hiện "Đã nhập" và không nhập trùng. Xóa câu trên web thì có thể nhập lại.
@@ -213,7 +213,9 @@ Mục mới: `cap 1, bac 0, khoang null, heSo 1, mau null, ngayOnKe null, lanCuo
 **Thêm thủ công — ba cách:**
 1. **Bỏ file vào 02 bằng Drive.** Lần mở thư viện kế tiếp, web thấy file đó.
 2. **Nhập trên web, không qua 02:** nhập từng câu hoặc bảng nhiều câu (tab Học, T15), hoặc tải file lên rồi nhập thẳng vào web (T25, T26).
-3. **Tải file lên web và lưu vào 02:** máy chủ ghi file vào thư mục môn trong 02, rồi người dùng chọn câu như khi duyệt thư viện (T25, T26).
+3. **Tải file lên web và lưu vào 02** (mặc định): máy chủ ghi file vào thư mục môn trong 02, rồi người dùng chọn câu như khi duyệt thư viện (T25, T26).
+
+Chi tiết tải lên: mục 3.6.
 
 Không lấy dữ liệu từ Web học cũ (mục 11) hay nguồn nào khác.
 
@@ -246,7 +248,26 @@ Mọi câu lấy từ tài liệu nằm ở đây đến khi người dùng duy�
 - **Không tin lời Gemini:** Gemini chỉ báo số dòng của lời giải và đoạn đọc, máy chủ tự cắt nguyên văn từ file. Câu hỏi, lựa chọn, đáp án ngắn do Gemini chép thì máy chủ so với nguyên văn file; đáp án không có trong file thì bỏ. Dòng ghi nguồn của lời giải vào `nguonGoc`. Đáp án tìm trong tài liệu phải kèm ít nhất một câu trích khớp nguyên văn, không có thì coi là không thấy.
 - **Chống trùng:** mã câu cố định theo môn, file và câu, nên tách lại hay duyệt lại không sinh câu thứ hai và không xóa tiến độ đã học. Cùng câu hỏi mà đáp án khác (từ nhiều nghĩa) thì giữ cả hai. Xóa câu Học rồi thì nhập lại được.
 - Người dùng sửa, bỏ, duyệt từng câu hoặc nhiều câu. Câu chưa có đáp án thì ở lại khay, không chặn câu khác.
-- Máy chủ tự tạo file này cạnh `hop-thu-claude.json` ở lần đầu. Tối đa 2000 câu. Thư mục 02 vẫn chỉ đọc.
+- Máy chủ tự tạo file này cạnh `hop-thu-claude.json` ở lần đầu. Tối đa 2000 câu. Với thư mục 02, máy chủ chỉ thêm file người dùng tải lên (3.6), không sửa, ghi đè hay xóa.
+
+### 3.6 Tải file lên và chép chữ từ ảnh, PDF *(người dùng chốt 14/12/2026)*
+
+**Loại file và giới hạn:** `.docx`, `.pptx`, `.pdf`, ảnh (`.jpg`, `.png`, `.webp`, `.heic`), file chữ (`.txt`, `.md`, `.csv`, `.tsv`), `.json` soạn sẵn. Tối đa 15 MB mỗi file, 2 MB với file chữ và `.json`; 20 file mỗi lần. `.doc`, `.ppt` không nhận. File lớn hơn thì bỏ vào 02 bằng Drive, web đọc tới 20 MB.
+- Máy chủ kiểm phần đầu nội dung file khớp với đuôi tên, không tin tên file.
+- Ảnh được web xoay đúng chiều, thu nhỏ và đổi sang JPG trước khi gửi. Nhiều ảnh của cùng một tài liệu gộp thành một file PDF nhiều trang, theo thứ tự người dùng xếp.
+
+**File đi đâu:**
+- **"Lưu vào 02"** (mặc định): vào thư mục trùng tên môn trong 02, chưa có thì tạo. Trùng nội dung với file đã có thì dùng file đó; trùng tên mà khác nội dung thì thêm "(2)".
+- **"Chỉ nhập vào web":** nằm trong `01 Dữ liệu/Tải lên tạm/`. Lấy câu xong thì file và bản chép chữ của nó vào thùng rác Drive. File tạm bỏ dở quá 7 ngày cũng vào thùng rác, ở lần tải lên kế tiếp. `nguonNhap.loai` là "tai-len".
+
+**Chép chữ (ảnh, PDF):** Gemini chép từng trang, mỗi lượt tối đa 5 trang, rồi mới tách câu từ bản chép như file chữ.
+- Bản chép lưu ở `01 Dữ liệu/Chữ đọc từ ảnh/<fileId>.json`: `{ dau, tongTrang, trang: { "1": chữ }, thu: { "3": số lần hỏng } }`. Lần sau không tốn lượt chép lại. `dau` đổi (file gốc bị thay) thì chép lại từ đầu.
+- Mỗi lần tối đa 50 trang. Người dùng chọn từ trang nào đến trang nào; không chọn thì đọc từng đợt 50 trang, câu nằm vắt qua hai đợt được tách lại trọn ở đợt sau.
+- Trang Gemini không trả về thì thử lại riêng trang đó một lần. Vẫn không được thì bỏ qua và **báo rõ số trang**, không im lặng. Bấm tách lại từ đầu thì các trang hỏng được thử lại.
+- Trang chép ra giống hệt trang khác (từ 80 chữ trở lên) coi như chép nhầm, thử lại.
+- **Không có nguyên văn để đối chiếu:** máy chủ chỉ so được với bản chép. Nên mọi câu từ ảnh và PDF đều có `canDoiChieu` nhắc so lại với bản gốc, kèm số trang. Nhắc thêm khi có chữ không đọc rõ, có hình, hoặc đáp án lấy từ chỗ khoanh, đánh dấu (có thể là bài làm, không phải đáp án).
+- Bản chép của file trong 02 cũng được dùng khi tìm đáp án.
+- **Riêng tư:** gói Gemini miễn phí, người kiểm duyệt của Google có thể đọc nội dung gửi lên. Giao diện tải file phải nhắc không tải file có thông tin cá nhân.
 
 ---
 
@@ -453,7 +474,10 @@ Chạy trong lớp dữ liệu (`du-lieu.js`, `thuat-toan.js`); giao diện ch�
 | `thuVienLietKe` | **Chỉ đọc.** Liệt kê cây thư mục `02 Tài liệu gốc` (tên, loại, cỡ, ngày sửa, đường dẫn); tối đa 1000 mục, 6 tầng |
 | `thuVienDocFile` | **Chỉ đọc.** Đọc chữ của một file trong 02 (file chữ, .md, .json, .csv, Word, PowerPoint, Google Tài liệu, Google Trang trình bày); file khác chỉ trả thông tin; từ chối file nằm ngoài 02 |
 | `khayDoc` | Trả các câu trong khay chờ (3.5) |
-| `khayTachCau` | Đưa câu hỏi của một file trong 02 vào khay; file dài làm từng phần, mỗi lần gọi một phần |
+| `khayTaiLen` | Nhận một file từ web, lưu vào thư mục môn trong 02 hoặc chỗ tạm (3.6) |
+| `khayChepChu` | Chép chữ một nhóm trang của ảnh, PDF (3.6); gọi lặp đến khi hết trang |
+| `khayXoaTam` | Chuyển một file trong `Tải lên tạm` vào thùng rác; từ chối file ở nơi khác |
+| `khayTachCau` | Đưa câu hỏi của một file trong 02 hoặc file tạm vào khay; file dài làm từng phần, mỗi lần gọi một phần |
 | `khayTimDapAn` | Tìm đáp án cho tối đa 8 câu trong tài liệu cùng thư mục môn |
 | `khaySua` / `khayBo` | Người dùng sửa một câu, bỏ các câu khỏi khay |
 
@@ -481,7 +505,7 @@ Trình kích hoạt tự chạy: `saoLuuHangNgay` khoảng 03:00 — chép `webh
 
 Gemini API **gói miễn phí**, chỉ gọi qua máy chủ. Mô hình suy nghĩ sâu và mô hình nhẹ, mỗi mô hình chỉ có 20 lượt miễn phí mỗi ngày (theo thông báo lỗi của Google ngày 13/12/2026). Google không trả lại lượt đúng một giờ cố định: đã gặp gọi lại được sau khoảng 30 phút đến gần 2 giờ (13/12/2026). Lượt ít nên để dành cho chấm tự luận, ra câu và bàn với Claude; hết lượt → tự chuyển mô hình nhẹ hơn và gắn nhãn "chấm nhanh". Giải thích (6.4) dùng mô hình nhẹ trước, gắn nhãn "Soạn nhanh"; mô hình nhẹ hết lượt hoặc lỗi thì dùng mô hình dự phòng, sau cùng mới dùng mô hình sâu.
 
-**Mô hình dự phòng** *(người dùng chốt 13/12/2026)*: `gemini-3.5-flash-lite`, 500 lượt miễn phí mỗi ngày (trang hạn mức AI Studio ngày 13/12/2026), tên ghi trong `Gemini.gs`. Chỉ dùng cho gợi ý (6.1), câu trả lời Góc hỏi (6.2) và giải thích (6.4) khi mô hình nhẹ hết lượt hoặc lỗi. Từ 14/12/2026 dùng trước tiên cho việc **tách câu** khỏi file (3.5), vì máy chủ so lại nguyên văn; tìm đáp án trong tài liệu thì dùng mô hình sâu. Không dùng để xét lộ đáp án, chấm, ra câu và bàn (6.6): mô hình nhẹ không xét lộ được thì web hỏi người học trước khi cho xem (6.2 điểm 4).
+**Mô hình dự phòng** *(người dùng chốt 13/12/2026)*: `gemini-3.5-flash-lite`, 500 lượt miễn phí mỗi ngày (trang hạn mức AI Studio ngày 13/12/2026), tên ghi trong `Gemini.gs`. Chỉ dùng cho gợi ý (6.1), câu trả lời Góc hỏi (6.2) và giải thích (6.4) khi mô hình nhẹ hết lượt hoặc lỗi. Từ 14/12/2026 dùng trước tiên cho việc **tách câu** khỏi file (3.5), vì máy chủ so lại nguyên văn, và dùng để **chép chữ** từ ảnh, PDF (3.6), vì người dùng phải so lại với bản gốc; tìm đáp án trong tài liệu thì dùng mô hình sâu. Không dùng để xét lộ đáp án, chấm, ra câu và bàn (6.6): mô hình nhẹ không xét lộ được thì web hỏi người học trước khi cho xem (6.2 điểm 4).
 
 ### 6.1 Gợi ý (nút "Xin gợi ý")
 

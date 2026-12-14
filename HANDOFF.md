@@ -17,6 +17,18 @@
 
 ## Nhật ký
 
+### 2026-12-14 18:39 · Claude · T25 (tải file lên, chép chữ ảnh và PDF; chưa commit)
+**Đã làm:**
+- `SPEC.md` bản 0.23: mục 3.6 mới, ba lệnh mới ở 5.2.
+- `apps-script/ThuVien.gs`, `NhapLieu.gs`, `Gemini.gs`, `Code.gs`: lệnh `khayTaiLen`, `khayChepChu`, `khayXoaTam`; `khayTachCau` đọc được ảnh, PDF và file tạm; tìm đáp án dùng cả bản chép. Với thư mục 02, máy chủ chỉ thêm file.
+- `frontend/api.js`, `frontend/du-lieu.js`: `WebHocDuLieu.khay` thêm `xemFile`, `taiLen`, `boTam`, `TRANG_MOI_LAN`; `tachFile` nhận thêm khoảng trang, `tienDo` có tham số thứ ba `{ buoc, donVi }`; `thuVien()` trả thêm `canChep`.
+- `frontend/tests/nhap-lieu.test.js`: 40 bài. Mọi kiểm thử node đạt. Edge: t25 11/11, t23b 61/61, t23c 7/7, t23d 43/46 (ba chỗ cũ).
+**Chưa xong / còn lỗi:**
+- Chưa thử với máy chủ, Drive, Gemini thật. Phải thử: Gemini có đếm đúng trang trong PDF dài không, file gần 15 MB có gửi được không, Safari của iPad có mở được ảnh HEIC không.
+- Giao diện hiện có ghi "Đã đọc 5/50 dòng" khi đang chép trang, và "Lỗi giữa chừng" khi chỉ là còn trang chưa đọc. T26 sửa bằng `tienDo` và mã `CON_TRANG`, `TRANG_HONG`.
+**Cần người dùng:** duyệt commit và đưa máy chủ lên phiên bản 18.
+**Bên kia làm tiếp:** chưa làm T26; chờ T25 thử thật xong.
+
 ### 2026-12-14 17:49 · Claude · T23 (rà ba lượt, đưa lên web), T22 (`daCo`)
 **Đã làm:**
 - Rà T23 ba lượt trên Edge với máy chủ giả (820x1180, 1180x820, 390x844, máy tính; sáng và tối): 8 lỗi lượt một, 3 điểm lượt hai đã sửa xong. Không vi phạm điều cấm, không file nào ngoài phạm vi bị đổi.

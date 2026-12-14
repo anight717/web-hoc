@@ -401,7 +401,8 @@
 
   /**
    * Cây thư mục 02 để duyệt. Trả Promise { mucs, cat }; mỗi file thêm:
-   *   cachDoc: "soan-san" (.json, không tốn lượt Gemini) · "tach" (Gemini tách câu) · "chua-doc" (ảnh, PDF…)
+   *   cachDoc: "soan-san" (.json, không tốn lượt Gemini) · "tach" (Gemini tách câu) · "chua-doc" (loại file khác)
+   *   canChep: ảnh hoặc PDF, Gemini chép chữ từng trang rồi mới tách (SPEC 3.6)
    *   soDaNhap, soTrongKhay; monGoiY: môn trên web trùng tên thư mục môn, hoặc null.
    */
   function thuVien() {
@@ -416,7 +417,8 @@
         var mon = maMon(m.duongDan[0] || m.ten), them = { monGoiY: canDuLieu().mon[mon] ? mon : null };
         if (m.loai === 'file') {
           them.cachDoc = /\.json$/i.test(m.ten) ? 'soan-san'
-            : /\.(docx|pptx|md|markdown|txt|csv|tsv)$/i.test(m.ten) || /^text\/|google-apps\.(document|presentation)$/.test(m.mimeType || '') ? 'tach' : 'chua-doc';
+            : /\.(docx|pptx|pdf|md|markdown|txt|csv|tsv)$/i.test(m.ten) || /^text\/|^image\/(jpeg|png|webp|heic|heif)$|google-apps\.(document|presentation)$/.test(m.mimeType || '') ? 'tach' : 'chua-doc';
+          them.canChep = them.cachDoc === 'tach' && (/\.pdf$/i.test(m.ten) || /^image\//.test(m.mimeType || ''));
           them.soDaNhap = daNhap[m.id] || 0;
           them.soTrongKhay = trongKhay[m.id] || 0;
         }
@@ -440,27 +442,230 @@
     return hua;
   }
 
+  /* ----- Tách câu từ một file (3.5, 3.6) ----- */
+
+  var TRANG_MOI_LAN = 50;    // khớp KHAY.trangMoiLan trên máy chủ
+
+  function loiNhap(ma, thongBao) { var e = new Error(thongBao); e.ma = ma; e.thongBao = thongBao; return e; }
+
   /**
-   * Đưa câu hỏi của một file vào khay. File dài làm từng phần; tienDo(dongXong, tongDong) không bắt buộc.
-   * Lỗi ở phần sau: giữ các phần đã xong, trả loi và dongDo; gọi lại với tuDong = dongDo để làm tiếp.
-   * Trả Promise { them, boTrung, loi, dongDo }.
+   * Đưa câu hỏi của một file vào khay. File dài làm từng phần; ảnh và PDF thì chép chữ trước, tối đa 50 trang mỗi lần.
+   * tienDo(daXong, tong, { buoc: "chep" | "tach", donVi: "trang" | "dòng" }) không bắt buộc.
+   * khoang: { tuTrang, denTrang } cho PDF, không bắt buộc; bỏ trống thì đọc từ trang 1.
+   * Trả Promise { them, boTrung, loi, dongDo, trang, tam }:
+   *   loi: lỗi ở giữa chừng, các phần đã xong vẫn giữ. Hai mã không phải lỗi máy: "CON_TRANG" (file còn trang chưa đọc), "TRANG_HONG" (có trang không chép được).
+   *   dongDo: chỗ dừng. Giao diện không đọc bên trong, chỉ gọi lại với tuDong = dongDo để làm tiếp.
+   *   trang: null | { tu, den, tongTrang, hong: [số trang] }. tam: file tạm còn giữ trên máy chủ (gọi boTam khi không đọc tiếp).
    */
-  function tachFile(fileId, monId, tienDo, tuDong) {
+  function tachFile(fileId, monId, tienDo, tuDong, khoang) {
+    return chayNhap(function () { return tachMotFile(fileId, monId, tienDo, tuDong, khoang); });
+  }
+
+  function tachMotFile(fileId, monId, tienDo, tuDong, khoang) {
+    var kq = { them: 0, boTrung: 0, loi: null, dongDo: null, trang: null, tam: false }, coXong = false, daChep = false, laTrang = !!(tuDong && typeof tuDong === 'object');
+    var d = tuDong && typeof tuDong === 'object' ? tuDong : { dong: tuDong || 0, tuTrang: (khoang || {}).tuTrang || 1, denTrang: (khoang || {}).denTrang || null };
+    var pham = { tuTrang: d.tuTrang, denTrang: d.denTrang, noiTiep: !d.denTrang }, thuLai = !!d.thuLai, moiBam = !tuDong;   // moiBam: bấm tách từ đầu thì thử lại cả các trang từng chép hỏng
+    function dung(loi, dong) {
+      if (!coXong) throw loi;
+      kq.loi = loi; kq.dongDo = !laTrang ? dong : { dong: dong, tuTrang: pham.tuTrang, denTrang: pham.denTrang, thuLai: thuLai };
+      return kq;
+    }
+    function chep() {
+      return API().khayChepChu({ fileId: fileId, tuTrang: pham.tuTrang, denTrang: pham.denTrang, thuLai: thuLai }).then(function (r) {
+        coXong = laTrang = true; thuLai = false;
+        if (tienDo) tienDo(r.daXong, r.tong, { buoc: 'chep', donVi: 'trang' });
+        if (!r.xong) return chep();
+        daChep = true;
+        return tach(0);
+      }, function (loi) { return dung(loi, 0); });
+    }
+    function tach(tu) {
+      return API().khayTachCau({ fileId: fileId, monId: monId, tu: tu, tuTrang: pham.tuTrang, denTrang: pham.denTrang, noiTiep: pham.noiTiep, thuLai: moiBam && !daChep && !tu }).then(function (r) {
+        coXong = true;
+        kq.them += r.them; kq.boTrung += r.boTrung; kq.tam = !!r.tam;
+        if (r.trang) laTrang = true;
+        if (tienDo) tienDo(r.tiep === null ? r.tongDong : r.tiep, r.tongDong, { buoc: 'tach', donVi: 'dòng' });
+        return r.tiep === null ? xong(r.trang) : tach(r.tiep);
+      }, function (loi) {
+        if (loi && loi.ma === 'CAN_CHEP_CHU' && !daChep) { thuLai = thuLai || moiBam; return chep(); }
+        return dung(loi, tu);
+      });
+    }
+    function xong(t) {
+      if (t) {
+        kq.trang = { tu: t.tu, den: t.den, tongTrang: t.tongTrang, hong: t.hong };
+        var baoHong = t.hong.length ? 'Không chép được chữ ở trang ' + t.hong.join(', ') + ', xem bản gốc để nhập tay câu ở các trang này. ' : '';
+        if (t.tiep && pham.noiTiep) {
+          kq.loi = loiNhap('CON_TRANG', baoHong + 'Mới đọc trang ' + t.tu + '–' + t.den + ' trong ' + t.tongTrang + ' trang của file.');
+          kq.dongDo = { dong: 0, tuTrang: t.tiep, denTrang: null };
+        } else if (baoHong) {
+          kq.loi = loiNhap('TRANG_HONG', baoHong.trim());
+          kq.dongDo = { dong: 0, tuTrang: t.tu, denTrang: t.den, thuLai: true };
+        }
+        if (kq.loi || t.tiep) return kq;
+      }
+      if (!kq.tam) return kq;
+      // Đã lấy hết câu: dọn file tạm. Không dọn được thì máy chủ tự dọn sau 7 ngày.
+      return API().khayXoaTam(fileId).then(function () { kq.tam = false; return kq; }, function () { return kq; });
+    }
+    return thuLai ? chep() : tach(d.dong || 0);
+  }
+
+  /** Người dùng không đọc tiếp file tạm nữa: chuyển nó vào thùng rác Drive. */
+  function boTam(fileId) { return API().khayXoaTam(fileId); }
+
+  /* ----- Tải file từ máy (3.6) ----- */
+
+  var MB = 1024 * 1024, TAI_LEN_TOI_DA = 15 * MB, CHU_TOI_DA = 2 * MB, ANH_GOC_TOI_DA = 60 * MB, FILE_MOI_LAN = 20;
+  var ANH_CANH_NGAN = 1800, ANH_DIEN_TICH = 12e6, ANH_CHAT_LUONG = 0.8;
+
+  /**
+   * Xem trước các file người dùng chọn, không gửi gì. files: FileList hoặc mảng File.
+   * Trả [{ file, ten, loai: "anh" | "pdf" | "van-ban" | "soan-san" | null, kichThuoc, loi: null | chữ }]. File ẩn của máy (tên bắt đầu bằng dấu chấm) bị bỏ qua.
+   */
+  function xemFile(files) {
+    var dem = 0;
+    return Array.prototype.filter.call(files || [], function (f) { return f && f.name && f.name.charAt(0) !== '.'; }).map(function (f) {
+      var duoi = (/\.([a-z0-9]+)$/i.exec(f.name) || ['', ''])[1].toLowerCase(), loi = null;
+      var loai = /^(jpe?g|png|webp|heic|heif)$/.test(duoi) || (!duoi && /^image\//.test(f.type || '')) ? 'anh' : duoi === 'pdf' ? 'pdf'
+        : duoi === 'json' ? 'soan-san' : /^(docx|pptx|txt|md|csv|tsv)$/.test(duoi) ? 'van-ban' : null;
+      var nho = duoi === 'json' || /^(txt|md|csv|tsv)$/.test(duoi), toiDa = loai === 'anh' ? ANH_GOC_TOI_DA : nho ? CHU_TOI_DA : TAI_LEN_TOI_DA;
+      if (duoi === 'doc' || duoi === 'ppt') loi = 'Loại .' + duoi + ' đời cũ chưa đọc được. Lưu lại thành .' + duoi + 'x hoặc PDF.';
+      else if (!loai) loi = 'Web không nhận loại file này.';
+      else if (!f.size) loi = 'File trống.';
+      else if (f.size > toiDa) loi = 'File lớn hơn ' + toiDa / MB + ' MB.' + (loai === 'anh' || nho ? '' : ' Bỏ vào thư mục 02 bằng ứng dụng Drive.');
+      else if (++dem > FILE_MOI_LAN) loi = 'Mỗi lần tối đa ' + FILE_MOI_LAN + ' file.';
+      return { file: f, ten: f.name, loai: loai, kichThuoc: f.size, loi: loi };
+    });
+  }
+
+  /** Ảnh → JPG đúng chiều, đủ nét để đọc chữ. Trả Promise { bytes, rong, cao }. */
+  function thuNhoAnhThat(file) {
+    return new Promise(function (duoc, hong) {
+      var url = URL.createObjectURL(file), anh = new Image();
+      function loi() { URL.revokeObjectURL(url); hong(loiNhap('ANH_HONG', 'Trình duyệt không mở được ảnh "' + file.name + '". Lưu lại thành JPG rồi thử lại.')); }
+      anh.onerror = loi;
+      anh.onload = function () {
+        var w = anh.naturalWidth, h = anh.naturalHeight;
+        if (!w || !h) return loi();
+        var tiLe = Math.min(1, ANH_CANH_NGAN / Math.min(w, h), Math.sqrt(ANH_DIEN_TICH / (w * h)));
+        var khung = document.createElement('canvas');
+        khung.width = Math.max(1, Math.round(w * tiLe)); khung.height = Math.max(1, Math.round(h * tiLe));
+        var but = khung.getContext('2d');
+        but.fillStyle = '#fff'; but.fillRect(0, 0, khung.width, khung.height);   // JPG không có nền trong suốt
+        but.drawImage(anh, 0, 0, khung.width, khung.height);
+        URL.revokeObjectURL(url);
+        khung.toBlob(function (b) {
+          if (!b) return loi();
+          var rong = khung.width, cao = khung.height;
+          khung.width = khung.height = 0;   // Safari giữ bộ nhớ của khung cũ, nhiều ảnh thì hết chỗ
+          b.arrayBuffer().then(function (x) { duoc({ bytes: new Uint8Array(x), rong: rong, cao: cao }); }, hong);
+        }, 'image/jpeg', ANH_CHAT_LUONG);
+      };
+      anh.src = url;
+    });
+  }
+  var thuNhoAnh = thuNhoAnhThat;
+
+  /** Gộp các ảnh JPG thành một PDF, mỗi ảnh một trang rộng bằng khổ A4. */
+  function gopAnhPdf(cacAnh) {
+    var phan = [], dai = 0, viTri = [];
+    function ghi(x) { var b = typeof x === 'string' ? Uint8Array.from(x, function (c) { return c.charCodeAt(0); }) : x; phan.push(b); dai += b.length; }
+    function doi(so, chu) { viTri[so] = dai; ghi(so + ' 0 obj\n' + chu); }
+    ghi('%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n');
+    doi(1, '<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+    doi(2, '<< /Type /Pages /Count ' + cacAnh.length + ' /Kids [' + cacAnh.map(function (_, i) { return (3 + i * 3) + ' 0 R'; }).join(' ') + '] >>\nendobj\n');
+    cacAnh.forEach(function (a, i) {
+      var so = 3 + i * 3, w = 595, h = Math.round(595 * a.cao / a.rong), ve = 'q ' + w + ' 0 0 ' + h + ' 0 0 cm /A Do Q';
+      doi(so, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + w + ' ' + h + '] /Resources << /XObject << /A ' + (so + 2) + ' 0 R >> >> /Contents ' + (so + 1) + ' 0 R >>\nendobj\n');
+      doi(so + 1, '<< /Length ' + ve.length + ' >>\nstream\n' + ve + '\nendstream\nendobj\n');
+      doi(so + 2, '<< /Type /XObject /Subtype /Image /Width ' + a.rong + ' /Height ' + a.cao + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + a.bytes.length + ' >>\nstream\n');
+      ghi(a.bytes); ghi('\nendstream\nendobj\n');
+    });
+    var bang = dai, tong = 3 + cacAnh.length * 3;
+    ghi('xref\n0 ' + tong + '\n0000000000 65535 f \n');
+    for (var n = 1; n < tong; n++) ghi(('0000000000' + viTri[n]).slice(-10) + ' 00000 n \n');
+    ghi('trailer\n<< /Size ' + tong + ' /Root 1 0 R >>\nstartxref\n' + bang + '\n%%EOF\n');
+    var kq = new Uint8Array(dai), o = 0;
+    phan.forEach(function (b) { kq.set(b, o); o += b.length; });
+    return kq;
+  }
+
+  function maHoa64(bytes) {
+    var s = '';
+    for (var i = 0; i < bytes.length; i += 32768) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
+    return btoa(s);
+  }
+
+  /** Một tài liệu { ten, files } → Promise { ten, bytes }. Nhiều file chỉ được là ảnh; mỗi ảnh một trang theo đúng thứ tự. */
+  function dongGoi(tl) {
+    var xem = xemFile(tl.files), hong = xem.filter(function (x) { return x.loi; })[0];
+    if (!xem.length) return Promise.reject(loiNhap('THIEU_DU_LIEU', 'Chưa chọn file nào.'));
+    if (hong) return Promise.reject(loiNhap('SAI_DINH_DANG', hong.ten + ': ' + hong.loi));
+    var laAnh = xem[0].loai === 'anh';
+    if (xem.length > 1 && xem.some(function (x) { return x.loai !== 'anh'; })) return Promise.reject(loiNhap('SAI_DINH_DANG', 'Chỉ gộp được các ảnh thành một tài liệu.'));
+    var ten = String(tl.ten || '').trim() || (xem.length > 1 ? 'Ảnh chụp ' + homNay() : xem[0].ten);
+    function voiDuoi(duoi) { return ten.replace(/\.(jpe?g|png|webp|heic|heif|pdf|docx|pptx|txt|md|csv|tsv|json)$/i, '') + '.' + duoi; }
+    if (!laAnh) {
+      return xem[0].file.arrayBuffer().then(function (b) { return { ten: voiDuoi(/\.([a-z0-9]+)$/i.exec(xem[0].ten)[1].toLowerCase()), bytes: new Uint8Array(b) }; },
+        function () { throw loiNhap('KHONG_DOC_DUOC', 'Không đọc được file "' + xem[0].ten + '" trên máy. Nếu file nằm trên iCloud, tải về máy rồi thử lại.'); });
+    }
+    var anh = [];
+    // Lần lượt từng ảnh, để iPad không phải giữ nhiều ảnh gốc trong bộ nhớ cùng lúc.
+    return xem.reduce(function (truoc, x) {
+      return truoc.then(function () { return thuNhoAnh(x.file); }).then(function (a) { anh.push(a); });
+    }, Promise.resolve()).then(function () {
+      return anh.length === 1 ? { ten: voiDuoi('jpg'), bytes: anh[0].bytes } : { ten: voiDuoi('pdf'), bytes: gopAnhPdf(anh) };
+    });
+  }
+
+  /** Lỗi khiến các tài liệu sau cũng hỏng theo: dừng cả lượt. */
+  var LOI_DUNG_HET = ['HET_LUOT', 'MAT_KET_NOI', 'SAI_MA', 'CHUA_CAU_HINH', 'KHAY_DAY', 'KHONG_THAY_THU_MUC', 'THIEU_CAI_DAT'];
+
+  /**
+   * Tải các tài liệu lên rồi lấy câu hỏi vào khay, lần lượt từng tài liệu. Một tài liệu hỏng không chặn tài liệu khác.
+   * o: { monId, cach: "02" (lưu vào thư mục 02) | "tam" (chỉ nhập vào web), chiLuu (chỉ lưu vào 02, chưa tách câu),
+   *      taiLieu: [{ ten (không bắt buộc), files: [File] (nhiều ảnh = nhiều trang), tuTrang, denTrang }] }
+   * tienDo({ so (từ 1), tongSo, ten, buoc: "chuan-bi" | "tai-len" | "chep" | "tach", daXong, tong, donVi }) không bắt buộc.
+   * Trả Promise { ketQua: [{ so, ten, fileId, daCo, them, boTrung, loi, dongDo, trang, tam }], chuaLam: [số thứ tự tài liệu chưa làm] }.
+   *   fileId null: chưa tải lên được, gọi lại taiLen. Có fileId và loi: gọi tachFile(fileId, monId, tienDo, dongDo) để làm tiếp.
+   *   daCo: máy chủ đã có file cùng nội dung nên dùng lại, không tạo bản thứ hai.
+   */
+  function taiLen(o, tienDo) {
+    o = o || {};
+    var ds = o.taiLieu || [];
+    if (!canDuLieu().mon[o.monId]) return Promise.reject(loiNhap('THIEU_DU_LIEU', 'Chưa chọn môn.'));
+    if (!ds.length) return Promise.reject(loiNhap('THIEU_DU_LIEU', 'Chưa chọn file nào.'));
+    if (o.chiLuu && o.cach !== '02') return Promise.reject(loiNhap('THIEU_DU_LIEU', 'Chỉ lưu thì phải lưu vào thư mục 02.'));
     return chayNhap(function () {
-      var kq = { them: 0, boTrung: 0, loi: null, dongDo: null }, coXong = false;
-      function buoc(tu) {
-        return API().khayTachCau({ fileId: fileId, monId: monId, tu: tu }).then(function (r) {
-          coXong = true;
-          kq.them += r.them; kq.boTrung += r.boTrung;
-          if (tienDo) tienDo(r.tiep === null ? r.tongDong : r.tiep, r.tongDong);
-          return r.tiep === null ? kq : buoc(r.tiep);
-        }, function (loi) {
-          if (!coXong) throw loi;
-          kq.loi = loi; kq.dongDo = tu;
-          return kq;
+      var kq = { ketQua: [], chuaLam: [] };
+      function lam(i) {
+        if (i >= ds.length) return kq;
+        var r = { so: i + 1, ten: ds[i].ten || (ds[i].files && ds[i].files[0] || {}).name || '', fileId: null, daCo: false, them: 0, boTrung: 0, loi: null, dongDo: null, trang: null, tam: false };
+        kq.ketQua.push(r);
+        function bao(buoc, them) { if (tienDo) tienDo(Object.assign({ so: i + 1, tongSo: ds.length, ten: r.ten, buoc: buoc }, them)); }
+        bao('chuan-bi');
+        return dongGoi(ds[i]).then(function (goi) {
+          r.ten = goi.ten;
+          if (goi.bytes.length > TAI_LEN_TOI_DA) throw loiNhap('QUA_DAI', 'Các ảnh gộp lại lớn hơn 15 MB. Chia thành nhiều tài liệu ít ảnh hơn.');
+          bao('tai-len');
+          return API().khayTaiLen({ monId: o.monId, cach: o.cach, ten: goi.ten, noiDung: maHoa64(goi.bytes) });
+        }).then(function (t) {
+          r.fileId = t.fileId; r.ten = t.ten; r.daCo = t.daCo; r.tam = t.tam;
+          if (o.chiLuu) return;
+          return tachMotFile(t.fileId, o.monId, function (daXong, tong, v) { bao(v.buoc, { daXong: daXong, tong: tong, donVi: v.donVi }); }, 0, ds[i]).then(function (k) { Object.assign(r, k); });
+        }).catch(function (loi) {
+          r.loi = loi;
+          if (r.fileId) r.dongDo = { dong: 0, tuTrang: ds[i].tuTrang || 1, denTrang: ds[i].denTrang || null };
+        }).then(function () {
+          if (r.loi && LOI_DUNG_HET.indexOf(r.loi.ma) >= 0) {
+            for (var n = i + 1; n < ds.length; n++) kq.chuaLam.push(n + 1);
+            return kq;
+          }
+          return lam(i + 1);
         });
       }
-      return buoc(tuDong || 0);
+      return Promise.resolve(lam(0));
     });
   }
 
@@ -1966,7 +2171,8 @@
     // Thư viện 02 và khay chờ (SPEC 3.3, 3.5)
     khay: {
       thuVien: thuVien, tai: taiKhay, daTai: function () { return !!KH; }, danhSach: dsKhay, dangChay: function () { return dangNhap; },
-      tachFile: tachFile, timDapAn: timDapAnKhay, sua: suaKhay, bo: boKhay, duyet: duyetKhay
+      tachFile: tachFile, xemFile: xemFile, taiLen: taiLen, boTam: boTam, TRANG_MOI_LAN: TRANG_MOI_LAN, _datThuNhoAnh: function (fn) { thuNhoAnh = fn || thuNhoAnhThat; },
+      timDapAn: timDapAnKhay, sua: suaKhay, bo: boKhay, duyet: duyetKhay
     },
 
     batDauLuotHoc: batDauLuotHoc, tiepTucLuotHoc: tiepTucLuotHoc, luotDangDo: luotDangDo,

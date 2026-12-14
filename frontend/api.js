@@ -48,14 +48,15 @@
 
   /* ===================== Gọi máy chủ ===================== */
 
-  function goi(lenh, duLieu) {
+  /** cho: số mili giây chờ tối đa, không bắt buộc (mặc định thoiGianCho trong config.js). */
+  function goi(lenh, duLieu, cho) {
     var cauHinh = goc.WEBHOC_CONFIG || {};
     if (!cauHinh.mayChu) return Promise.reject(new WebHocLoi('CHUA_CAU_HINH', 'Chưa có link máy chủ trong config.js.'));
     var ma = doc(KHOA_MA);
     if (!ma) return Promise.reject(new WebHocLoi('SAI_MA', 'Chưa nhập mã bí mật.'));
 
     var huy = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    var hen = huy ? setTimeout(function () { huy.abort(); }, cauHinh.thoiGianCho || 120000) : null;
+    var hen = huy ? setTimeout(function () { huy.abort(); }, cho || cauHinh.thoiGianCho || 120000) : null;
 
     // Gửi text/plain (mặc định khi body là chuỗi) để trình duyệt không cần hỏi trước (CORS).
     return fetch(cauHinh.mayChu, {
@@ -269,6 +270,10 @@
     // Khay chờ (SPEC 3.5): chỉ lớp dữ liệu dùng, giao diện gọi WebHocDuLieu.khay.
     khayDoc: function () { return goi('khayDoc'); },
     khayTachCau: function (o) { return goi('khayTachCau', o); },
+    // Tải file lên và chép chữ (SPEC 3.6). File gần 15 MB qua mạng chậm mất nhiều phút nên chờ lâu hơn các lệnh khác.
+    khayTaiLen: function (o) { return goi('khayTaiLen', o, 300000); },
+    khayChepChu: function (o) { return goi('khayChepChu', o); },
+    khayXoaTam: function (fileId) { return goi('khayXoaTam', { fileId: fileId }); },
     khayTimDapAn: function (ids) { return goi('khayTimDapAn', { ids: ids }); },
     khaySua: function (id, truong, vGoc) { return goi('khaySua', { id: id, truong: truong, vGoc: vGoc }); },
     khayBo: function (ids) { return goi('khayBo', { ids: ids }); }

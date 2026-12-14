@@ -47,9 +47,9 @@
 | T20 | Rà và nối từng tab sau mỗi lượt Gemini | Claude | Chờ | mỗi tab |
 | T21 | Lịch [Ôn] trùng giờ: chia phiên nối tiếp theo luật người dùng (SPEC 7) + kiểm thử | Claude | Xong | T14 |
 | T22 | Thư viện 02 và khay chờ (SPEC 3.3, 3.5 bản 0.22; người dùng duyệt thiết kế 14/12): đọc Word, PowerPoint, file soạn sẵn; tách câu; tìm đáp án trong tài liệu cùng môn; duyệt vào Học, `nguonNhap`, chống trùng + kiểm thử | Claude | Đang làm · máy chủ phiên bản 17, tách câu thử thật đạt 10/10 (14/12); còn thử thật tìm đáp án trong slide | T15 |
-| T23 | Giao diện thư viện 02 và khay chờ: chọn file, tách câu, tìm đáp án, xem đoạn trích, sửa, bỏ, duyệt nhiều câu; hiện "Đã nhập". Dùng `WebHocDuLieu.khay` | Gemini | Chờ duyệt · Claude đã rà, lên web 14/12; chờ người dùng thử trên iPad | T22 |
+| T23 | Giao diện thư viện 02 và khay chờ: chọn file, tách câu, tìm đáp án, xem đoạn trích, sửa, bỏ, duyệt nhiều câu; hiện "Đã nhập". Dùng `WebHocDuLieu.khay` | Gemini | Xong | T22 |
 | T24 | Lớp dữ liệu tab Học: bộ điều khiển lượt Học, sửa/xóa/nhập nhiều câu, giải thích chi tiết + kiểm thử | Claude | Xong | T14 |
-| T25 | Tải file lên web (SPEC 3.3): kiểm tra file, nhập thẳng vào web hoặc máy chủ lưu vào 02 + kiểm thử. Gửi thiết kế cho người dùng duyệt trước | Claude | Chờ | T23 |
+| T25 | Tải file lên web (SPEC 3.3): kiểm tra file, nhập thẳng vào web hoặc máy chủ lưu vào 02 + kiểm thử. Thiết kế duyệt 14/12 (SPEC 3.6 bản 0.23) | Claude | Chờ duyệt · code và kiểm thử xong trên máy; chưa commit, chưa lên máy chủ, chưa thử với Gemini thật | T23 |
 | T26 | Giao diện tải file lên: chọn "Chỉ nhập vào web" hoặc "Lưu vào 02 rồi chọn câu" | Gemini | Chờ | T25 |
 | T27 | Lớp dữ liệu tab Ôn tập: chia phần theo chủ đề, bộ điều khiển lượt Ôn (câu theo cấp, hỏi lại, câu Cấp 1, sổ lỗi), giải thích chi tiết mục + kiểm thử | Claude | Xong | T15 |
 | T28 | Đề xuất Gemini (đã duyệt): `cauHienTai()` lượt Ôn trả `boiCanh`; thêm `dapAnGocChoTuCham()` (chỉ mở sau khi chấm Gemini lỗi) + kiểm thử | Claude | Xong | T16 |

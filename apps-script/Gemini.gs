@@ -9,14 +9,14 @@ var GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/';
 var MO_HINH_DU_PHONG = 'gemini-3.5-flash-lite';
 
 /**
- * Gọi một mô hình. tuyChon: { json: bool, timKiem: bool }
- * Trả về { vanBan, nguon: [{tieuDe, url}] }.
+ * Gọi một mô hình. tuyChon: { json: bool, timKiem: bool }. noiDung: chuỗi, hoặc mảng phần [{ text }, { inlineData }] khi gửi kèm ảnh, PDF.
+ * Trả về { vanBan, nguon: [{tieuDe, url}], ketThuc: lý do dừng của Gemini }.
  */
 function goiGemini_(moHinh, heThong, noiDung, tuyChon) {
   tuyChon = tuyChon || {};
   var than = {
     systemInstruction: { parts: [{ text: heThong }] },
-    contents: [{ role: 'user', parts: [{ text: noiDung }] }],
+    contents: [{ role: 'user', parts: Array.isArray(noiDung) ? noiDung : [{ text: noiDung }] }],
     generationConfig: {}
   };
   if (tuyChon.json) than.generationConfig.responseMimeType = 'application/json';
@@ -40,12 +40,12 @@ function goiGemini_(moHinh, heThong, noiDung, tuyChon) {
   if (ma === 429) nem_('HET_LUOT', 'Gemini (' + moHinh + ') đã hết lượt miễn phí.');
   if (ma !== 200) {
     console.error('Gemini ' + ma + ': ' + phanHoi.getContentText().slice(0, 500));
-    nem_('LOI_GEMINI', 'Gemini (' + moHinh + ') trả lỗi ' + ma + '.', { quaTai: ma === 503 });
+    nem_('LOI_GEMINI', 'Gemini (' + moHinh + ') trả lỗi ' + ma + '.', { quaTai: ma === 503, maHttp: ma });
   }
 
   var kq = JSON.parse(phanHoi.getContentText());
   var ungVien = (kq.candidates || [])[0];
-  if (!ungVien || !ungVien.content) nem_('LOI_GEMINI', 'Gemini không trả nội dung.');
+  if (!ungVien || !ungVien.content) nem_('LOI_GEMINI', 'Gemini không trả nội dung.', { khongNoiDung: true });
   var vanBan = (ungVien.content.parts || [])
     .filter(function (p) { return p.text && !p.thought; })
     .map(function (p) { return p.text; })
@@ -58,7 +58,7 @@ function goiGemini_(moHinh, heThong, noiDung, tuyChon) {
       if (c.web && c.web.uri) nguon.push({ tieuDe: c.web.title || c.web.uri, url: c.web.uri });
     });
   }
-  return { vanBan: vanBan, nguon: nguon };
+  return { vanBan: vanBan, nguon: nguon, ketThuc: ungVien.finishReason || null };
 }
 
 /* ---------- Nhật ký gọi Gemini (SPEC 5.4) ---------- */

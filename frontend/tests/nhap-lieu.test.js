@@ -1,4 +1,4 @@
-// Kiểm thử nhập tài liệu từ kho 02 qua khay chờ (SPEC 3.3, 3.5): lớp dữ liệu gọi thẳng code máy chủ; chỉ Drive và Gemini là giả.
+// Kiểm thử nhập tài liệu từ kho 02 và file tải lên, qua khay chờ (SPEC 3.3, 3.5, 3.6): lớp dữ liệu gọi thẳng code máy chủ; chỉ Drive và Gemini là giả.
 // Chạy: node frontend/tests/nhap-lieu.test.js
 const fs = require('fs'), vm = require('vm'), path = require('path'), assert = require('assert'), crypto = require('crypto');
 
@@ -7,20 +7,29 @@ const tep = {}, thuMuc = {};
 let khoaGiu = false, ghi02 = 0, soId = 0;
 const it = (a) => { let i = 0; return { hasNext: () => i < a.length, next: () => a[i++] }; };
 const F = (id, ten, cha) => { thuMuc[id] = { id, ten, cha }; };
-const T = (id, ten, cha, mime, nd, co) => { tep[id] = { id, ten, cha, mime, nd, co }; };
+const T = (id, ten, cha, mime, nd, co) => { tep[id] = { id, ten, cha, mime, nd, co, sua: 1765700000000 }; };
+const trong02 = (id) => { for (let f = thuMuc[id]; f; f = thuMuc[f.cha]) if (f.id === 'g02') return true; return false; };
+const coDau = (b) => Array.from(b, (x) => (x > 127 ? x - 256 : x));      // Apps Script trả byte có dấu
+const byteCua = (t) => (Buffer.isBuffer(t.nd) ? t.nd : Buffer.from(typeof t.nd === 'string' ? t.nd : JSON.stringify(t.nd)));
 function dF(f) {
-  return { getId: () => f.id, getName: () => f.ten, getLastUpdated: () => new Date(),
+  return { getId: () => f.id, getName: () => f.ten, getLastUpdated: () => new Date(), isTrashed: () => !!f.rac,
+    createFolder: (ten) => { assert.ok(khoaGiu, 'Tạo thư mục ngoài khóa'); const id = 'tm' + (++soId); F(id, ten, f.id); return dF(thuMuc[id]); },
+    getFilesByName: (n) => it(Object.values(tep).filter((x) => x.cha === f.id && x.ten === n).map(dT)),
     getParents: () => it(f.cha ? [dF(thuMuc[f.cha])] : []),
     getFolders: () => it(Object.values(thuMuc).filter((x) => x.cha === f.id).map(dF)),
     getFoldersByName: (n) => it(Object.values(thuMuc).filter((x) => x.cha === f.id && x.ten === n).map(dF)),
     getFiles: () => it(Object.values(tep).filter((x) => x.cha === f.id).map(dT)),
-    createFile: (ten, s) => { assert.ok(khoaGiu, 'Tạo file ngoài khóa'); const id = 'moi' + (++soId); T(id, ten, f.id, 'application/json', s); return dT(tep[id]); } };
+    createFile: (ten, s) => { assert.ok(khoaGiu, 'Tạo file ngoài khóa'); const id = 'moi' + (++soId);
+      if (typeof ten === 'object') T(id, ten._ten, f.id, ten._mime, ten._b); else T(id, ten, f.id, 'application/json', s);
+      return dT(tep[id]); } };
 }
 function dT(t) {
-  const bl = { getDataAsString: () => t.nd, setContentType: () => bl, _ruot: t.nd };
-  return { getId: () => t.id, getName: () => t.ten, getMimeType: () => t.mime, getSize: () => t.co || 100, getLastUpdated: () => new Date(),
+  const bl = { getDataAsString: () => (Buffer.isBuffer(t.nd) ? t.nd.toString('utf8') : t.nd), getBytes: () => coDau(byteCua(t)), setContentType: () => bl, _ruot: t.nd };
+  return { getId: () => t.id, getName: () => t.ten, getMimeType: () => t.mime, getSize: () => t.co || byteCua(t).length, getLastUpdated: () => new Date(t.sua),
+    isTrashed: () => !!t.rac, setTrashed: (x) => { assert.ok(khoaGiu, 'Bỏ file ngoài khóa'); assert.ok(!trong02(t.cha), 'Không được bỏ file trong 02'); t.rac = x; },
+    getDescription: () => t.moTa || null, setDescription: (x) => { assert.ok(!trong02(t.cha)); t.moTa = x; },
     getParents: () => it([dF(thuMuc[t.cha])]), getBlob: () => bl,
-    setContent: (s) => { assert.ok(khoaGiu, 'Ghi file ngoài khóa'); if (t.cha !== 'd01') ghi02++; t.nd = s; } };
+    setContent: (s) => { assert.ok(khoaGiu, 'Ghi file ngoài khóa'); if (trong02(t.cha)) ghi02++; t.nd = s; } };
 }
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', PPTX = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
 const w = (ds) => ({ 'word/document.xml': '<w:body>' + ds.map((x) => '<w:p><w:pPr><w:tabs/></w:pPr><w:r><w:t xml:space="preserve">' + x + '</w:t></w:r></w:p>').join('') + '</w:body>' });
@@ -34,18 +43,22 @@ const ctx = {
   PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => thuocTinh[k] || null, setProperty: (k, v) => { thuocTinh[k] = v; } }) },
   LockService: { getScriptLock: () => ({ tryLock: () => { assert.ok(!khoaGiu, 'Khóa lồng khóa'); khoaGiu = true; return true; }, releaseLock: () => { khoaGiu = false; } }) },
   Utilities: { sleep() {}, getUuid: () => crypto.randomUUID(), formatDate: () => '2026-12-14T00:00:00+07:00', DigestAlgorithm: { SHA_256: 1 }, Charset: { UTF_8: 1 },
-    // Apps Script trả byte có dấu (-128..127).
-    computeDigest: (a, s) => Array.from(crypto.createHash('sha256').update(s, 'utf8').digest()).map((b) => (b > 127 ? b - 256 : b)),
+    computeDigest: (a, s) => coDau(crypto.createHash('sha256').update(typeof s === 'string' ? Buffer.from(s, 'utf8') : Buffer.from(s)).digest()),
+    base64Decode: (s) => { if (/[^A-Za-z0-9+/=]/.test(s)) throw new Error('Could not decode string.'); return coDau(Buffer.from(s, 'base64')); },
+    base64Encode: (b) => Buffer.from(b).toString('base64'),
+    newBlob: (b, mime, ten) => ({ _b: Buffer.from(b), _mime: mime, _ten: ten, getDataAsString: (bang) => Buffer.from(b).toString(bang === 'ISO-8859-1' ? 'latin1' : 'utf8') }),
     unzip: (b) => { if (typeof b._ruot !== 'object') throw new Error('Invalid argument'); return Object.keys(b._ruot).map((k) => ({ getName: () => k, getDataAsString: () => b._ruot[k] })); } },
   UrlFetchApp: { fetch(url, o) {
     assert.ok(!khoaGiu, 'Gọi ra ngoài khi đang giữ khóa');
     const than = JSON.parse(o.payload);
-    daGoi.push({ moHinh: url.split('/models/')[1].split(':')[0], heThong: than.systemInstruction.parts[0].text, noiDung: than.contents[0].parts[0].text });
+    daGoi.push({ moHinh: url.split('/models/')[1].split(':')[0], heThong: than.systemInstruction.parts[0].text, noiDung: than.contents[0].parts.map((p) => p.text || '').join(''), kem: than.contents[0].parts.map((p) => p.inlineData).filter(Boolean)[0] || null, json: !!than.generationConfig.responseMimeType });
     assert.ok(hangTra.length, 'Gọi Gemini nhiều hơn dự kiến');
     if (khiGoi) khiGoi();
     let t = hangTra.shift();
     if (typeof t === 'function') t = t();
     if (typeof t === 'number') return { getResponseCode: () => t, getContentText: () => 'loi' };
+    if (t === 'TU_CHOI') return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ candidates: [{ finishReason: 'RECITATION' }] }) };
+    if (t.chep !== undefined) return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ candidates: [{ finishReason: t.dung || 'STOP', content: { parts: [{ text: t.chep }] } }] }) };
     return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(t) }] } }] }) };
   } },
   DriveApp: { getFileById: (id) => { assert.ok(tep[id], 'Không có file ' + id); return dT(tep[id]); }, getFolderById: (id) => dF(thuMuc[id]) },
@@ -59,13 +72,14 @@ vm.runInContext('sinhSheet_ = function () {}; dongBoLichOn_ = function () {};', 
 
 /* ---------- Trình duyệt giả, nối thẳng vào doPost ---------- */
 const khoTrinhDuyet = {};
-let matMang = null;    // tên lệnh: máy chủ chạy xong nhưng trả lời không về tới web
+let matMang = null, daLenh = [];    // matMang: tên lệnh: máy chủ chạy xong nhưng trả lời không về tới web
 global.window = global;
 global.localStorage = { getItem: (k) => khoTrinhDuyet[k] ?? null, setItem: (k, v) => { khoTrinhDuyet[k] = v; }, removeItem: (k) => { delete khoTrinhDuyet[k]; } };
 global.ThuatToan = require('../thuat-toan.js');
 global.WEBHOC_CONFIG = { mayChu: 'https://may-chu-gia/exec', thoiGianCho: 5000 };
 global.fetch = async (url, o) => {
   const s = ctx.doPost({ postData: { contents: o.body } }), lenh = JSON.parse(o.body).lenh;
+  daLenh.push(lenh);
   if (matMang === lenh) { matMang = null; throw new Error('mất mạng'); }
   return { text: async () => s };
 };
@@ -76,7 +90,7 @@ API.datMaBiMat('ma');
 const CH = ['Định nghĩa của việc nghiên cứu hành vi khách hàng', 'Các yếu tố về văn hóa ảnh hưởng thế nào về hành vi mua của người tiêu dùng ?', 'Các yếu tố xã hội', 'Các yếu tố cá nhân'];
 function datLai() {
   Object.keys(tep).forEach((k) => delete tep[k]); Object.keys(thuMuc).forEach((k) => delete thuMuc[k]);
-  delete thuocTinh.ID_FILE_KHAY; hangTra = []; daGoi = []; khiGoi = null; matMang = null; ghi02 = 0;
+  daLenh = []; delete thuocTinh.ID_FILE_KHAY; hangTra = []; daGoi = []; khiGoi = null; matMang = null; ghi02 = 0;
   F('web', 'Web học', null); F('d01', '01 Dữ liệu', 'web'); F('g02', '02 Tài liệu gốc', 'web'); F('hv', 'Hành vi khách hàng', 'g02'); F('anh', 'Anh chuyên ngành', 'g02'); F('ngoai', 'Khác', 'web');
   T('dl', 'webhoc-data.json', 'd01', 'application/json', JSON.stringify({ phienBan: 1, banSua: 0, cauHinh: {}, muc: {}, soLoi: {}, ngay: {}, lich: {}, rep: {}, kho: {},
     mon: { 'hanh-vi-khach-hang': { ten: 'Hành vi khách hàng', hinhThuc: 'Tự luận', _v: 1 }, 'anh-chuyen-nganh': { ten: 'Anh chuyên ngành', _v: 1 } },
@@ -124,7 +138,8 @@ async function kt(ten, fn) {
   await kt('Thư viện: cách đọc từng loại file, môn gợi ý, số câu trong khay và đã nhập', async () => {
     await K.tachFile('kho', ANH); await K.duyet([theo(K.danhSach(), 'Which').id]);
     const m = (await K.thuVien()).mucs, l = (id) => m.filter((x) => x.id === id)[0];
-    assert.deepStrictEqual(['cau', 's1', 'kho', 'anh1', 'pdf'].map((x) => l(x).cachDoc), ['tach', 'tach', 'soan-san', 'chua-doc', 'chua-doc']);
+    assert.deepStrictEqual(['cau', 's1', 'kho', 'anh1', 'pdf'].map((x) => l(x).cachDoc), ['tach', 'tach', 'soan-san', 'tach', 'tach']);
+    assert.deepStrictEqual([l('cau').canChep, l('anh1').canChep, l('pdf').canChep], [false, true, true]);
     assert.deepStrictEqual([l('cau').monGoiY, l('hv').monGoiY, l('kho').soTrongKhay, l('kho').soDaNhap], [HV, HV, 4, 1]);
   });
 
@@ -301,7 +316,7 @@ async function kt(ten, fn) {
   await kt('Từ chối: file ngoài 02, loại chưa đọc, .json lạ, môn không có, chạy hai việc cùng lúc', async () => {
     const ma = (m) => (e) => e.ma === m;
     await assert.rejects(K.tachFile('bimat', HV), ma('NGOAI_THU_VIEN')); await assert.rejects(K.tachFile('dl', HV), ma('NGOAI_THU_VIEN'));
-    await assert.rejects(K.tachFile('pdf', HV), ma('KHONG_DOC_DUOC')); await assert.rejects(K.tachFile('cau', 'la'), ma('KHONG_TIM_THAY'));
+    T('cu', 'cu.doc', 'hv', 'application/msword', 'x'); await assert.rejects(K.tachFile('cu', HV), ma('KHONG_DOC_DUOC')); await assert.rejects(K.tachFile('cau', 'la'), ma('KHONG_TIM_THAY'));
     T('la', 'la.json', 'hv', 'application/json', '{"units":[]}'); await assert.rejects(K.tachFile('la', HV), ma('SAI_DINH_DANG'));
     T('anhslide', 'anh.pptx', 'hv', PPTX, { 'ppt/slides/slide1.xml': slide([]) }); await assert.rejects(K.tachFile('anhslide', HV), ma('KHONG_CO_CHU'));
     const a = K.tachFile('kho', ANH); await assert.rejects(K.tachFile('kho', ANH), /Đang xử lý/); await a;
@@ -313,6 +328,196 @@ async function kt(ten, fn) {
     assert.deepStrictEqual(Array.from(r, (d) => doan.indexOf(d)), [5, 390]);
     const day = ctx.chonDoan_(doan.map((d) => ({ chu: 'giai đoạn ' + d.chu })), ['Giai đoạn sau mua', 'Nhóm tham khảo']);
     assert.ok(day.reduce((s, d) => s + d.chu.length, 0) <= 160000 && day.length > 100); assert.ok(day.some((d) => d.chu.includes('nhóm tham khảo')));
+  });
+
+  /* ---------- Ảnh, PDF: chép chữ rồi tách (SPEC 3.6) ---------- */
+  // Gemini giả chép đúng các trang được hỏi. trang: { số: chữ }, tong: số trang báo về, bo: trang không trả.
+  const chepGia = (trang, tong, bo = []) => () => {
+    const hoi = daGoi[daGoi.length - 1].noiDung, m = /từ (\d+) đến (\d+)/.exec(hoi) || /đúng trang (\d+)()/.exec(hoi), tu = m ? +m[1] : 1, den = m ? +(m[2] || m[1]) : 1;
+    let s = 'TONG_TRANG: ' + tong;
+    for (let n = tu; n <= Math.min(den, tong); n++) if (!bo.includes(n)) s += '\n===TRANG ' + n + '===\n' + (trang[n] || '');
+    return { chep: s };
+  };
+  const tachGia = () => { const ds = daGoi[daGoi.length - 1].noiDung.split('\n').map((x) => /^(\d+)\| (.*)/.exec(x)).filter(Boolean), cuoi = +ds[ds.length - 1][1];
+    const hoi = ds.filter((x) => /^Câu /.test(x[2])).map((x) => +x[1]);
+    return { cau: hoi.map((d, i) => C({ dong: d, cauHoi: ds.find((x) => +x[1] === d)[2], dapAnDong: (hoi[i + 1] || cuoi + 1) - 1 > d ? [d + 1, (hoi[i + 1] || cuoi + 1) - 1] : null })) }; };
+  const chuDaDoc = () => Object.values(tep).filter((t) => thuMuc[t.cha].ten === 'Chữ đọc từ ảnh' && !t.rac);
+
+  await kt('PDF trong 02: chép từng nhóm 5 trang rồi tách; lời giải chạy qua trang không dính dòng tên trang; lần sau không chép lại', async () => {
+    const tr = { 1: 'Câu 1. Văn hóa là gì', 2: 'Giải một.\nCâu 2. Gia đình là gì\nGiải hai.', 7: 'Câu 3. Cá tính là gì\n[hình]\nGiải [không rõ] ba.' };
+    hangTra.push(chepGia(tr, 7), chepGia(tr, 7), tachGia);
+    const tien = [], r = await K.tachFile('pdf', HV, (a, b, v) => tien.push([a, b, v.buoc, v.donVi]));
+    assert.deepStrictEqual([r.them, r.loi, r.trang, r.tam], [3, null, { tu: 1, den: 7, tongTrang: 7, hong: [] }, false]);
+    assert.deepStrictEqual(tien.slice(0, 2), [[5, 7, 'chep', 'trang'], [7, 7, 'chep', 'trang']]); assert.deepStrictEqual(tien[2].slice(2), ['tach', 'dòng']);
+    assert.deepStrictEqual([daGoi[0].moHinh, daGoi[0].kem.mimeType, daGoi[0].json, daGoi[2].kem, daGoi[2].json], ['gemini-3.5-flash-lite', 'application/pdf', false, null, true]);
+    const ds = K.danhSach(HV);
+    assert.deepStrictEqual(ds.map((c) => c.dapAn), ['Giải một.', 'Giải hai.', '[hình]\nGiải [không rõ] ba.']);
+    assert.deepStrictEqual(ds.map((c) => /\(trang (\d+)\), so lại với bản gốc/.exec(c.canDoiChieu[0])[1]), ['1', '2', '7']);
+    assert.deepStrictEqual(ds.map((c) => c.canDoiChieu.length), [1, 1, 3]); assert.equal(ds[0].nguonNhap.loai, 'thu-vien-02');
+    hangTra.push(tachGia); assert.equal((await K.tachFile('pdf', HV)).boTrung, 3); assert.equal(daGoi.length, 4);
+    tep.pdf.nd = 'nội dung khác hẳn'; hangTra.push(chepGia(tr, 1), tachGia); await K.tachFile('pdf', HV); assert.equal(daGoi.length, 6, 'file gốc đổi thì chép lại');
+  });
+
+  await kt('PDF: trang Gemini bỏ sót được thử riêng một lần; vẫn hỏng thì báo số trang và làm tiếp được', async () => {
+    const tr = { 1: 'Câu 1. Một', 2: 'Câu 2. Hai', 3: 'Câu 3. Ba' };
+    hangTra.push(chepGia(tr, 3, [2, 3]), chepGia(tr, 3), chepGia(tr, 3, [3]), tachGia);
+    const r = await K.tachFile('pdf', HV);
+    assert.ok(/đúng trang 2 /.test(daGoi[1].noiDung) && /đúng trang 3 /.test(daGoi[2].noiDung));
+    assert.deepStrictEqual([r.them, r.loi.ma, r.trang.hong], [2, 'TRANG_HONG', [3]]); assert.ok(/trang 3,/.test(r.loi.thongBao));
+    hangTra.push(chepGia(tr, 3), tachGia);
+    const r2 = await K.tachFile('pdf', HV, null, r.dongDo); assert.deepStrictEqual([r2.them, r2.boTrung, r2.loi], [1, 2, null]);
+  });
+
+  await kt('PDF: nhiều trang hỏng cùng lúc, thử lại thì thử đủ mọi trang hỏng', async () => {
+    const tr = { 1: 'Câu 1. Một', 2: 'Câu 2. Hai', 3: 'Câu 3. Ba' };
+    hangTra.push(chepGia(tr, 3, [2, 3]), chepGia(tr, 3, [2]), chepGia(tr, 3, [3]), tachGia);
+    const r = await K.tachFile('pdf', HV); assert.deepStrictEqual(r.trang.hong, [2, 3]);
+    hangTra.push(chepGia(tr, 3), chepGia(tr, 3), tachGia); assert.equal((await K.tachFile('pdf', HV, null, r.dongDo)).them, 2);
+    // Bấm tách lại từ đầu cũng thử lại trang từng hỏng, không cần chỗ dừng cũ.
+    T('p3', 'd.pdf', 'hv', 'application/pdf', '%PDF'); const t3 = { 1: 'Câu 7. Bảy', 2: 'Câu 8. Tám' };
+    hangTra.push(chepGia(t3, 2, [2]), chepGia(t3, 2, [2]), tachGia); await K.tachFile('p3', HV);
+    hangTra.push(chepGia(t3, 2), tachGia); const r3 = await K.tachFile('p3', HV); assert.deepStrictEqual([r3.them, r3.boTrung, r3.loi], [1, 1, null]);
+  });
+
+  await kt('PDF: câu trả lời bị cắt giữa chừng thì chép lại trang cuối; chép nhầm trang giống hệt thì không nhận', async () => {
+    const dai = 'Câu 1. ' + 'nội dung rất dài của trang một '.repeat(5);
+    hangTra.push({ chep: 'TONG_TRANG: 3\n===TRANG 1===\n' + dai + '\n===TRANG 2===\nCâu 2. Bị cắ', dung: 'MAX_TOKENS' }, { chep: 'TONG_TRANG: 3\n===TRANG 2===\nCâu 2. Bị cắt rồi đủ' },
+      { chep: 'TONG_TRANG: 3\n===TRANG 3===\n' + dai }, tachGia);
+    const r = await K.tachFile('pdf', HV);
+    assert.deepStrictEqual([K.danhSach(HV).map((c) => c.cauHoi)[1], r.trang.hong], ['Bị cắt rồi đủ', [3]]);
+  });
+
+  await kt('PDF: Gemini từ chối một trang không chặn trang khác; từ chối hết thì báo và lần sau thử lại được', async () => {
+    hangTra.push(chepGia({ 1: 'Câu 1. Một' }, 2, [2]), 'TU_CHOI', tachGia); assert.deepStrictEqual((await K.tachFile('pdf', HV)).trang.hong, [2]);
+    T('pdf2', 'c.pdf', 'hv', 'application/pdf', '%PDF'); for (let i = 0; i < 6; i++) hangTra.push('TU_CHOI');
+    const r = await K.tachFile('pdf2', HV); assert.deepStrictEqual([r.them, r.loi.ma], [0, 'KHONG_DOC_DUOC']);
+    hangTra.push(chepGia({ 1: 'Câu 9. Chín' }, 1), tachGia); assert.equal((await K.tachFile('pdf2', HV, null, r.dongDo)).them, 1);
+  });
+
+  await kt('PDF hỏng hoặc có mật khẩu, hết lượt ngay từ đầu: báo lỗi, không ghi gì', async () => {
+    hangTra.push(400); await assert.rejects(K.tachFile('pdf', HV), (e) => e.ma === 'KHONG_DOC_DUOC');
+    hangTra.push(429); await assert.rejects(K.tachFile('pdf', HV), (e) => e.ma === 'HET_LUOT'); assert.equal(chuDaDoc().length, 0);
+    hangTra.push({ chep: '===TRANG 1===\nCâu 1. Một' }); await assert.rejects(K.tachFile('pdf', HV), (e) => e.ma === 'LOI_GEMINI' && /số trang/.test(e.thongBao));
+  });
+
+  await kt('PDF: Gemini báo thiếu trang thì đếm thẳng trong file; không bỏ im trang nào', async () => {
+    tep.pdf.nd = '%PDF 1 0 obj << /Type /Pages /Count 3 >> endobj ' + [4, 5, 6].map((n) => n + ' 0 obj << /Type /Page >> endobj').join(' ') + ' 6 0 obj << /Type/Page /X 1 >> endobj';
+    hangTra.push(chepGia({ 1: 'Câu 1. Một', 2: 'Câu 2. Hai' }, 2), chepGia({ 3: 'Câu 3. Ba' }, 3), tachGia);
+    const r = await K.tachFile('pdf', HV); assert.deepStrictEqual([r.them, r.trang.tongTrang, r.trang.hong], [3, 3, []]);
+  });
+
+  await kt('PDF dài: đọc từng đợt 50 trang, câu vắt qua hai đợt được tách lại trọn; hết lượt giữa chừng làm tiếp được', async () => {
+    const tr = {}; for (let n = 1; n <= 60; n++) tr[n] = n === 51 ? 'Đoạn hai của câu 50.' : 'Câu ' + n + '. Chủ đề số ' + n + '\nGiải ' + n + '.';
+    for (let i = 0; i < 7; i++) hangTra.push(chepGia(tr, 60)); hangTra.push(429);
+    const r = await K.tachFile('pdf', HV); assert.deepStrictEqual([r.them, r.loi.ma], [0, 'HET_LUOT']);
+    for (let i = 0; i < 3; i++) hangTra.push(chepGia(tr, 60)); hangTra.push(tachGia);
+    const r2 = await K.tachFile('pdf', HV, null, r.dongDo);
+    assert.deepStrictEqual([r2.them, r2.loi.ma, r2.trang.den, r2.trang.tongTrang], [49, 'CON_TRANG', 50, 60]);
+    hangTra.push(chepGia(tr, 60), chepGia(tr, 60), tachGia);
+    const r3 = await K.tachFile('pdf', HV, null, r2.dongDo); assert.deepStrictEqual([r3.them, r3.boTrung, r3.loi, r3.trang.den], [10, 0, null, 60]);
+    assert.equal(theo(K.danhSach(HV), 'Chủ đề số 50').dapAn, 'Giải 50.\nĐoạn hai của câu 50.');
+  });
+
+  await kt('PDF: chọn khoảng trang thì chỉ đọc khoảng đó, nhắc câu cuối có thể bị cắt; khoảng sai thì từ chối', async () => {
+    const tr = { 3: 'Câu 3. Ba', 4: 'Câu 4. Bốn' };
+    hangTra.push(chepGia(tr, 9), tachGia);
+    const r = await K.tachFile('pdf', HV, null, 0, { tuTrang: 3, denTrang: 4 });
+    assert.deepStrictEqual([r.them, r.loi, r.trang], [2, null, { tu: 3, den: 4, tongTrang: 9, hong: [] }]);
+    assert.deepStrictEqual(K.danhSach(HV).map((c) => c.canDoiChieu.some((x) => /cắt ở trang 4/.test(x))), [false, true]);
+    for (const k of [{ tuTrang: 5, denTrang: 4 }, { tuTrang: 20, denTrang: 21 }]) await assert.rejects(K.tachFile('pdf', HV, null, 0, k), (e) => e.ma === 'THIEU_DU_LIEU');
+    await assert.rejects(K.tachFile('pdf', HV, null, 0, { tuTrang: 1, denTrang: 60 }), (e) => e.ma === 'QUA_DAI');
+  });
+
+  await kt('Ảnh trắc nghiệm: đáp án khoanh trên giấy bị nhắc có thể là bài làm, chữ đánh dấu không lọt vào lựa chọn', async () => {
+    hangTra.push({ chep: 'TONG_TRANG: 1\n===TRANG 1===\nCâu 1. Chọn màu\nA. Đỏ\nB. Xanh [được đánh dấu]' },
+      { cau: [C({ dong: 2, cauHoi: 'Câu 1. Chọn màu', luaChon: ['A. Đỏ', 'B. Xanh [được đánh dấu]'], dapAn: 1, trichDapAn: 'B. Xanh [được đánh dấu]' })] });
+    await K.tachFile('anh1', HV); const c = K.danhSach(HV)[0];
+    assert.equal(daGoi[0].kem.mimeType, 'image/png'); assert.deepStrictEqual([c.luaChon, c.dapAn, c.canDoiChieu.length], [['Đỏ', 'Xanh'], 1, 2]); assert.ok(/có thể là bài làm/.test(c.canDoiChieu[1]));
+    T('trang', 'trang.png', 'hv', 'image/png', 'x'); hangTra.push({ chep: 'TONG_TRANG: 1\n===TRANG 1===\n' }); await assert.rejects(K.tachFile('trang', HV).then((r) => { if (r.loi) throw r.loi; }), (e) => e.ma === 'KHONG_CO_CHU');
+  });
+
+  await kt('Tìm đáp án dùng cả bản chép của PDF trong 02, ghi đúng trang và báo PDF đọc dở', async () => {
+    hangTra.push(chepGia({ 1: 'Nhóm tham khảo gồm bạn bè' }, 8), { cau: [] }); await K.tachFile('pdf', HV, null, 0, { tuTrang: 1, denTrang: 2 });
+    await tach4(); const c = theo(K.danhSach(HV), 'xã hội');
+    hangTra.push(() => { const ma = /\[(T\d+)\] b\.pdf · Trang 1/.exec(daGoi[daGoi.length - 1].noiDung)[1]; return { cau: [{ ma: 'C1', timThay: true, dapAn: 'Bạn bè', trich: [{ doan: ma, cau: 'Nhóm tham khảo gồm bạn bè' }] }] }; });
+    const r = await K.timDapAn([c.id]); assert.deepStrictEqual(r.fileKhongDoc, ['b.pdf (mới đọc 2/8 trang)']);
+    assert.deepStrictEqual(theo(K.danhSach(HV), 'xã hội').trich[0], { tenFile: 'b.pdf', phan: 'Trang 1', cau: 'Nhóm tham khảo gồm bạn bè' });
+  });
+
+  /* ---------- Tải file lên (SPEC 3.6) ---------- */
+  const TL = (ten, nd, type) => new File([nd], ten, { type: type || '' }), mdCau = 'Câu 1. Một\nGiải một.';
+  const trong = (ten) => Object.values(tep).filter((t) => thuMuc[t.cha].ten === ten && !t.rac);
+  K._datThuNhoAnh(async (f) => ({ bytes: new Uint8Array(Buffer.concat([Buffer.from([255, 216, 255]), Buffer.from(f.name)])), rong: 1200, cao: 1600 }));
+
+  await kt('Tải lên, lưu vào 02: vào đúng thư mục môn, tách luôn; cùng nội dung thì dùng lại, khác nội dung thì thêm (2)', async () => {
+    hangTra.push(tachGia); const tien = [];
+    const r = await K.taiLen({ monId: HV, cach: '02', taiLieu: [{ files: [TL('đề.md', mdCau)] }] }, (t) => tien.push(t.buoc));
+    assert.deepStrictEqual([r.ketQua[0].them, r.ketQua[0].ten, r.ketQua[0].daCo, r.ketQua[0].tam, r.chuaLam], [1, 'đề.md', false, false, []]); assert.deepStrictEqual(tien, ['chuan-bi', 'tai-len', 'tach']);
+    const t = tep[r.ketQua[0].fileId]; assert.deepStrictEqual([t.cha, t.mime, t.nd.toString()], ['hv', 'text/markdown', mdCau]);
+    const r2 = await K.taiLen({ monId: HV, cach: '02', chiLuu: true, taiLieu: [{ files: [TL('tên khác.md', mdCau)] }, { files: [TL('ĐỀ.md', 'khác')] }] });
+    assert.deepStrictEqual(r2.ketQua.map((x) => [x.fileId === t.id, x.daCo, x.ten]), [[true, true, 'đề.md'], [false, false, 'ĐỀ (2).md']]); assert.equal(daGoi.length, 1, 'chỉ lưu thì không gọi Gemini');
+  });
+
+  await kt('Tải lên: thư mục môn chưa có thì tạo; khác dấu, hoa thường vẫn nhận ra', async () => {
+    const d = JSON.parse(tep.dl.nd); d.mon['kinh-te-vi-mo'] = { ten: 'Kinh tế vĩ mô', _v: 1 }; tep.dl.nd = JSON.stringify(d); await DL.taiLai();
+    const len = () => K.taiLen({ monId: 'kinh-te-vi-mo', cach: '02', chiLuu: true, taiLieu: [{ files: [TL('a.txt', 'x' + Math.random())] }] });
+    await len(); const tm = Object.values(thuMuc).filter((f) => f.cha === 'g02' && f.ten === 'Kinh tế vĩ mô'); assert.equal(tm.length, 1);
+    tm[0].ten = 'KINH TẾ VĨ MÔ'; const r = await len(); assert.equal(tep[r.ketQua[0].fileId].cha, tm[0].id); assert.equal(Object.values(thuMuc).filter((f) => f.cha === 'g02').length, 3);
+  });
+
+  await kt('Chỉ nhập vào web: câu ghi nguồn "tai-len", file tạm và bản chép vào thùng rác; tải lại không sinh câu thứ hai', async () => {
+    const len = () => K.taiLen({ monId: HV, cach: 'tam', taiLieu: [{ ten: 'Đề giữa kỳ', files: [TL('1.jpg', 'a'), TL('2.png', 'b')] }] });
+    hangTra.push(chepGia({ 1: 'Câu 1. Một', 2: 'Giải một.' }, 2), tachGia);
+    const r = (await len()).ketQua[0]; assert.deepStrictEqual([r.ten, r.them, r.loi, r.tam], ['Đề giữa kỳ.pdf', 1, null, false]);
+    const t = tep[r.fileId]; assert.ok(t.rac); assert.equal(thuMuc[t.cha].ten, 'Tải lên tạm'); assert.equal(chuDaDoc().length, 0); assert.ok(daGoi[0].kem.mimeType === 'application/pdf');
+    const c = K.danhSach(HV)[0]; assert.deepStrictEqual([c.nguonNhap.loai, c.nguonNhap.tenFile, c.thuMuc, c.dapAn], ['tai-len', 'Đề giữa kỳ.pdf', null, 'Giải một.']);
+    await K.sua(c.id, { cauHoi: 'Một đã sửa', dapAn: 'khác' });
+    hangTra.push(chepGia({ 1: 'Câu 1. Một', 2: 'Giải một.' }, 2), tachGia); const r2 = (await len()).ketQua[0]; assert.deepStrictEqual([r2.them, r2.boTrung], [0, 1]);
+    // Câu từ file tạm không có thư mục: tìm đáp án vẫn vào đúng thư mục môn trong 02.
+    await K.sua(c.id, { dapAn: '' }); hangTra.push({ cau: [{ ma: 'C1', timThay: false }] }); assert.deepStrictEqual((await K.timDapAn([c.id])).khongThay, [c.id]); assert.ok(daGoi[daGoi.length - 1].noiDung.includes('Chương 2.pptx'));
+  });
+
+  await kt('Chỉ nhập vào web: hỏng giữa chừng thì giữ file tạm để làm tiếp; bỏ dở quá 7 ngày thì tự dọn; chỉ dọn trong chỗ tạm', async () => {
+    const tr = {}; for (let n = 1; n <= 8; n++) tr[n] = 'Câu ' + n + '. Chủ đề số ' + n;
+    hangTra.push(chepGia(tr, 8), 429);
+    const len = (nd) => K.taiLen({ monId: HV, cach: 'tam', taiLieu: [{ files: [TL('x.pdf', '%PDF-1.4 ' + nd)] }, { files: [TL('y.md', mdCau)] }] });
+    const r = await len('a'), k = r.ketQua[0]; assert.deepStrictEqual([r.ketQua.length, k.loi.ma, r.chuaLam], [1, 'HET_LUOT', [2]]); assert.ok(!tep[k.fileId].rac);
+    hangTra.push(chepGia(tr, 8), tachGia); assert.deepStrictEqual((({ them, tam }) => [them, tam])(await K.tachFile(k.fileId, HV, null, k.dongDo)), [8, false]); assert.ok(tep[k.fileId].rac);
+    await assert.rejects(K.tachFile(k.fileId, HV), (e) => e.ma === 'KHONG_TIM_THAY');
+    hangTra.push(429); const b = (await len('b')).ketQua[0]; assert.ok(b.fileId && b.dongDo && !tep[b.fileId].rac);
+    tep[b.fileId].sua = Date.now() - 8 * 86400000; hangTra.push(tachGia); await K.taiLen({ monId: HV, cach: 'tam', taiLieu: [{ files: [TL('y.md', mdCau)] }] }); assert.ok(tep[b.fileId].rac);
+    for (const id of ['cau', 'dl', 'bimat']) await assert.rejects(K.boTam(id), (e) => e.ma === 'NGOAI_THU_VIEN');
+  });
+
+  await kt('Tải lên mất mạng sau khi máy chủ đã lưu: tải lại dùng đúng file đó, không có bản thứ hai', async () => {
+    matMang = 'khayTaiLen'; const len = () => K.taiLen({ monId: HV, cach: '02', taiLieu: [{ files: [TL('đề.md', mdCau)] }, { files: [TL('z.md', 'z')] }] });
+    const r = await len(); assert.deepStrictEqual([r.ketQua[0].loi.ma, r.ketQua[0].fileId, r.chuaLam], ['MAT_KET_NOI', null, [2]]);
+    hangTra.push(tachGia, { cau: [] }); const r2 = await len(); assert.deepStrictEqual([r2.ketQua[0].daCo, r2.ketQua[0].them], [true, 1]); assert.equal(Object.values(tep).filter((t) => t.ten.startsWith('đề')).length, 1);
+  });
+
+  await kt('Tải lên: một tài liệu hỏng không chặn tài liệu sau; máy chủ tự kiểm, không tin tên file', async () => {
+    hangTra.push(tachGia);
+    const r = await K.taiLen({ monId: HV, cach: '02', taiLieu: [{ files: [TL('giả.pdf', 'không phải pdf')] }, { files: [TL('cũ.doc', 'x')] }, { files: [TL('a.jpg', 'a'), TL('b.pdf', '%PDF')] }, { files: [TL('utf16.txt', Buffer.from('chữ', 'utf16le'))] }, { files: [TL('đề.md', mdCau)] }] });
+    assert.deepStrictEqual(r.ketQua.map((x) => x.loi && x.loi.ma), ['SAI_DINH_DANG', 'SAI_DINH_DANG', 'SAI_DINH_DANG', 'SAI_DINH_DANG', null]); assert.equal(daLenh.filter((l) => l === 'khayTaiLen').length, 3);
+    const g = (o) => API.khayTaiLen(Object.assign({ monId: HV, cach: '02', ten: 'a.md', noiDung: 'eA==' }, o)), ma = (m) => (e) => e.ma === m;
+    await assert.rejects(g({ ten: 'a.exe' }), ma('SAI_DINH_DANG')); await assert.rejects(g({ ten: 'constructor' }), ma('SAI_DINH_DANG')); await assert.rejects(g({ cach: 'x' }), ma('THIEU_DU_LIEU'));
+    await assert.rejects(g({ monId: 'la' }), ma('KHONG_TIM_THAY')); await assert.rejects(g({ noiDung: '***' }), ma('SAI_DINH_DANG')); await assert.rejects(g({ noiDung: 'A'.repeat(21 * 1024 * 1024) }), ma('QUA_DAI'));
+    assert.equal((await g({ ten: '../..\\Khác/a\n.md' })).ten, 'Khác a .md'); assert.equal((await g({ ten: 'x'.repeat(300) + '.MD', noiDung: 'eHk=' })).ten.length, 120);
+  });
+
+  await kt('Xem trước file: nhận đúng loại, lý do từng file không nhận, tối đa 20 file, bỏ file ẩn; chưa gửi gì', async () => {
+    const nang = { name: 'to.pdf', size: 16 * 1024 * 1024 }, x = K.xemFile([TL('.DS_Store', 'x'), TL('a.HEIC', 'x'), TL('b.pdf', 'x'), TL('c.docx', 'x'), TL('d.json', 'x'), TL('e.ppt', 'x'), TL('f.mp4', 'x'), TL('g.txt', ''), nang, { name: 'to.md', size: 3e6 }, TL('image', 'x', 'image/jpeg')]);
+    assert.deepStrictEqual(x.map((o) => [o.loai, !!o.loi]), [['anh', false], ['pdf', false], ['van-ban', false], ['soan-san', false], [null, true], [null, true], ['van-ban', true], ['pdf', true], ['van-ban', true], ['anh', false]]);
+    assert.ok(/\.pptx hoặc PDF/.test(x[4].loi) && /15 MB.*Drive/.test(x[7].loi) && /2 MB/.test(x[8].loi));
+    assert.equal(K.xemFile(Array.from({ length: 22 }, (_, i) => TL(i + '.jpg', 'x'))).filter((o) => o.loi).length, 2); assert.equal(daLenh.filter((l) => l === 'khayTaiLen').length, 0);
+  });
+
+  await kt('Gộp ảnh thành PDF: đúng số trang, bảng vị trí trỏ đúng từng phần, giữ nguyên dữ liệu ảnh', async () => {
+    await K.taiLen({ monId: HV, cach: '02', chiLuu: true, taiLieu: [{ files: ['a.jpg', 'b.jpg', 'c.jpg'].map((n) => TL(n, n)) }] });
+    const t = trong('Hành vi khách hàng').filter((x) => /^Ảnh chụp .*\.pdf$/.test(x.ten))[0], s = t.nd.toString('latin1');
+    const bang = +/startxref\n(\d+)/.exec(s)[1]; assert.equal(s.slice(bang, bang + 4), 'xref');
+    const vt = s.slice(bang).match(/\d{10} 00000 n/g).map((v) => +v.slice(0, 10)); assert.equal(vt.length, 11); vt.forEach((v, i) => assert.ok(s.slice(v).startsWith((i + 1) + ' 0 obj')));
+    assert.equal(ctx.demTrangPdf_(coDau(t.nd)), 3); ['a.jpg', 'b.jpg', 'c.jpg'].reduce((truoc, n) => { const i = s.indexOf('\xff\xd8\xff' + n); assert.ok(i > truoc); return i; }, 0);
   });
 
   console.log('Đạt ' + dem + ' kiểm thử nhập tài liệu');
