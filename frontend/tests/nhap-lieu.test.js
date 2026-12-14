@@ -247,11 +247,20 @@ async function kt(ten, fn) {
   await kt('Duyệt: vào Học đủ trường, câu thiếu đáp án ở lại khay và không chặn câu khác', async () => {
     await K.tachFile('kho', ANH);
     const r = await K.duyet(K.danhSach(ANH).map((c) => c.id));
-    assert.deepStrictEqual([r.cauHoiIds.length, r.loi.map((l) => l.thongBao)], [3, ['Chưa nhập đáp án.', 'Chưa chọn đáp án đúng.']]);
+    assert.deepStrictEqual([r.cauHoiIds.length, r.daCo, r.loi.map((l) => l.thongBao)], [3, [], ['Chưa nhập đáp án.', 'Chưa chọn đáp án đúng.']]);
     assert.equal(K.danhSach(ANH).length, 2); assert.equal(DL.cauHocCuaMon(ANH, true).length, 3);
     const c = web()[r.cauHoiIds[2]];
     assert.deepStrictEqual([c.dapAn, c.boiCanh, c.nhom, c.thuTuNhom, c.nguon, c.nguonDapAn, c.nguonNhap.maCau, c.nguonNhap.fileId, !!c.nguonNhap.nhapLuc, c.daHoc], [0, 'Đoạn đọc', 'Bài 1', 3, 'on-thi', 'file', 'q3', 'kho', true, false]);
     assert.equal(web().c1.lanLam.length, 1, 'câu cũ giữ nguyên');
+  });
+
+  await kt('Mất mạng sau khi máy chủ đã lưu câu vào Học: duyệt lại báo đúng câu mới và câu đã có sẵn', async () => {
+    await K.tachFile('kho', ANH);
+    const a = theo(K.danhSach(ANH), 'Which').id, b = theo(K.danhSach(ANH), 'bond').id;
+    matMang = 'luuLuot'; await assert.rejects(K.duyet([a]), (e) => e.ma === 'MAT_KET_NOI');
+    const truoc = Object.keys(web()).length, r = await K.duyet([a, b]);
+    assert.deepStrictEqual([r.cauHoiIds.length, r.daCo, r.loi], [1, [a], []]);
+    assert.equal(Object.keys(web()).length, truoc + 1); assert.equal(K.danhSach(ANH).length, 3);
   });
 
   await kt('Duyệt lại câu đã học ở máy khác không xóa tiến độ; xóa câu Học rồi thì nhập lại được', async () => {

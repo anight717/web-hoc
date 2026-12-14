@@ -521,16 +521,16 @@
 
   /**
    * Người dùng duyệt: đưa câu từ khay vào kho Học. Câu chưa có đáp án thì ở lại khay, không chặn câu khác.
-   * Trả Promise { cauHoiIds, loi: [{ id, cauHoi, thongBao }] }.
+   * Trả Promise { cauHoiIds, daCo, loi: [{ id, cauHoi, thongBao }] }; daCo: id câu khay đã có sẵn trong Học từ trước, chỉ gỡ khỏi khay.
    */
   function duyetKhay(ids) {
     if (!ids || !ids.length) return Promise.reject(new Error('Chưa chọn câu nào.'));
     // Đọc bản mới nhất trước: câu có thể vừa được duyệt, đã học hoặc vừa sửa ở máy khác.
     return Promise.all([taiLai(), taiKhay()]).then(function () {
-      var web = canDuLieu().cauHoi || {}, tt = [], vao = [], goKhay = [], loi = [];
+      var web = canDuLieu().cauHoi || {}, tt = [], vao = [], daCo = [], goKhay = [], loi = [];
       KH.filter(function (c) { return ids.indexOf(c.id) >= 0; }).forEach(function (c) {
         var id = idCauTuKhay(c);
-        if (web[id]) { goKhay.push(c.id); return; }
+        if (web[id]) { daCo.push(c.id); goKhay.push(c.id); return; }
         var r = chuanHoaCauHoc(Object.assign({}, c, { nguon: c.nguonCau || 'tu-them' }));
         if (r.loi) { loi.push({ id: c.id, cauHoi: c.cauHoi, thongBao: r.loi }); return; }
         r.cau.nguonNhap = Object.assign({}, c.nguonNhap, { nhapLuc: new Date().toISOString() });
@@ -538,7 +538,7 @@
         tt.push(API().ThaoTac.set('cauHoi/' + id, cauHocMoi(r.cau)));
         vao.push(id); goKhay.push(c.id);
       });
-      var kq = { cauHoiIds: vao, loi: loi };
+      var kq = { cauHoiIds: vao, daCo: daCo, loi: loi };
       return (tt.length ? luu(tt) : Promise.resolve()).then(function () {
         if (!goKhay.length) return kq;
         // Câu đã vào Học rồi: dọn khay hỏng thì dsKhay vẫn giấu câu đó, không báo lỗi.

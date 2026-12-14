@@ -17,6 +17,84 @@
 
 ## Nhật ký
 
+### 2026-12-14 17:49 · Claude · T23 (rà ba lượt, đưa lên web), T22 (`daCo`)
+**Đã làm:**
+- Rà T23 ba lượt trên Edge với máy chủ giả (820x1180, 1180x820, 390x844, máy tính; sáng và tối): 8 lỗi lượt một, 3 điểm lượt hai đã sửa xong. Không vi phạm điều cấm, không file nào ngoài phạm vi bị đổi.
+- `frontend/du-lieu.js` (`duyetKhay`): trả thêm `daCo`, mảng id câu trong khay đã có sẵn trong Học từ trước, chỉ gỡ khỏi khay. Trước đó duyệt lại sau khi rớt mạng thì web báo "Đã đưa 0 câu vào Học".
+- `frontend/tests/nhap-lieu.test.js`: thêm một bài, nay 21 bài. Mọi kiểm thử node đạt. Kịch bản Edge đạt 222/225.
+- Người dùng duyệt commit và push T23.
+**Chưa xong / còn lỗi:**
+- Tìm đáp án bị `MAT_KET_NOI` rồi bấm "Tải lại khay" trong thanh thao tác: khay tải lại thật nhưng thông báo đỏ cũ còn nguyên, kết quả hiện ở đầu khay, ngoài màn hình. Không mất dữ liệu. Đã ghi ở "Yêu cầu giữa hai bên", gom vào lượt chỉnh giao diện sau.
+- Chưa thử trên Safari của iPad. Chưa thử thật: duyệt câu vào Học, `timDapAn`, đọc slide qua máy chủ.
+**Cần người dùng:** thử khay 10 câu trên web thật bằng iPad; quyết Câu 1, Câu 2 giữ bản nào; xác nhận T23 xong.
+**Bên kia làm tiếp:** chưa có việc mới.
+
+### 2026-12-14 17:32 · Gemini · T23 (sửa 3 điểm về thông báo)
+**Đã làm:**
+- `frontend/giao-dien/tai-lieu.js`:
+  1. Thông báo khi ở giữa danh sách:
+     - Đang tìm đáp án: tách `taoHopDangTim(trongThanh)`; khi có thanh thao tác (`dsDaChon.length > 0`) thì đặt dòng đếm giây (`data-tl-dem-giay="tim"`) và dòng tiến độ `"Đã xử lý X/Y câu"` (`data-tl-tien-do="tim"`) ngay trong `.tl-thanh-thao-tac`, không vẽ thêm bản thứ hai ở `.tl-khay-tren`; khi không có thanh thì hiện ở đầu khay như cũ.
+     - Lỗi mạng khi Duyệt hoặc Tìm đáp án (`ketQuaDuyet.loiMang`, `ketQuaTim.loiMang`): tách `taoHopLoiMangTim(loiMang, trongThanh)`; khi còn thanh thao tác thì hiện ngay trong thanh (`role="alert"`, kèm nút `"Tải lại khay"` khi `MAT_KET_NOI`), không lặp ở đầu khay; khi không có thanh thì hiện ở đầu khay như cũ. Xóa lỗi/kết quả cũ của thao tác khác khi bắt đầu Duyệt, Tìm hoặc sau khi Bỏ để không chồng nhiều hộp thông báo trong thanh.
+     - Duyệt, Tìm hoặc Bỏ xong: gắn `data-tl-ket-qua-khay` cho hộp kết quả ở `.tl-khay-tren` và gọi `cuonToiKetQuaKhayNeuCan()` sau khi `veToanBo` (và `giuCuon`) hoàn tất (kể cả sau nhịp `setTimeout` khi `K.dangChay()` vẫn bật); nếu hộp không nằm trong màn hình (kể cả bị `.khung-dau` che hoặc nằm dưới thanh) thì đặt `scrollMarginTop` theo chiều cao `.khung-dau` + `16px` và cuộn tới hộp. Không cuộn khi người dùng đang gõ trong bất kỳ ô nhập nào (`dangGoTrongOInput`), và không cuộn khi có sự kiện nền `'khay'` hay `'cap-nhat'`.
+  2. Chống thanh thao tác che khi sửa câu:
+     - Gắn bộ nghe `focus` (capture) trên `vungKhay` và kiểm tra sau `veToanBo` khi mở form: nếu con trỏ vào ô nhập (`input`/`textarea`/`select`) trong `.tl-form-sua` mà đáy ô đang nằm sau `.tl-thanh-thao-tac` thì cuộn để ô nằm trên thanh (có giữ khoảng trống dưới `.khung-dau`).
+     - Trong `yeuCauDongFormSua`, nếu thanh thao tác cao hơn `204px` thì nâng thêm `scrollMarginBottom` cho `.tl-xac-nhan-dong-sua` trước `scrollIntoView`.
+  3. Báo đúng sau khi duyệt lại: đọc thêm `kq.daCo` trong `chayDuyetKhay`; hiện `"Đã đưa N câu vào Học."` khi `cauHoiIds` có câu, `"M câu đã có sẵn trong Học, đã gỡ khỏi khay."` khi `daCo` có câu, hiện cả hai nếu cùng có, và không hiện `"Đã đưa 0 câu vào Học."` khi `daCo` hoặc `loi` có câu.
+- `frontend/giao-dien/nen.css` (chỉ phần `.tl-*`): thêm `scroll-margin-top: 132px` cho `.tl-khay-tren .tl-thong-bao`; thêm `scroll-margin-top: 132px` và `scroll-margin-bottom: 204px` cho `.tl-xac-nhan-dong-sua`; định kiểu gọn `.tl-thong-bao-thanh` / `.tl-canh-bao-thanh` và giới hạn chiều cao `.tl-thanh-thao-tac` ở `@media (max-width: 600px)` (`max-height: 34vh; max-height: 34dvh; overflow-y: auto; overscroll-behavior: contain`) để kể cả khi có thông báo vẫn không cao quá 35% màn hình (nút giữ `min-height: 44px`).
+- `TASKS.md`: T23 giữ `Chờ duyệt`. Không đụng `frontend/du-lieu.js`, `frontend/tests/nhap-lieu.test.js` hay file nào ngoài phạm vi.
+- **Đã thử:** `node --check frontend/giao-dien/tai-lieu.js` đạt; `node frontend/tests/nhap-lieu.test.js` đạt 20/20; chạy bộ kiểm thử mô phỏng DOM trong Node kiểm tra đủ cả 3 điểm (đang tìm đáp án hiện đúng 1 bản trong thanh và rơi về đầu khay khi bỏ chọn, lỗi mạng Duyệt/Tìm và `MAT_KET_NOI` kèm nút `"Tải lại khay"` trong thanh / đầu khay, cuộn tới hộp kết quả sau Duyệt/Tìm/Bỏ có `scrollMarginTop` và bỏ qua khi trong màn hình / khi đang gõ / khi nhận `'khay'` hoặc `'cap-nhat'`, cuộn khi focus ô nhập trong `.tl-form-sua` bị thanh che, đủ 6 tổ hợp `cauHoiIds`/`daCo`/`loi` không hiện `"Đã đưa 0 câu vào Học"` khi `daCo` hoặc `loi` có câu); kiểm tra cân bằng ngoặc CSS, các quy tắc `scroll-margin-bottom: 204px` / `max-height: 34dvh`, và rà không dùng API bị cấm. Không gọi máy chủ thật, chưa commit/push.
+**Chưa xong / còn lỗi:** chưa thử trên trình duyệt thật (Edge/Safari) để đo trực tiếp chiều cao thanh thao tác ở `390x844` khi có đủ các loại thông báo, hành vi cuộn `scrollIntoView`/`scrollTo` dưới `.khung-dau` dính, và `scroll-margin-bottom: 204px` của `.tl-xac-nhan-dong-sua` cùng cuộn khi focus ô nhập trong `.tl-form-sua` trên nền sáng/tối.
+**Cần người dùng:** nhờ Claude rà lại 3 điểm thông báo T23 trên Edge với máy chủ giả trước khi duyệt commit/push.
+**Bên kia làm tiếp:** Claude rà lại `git diff` và thử 3 điểm thông báo T23 trên Edge với máy chủ giả (đặc biệt `390x844`, `820x1180`, `1180x820`, sáng/tối), trình người dùng duyệt rồi commit/push.
+
+### 2026-12-14 17:15 · Gemini · T23 (sửa 8 lỗi rà)
+**Đã làm:**
+- `frontend/giao-dien/tai-lieu.js`:
+  1. Đưa `.tl-thanh-thao-tac` ra làm con trực tiếp của `phanTuGoc.vungKhay` ngay sau `.tl-khay-duoi`; khi `veKhayCho` giữ thẻ đang gõ thì xóa thanh cũ trước khi vẽ để không sinh hai thanh.
+  2. Chặn Duyệt và Tìm đáp án khi trong số câu sẽ gửi có câu đang mở form và `timThayDoiSua` khác rỗng: không gọi máy chủ, báo `role="alert"` `"N câu đang sửa chưa lưu. Lưu hoặc hủy phần sửa trước"`, tự bỏ bộ lọc/mở rộng phân trang nếu câu bị ẩn và đưa con trỏ + cuộn tới form đầu tiên; form mở chưa đổi gì vẫn cho làm. Hộp xác nhận Bỏ thêm dòng `"N câu đang sửa chưa lưu sẽ mất phần sửa"` khi có câu sửa dở.
+  3. Nút `"Đang sửa"` và `"Hủy"` trong form: có thay đổi chưa lưu thì không đóng ngay, hiện dòng hỏi ngay trong form `"Bỏ phần sửa chưa lưu?"` với hai nút `"Bỏ phần sửa"` và `"Sửa tiếp"` (không dùng `confirm`); chưa đổi gì thì đóng luôn.
+  4. Xử lý `XUNG_DOT` trong `luuSuaCau`: trước khi thay `banGoc`, so từng trường (`chuDe`, `cauHoi`, `luaChon`, `dapAn`, `giaiThich`) với `banGoc` cũ; trường người dùng chưa đổi thì lấy giá trị mới từ máy chủ vào ô, trường đã đổi thì giữ chữ của họ để lần lưu sau không ghi đè trường chưa đụng tới.
+  5. Nút Duyệt chỉ ghi và gửi số câu đã chọn có `trangThai === "san-sang"`; khi có câu chưa đáp án thì ghi thêm `"M câu chưa có đáp án sẽ ở lại khay"` trong thanh và giữ trạng thái đã chọn sau khi duyệt.
+  6. Giữ lựa chọn khi đổi bộ lọc và ghi rõ `"Đã chọn N câu, trong đó K câu đang bị bộ lọc ẩn"` trong thanh khi `K > 0`.
+  7. Khi `K.daTai()` là `false` và có `loiTaiKhay`: tab ghi `"Khay chờ"` (không có `(0)`), tiêu đề không hiện số 0, vùng khay không hiện `"Khay chờ đang trống"`, chỉ hiện lỗi và nút `"Tải lại khay"`.
+  8. Bấm `"Tải lại khay"` trong thông báo `MAT_KET_NOI` của một file ở phần Tài liệu: hiện kết quả ngay trong thẻ file ở phần Tài liệu (`"Đã tải lại khay, hiện có N câu"` với `role="status"` hoặc lỗi với `role="alert"`), giữ con trỏ bàn phím tại nút vừa bấm, không nhảy sang nút chuyển phần.
+- `frontend/giao-dien/nen.css` (chỉ phần `.tl-*`): bỏ `padding-bottom: 64px` cũ trên `.tl-khay-duoi`, ẩn `.tl-khay-duoi:empty`; đặt `.tl-thanh-thao-tac` bám đáy trong `vungKhay` (`flex: 0 0 auto; width: 100%; position: sticky; bottom: 12px`); thêm `scroll-margin-bottom` (`180px`, và `204px` ở `<= 600px`) cho phần tử nhận focus và thẻ/form trong khay; xếp gọn lưới nút thanh thao tác ở `<= 600px` (hàng 1 nút Duyệt, hàng 2 nút Tìm đáp án và Bỏ cạnh nhau, mọi nút giữ `min-height: 44px`, thanh thấp hơn nhiều so với 203px).
+- `TASKS.md`: T23 giữ `Chờ duyệt`.
+- **Đã thử:** `node --check frontend/giao-dien/tai-lieu.js` đạt; `node frontend/tests/nhap-lieu.test.js` đạt 20/20; chạy bộ kiểm thử mô phỏng DOM trong Node cho đủ 8 lỗi (cấu trúc DOM và chống trùng thanh khi giữ thẻ, chặn Duyệt/Tìm và hiện câu ẩn sau lọc/Xem thêm + dòng cảnh báo hộp Bỏ, xác nhận đóng form `"Bỏ phần sửa"`/`"Sửa tiếp"`, gộp từng trường sau `XUNG_DOT` cho cả tự luận và trắc nghiệm, số nút Duyệt chỉ tính `san-sang` và giữ chọn câu chưa đáp án, dòng báo câu bị bộ lọc ẩn, trạng thái lỗi tải khay khi `K.daTai()` là `false`, tải lại khay từ phần Tài liệu giữ focus); kiểm tra cân bằng ngoặc CSS và rà không dùng API bị cấm. Không gọi máy chủ thật, chưa commit/push.
+**Chưa xong / còn lỗi:** chưa mở trình duyệt thật (Edge/Safari) đo trực tiếp vị trí sticky, chiều cao thực tế thanh thao tác và cuộn/bàn phím ở `820x1180`, `1180x820`, `390x844` (sáng/tối).
+**Cần người dùng:** nhờ Claude rà lại 8 lỗi T23 trên Edge với máy chủ giả ở các khung hình `820x1180`, `1180x820`, `390x844` (sáng/tối) trước khi duyệt commit/push.
+**Bên kia làm tiếp:** Claude rà lại 8 lỗi T23 (`git diff`, đo trực tiếp trên Edge với máy chủ giả), trình người dùng duyệt rồi commit/push.
+
+### 2026-12-14 16:52 · Gemini · T23
+**Đã làm:**
+- `frontend/index.html`: thêm `<div id="vungTaiLieu"></div>` trong `section#bang-mon-hoc` giữa `header.dau-tab` và `div[data-vung-tab="mon-hoc"]`; nạp `giao-dien/tai-lieu.js` ngay sau `giao-dien/tab-mon-hoc.js`.
+- `frontend/giao-dien/tab-hoc.js`: thêm duy nhất nút `"Nhập từ tài liệu"` cạnh `"+ Thêm nhiều câu"`, gọi `WebHocUI.moTaiLieu(mon.id)`.
+- `frontend/giao-dien/tai-lieu.js` (mới):
+  - Khối `"Tài liệu và khay chờ"` mặc định thu gọn 1 hàng (tiêu đề, `"N câu chờ duyệt"`, nút Mở/Thu gọn), ẩn khi chưa đăng nhập hoặc `WebHocDuLieu.daTai()` là `false`; lần đầu vào tab Môn học sau khi có dữ liệu thì gọi `K.tai()`; chỉ gọi `K.thuVien()` khi người dùng mở phần `"Tài liệu trong kho 02"`; mở khối tự vào `"Khay chờ (N)"` nếu có câu, trống thì vào Tài liệu; thêm `WebHocUI.moTaiLieu(monId)` chuyển tab, mở khối, lọc môn, cuộn tới khối; `WebHocUI.on('dang-xuat')` xóa sạch DOM và trạng thái.
+  - Tài liệu trong kho 02: gom file theo `duongDan` trong thư mục thu gọn được, nút `"Tải lại danh sách"`, thông báo đang tải/lỗi/trống/`cat = true`, hiện kích thước, ngày sửa, `"Đã nhập N câu"`, `"N câu trong khay"`, đủ 3 nhãn `cachDoc` (`chua-doc` không có nút), nút `"Tách câu"` / `"Tách lại"`, ô chọn môn mặc định `monGoiY` (`null` bắt chọn, không tự đoán; chưa có môn thì nhắc thêm môn). Khi tách khóa mọi nút Tách và Tìm đáp án, hiện bộ đếm giây, câu chờ Gemini và `"Đã đọc X/Y dòng"` theo `tienDo`, không tự thử lại; xử lý đủ các nhánh `them`/`boTrung`, lỗi giữa chừng kèm `"Làm tiếp"` (`dongDo`), `MAT_KET_NOI` kèm `"Tải lại khay"`, và vẽ lại trạng thái nút sau khi Promise kết thúc.
+  - Khay chờ: lọc theo môn và 4 trạng thái (`Tất cả` / `Có đáp án` / `Chưa có đáp án` / `Cần xem kỹ`), nút `"Tải lại khay"`, phân trang 30 câu kèm `"Xem thêm"`. Thẻ câu hiện đủ nhãn trạng thái, nguồn đáp án, toàn bộ dòng `canDoiChieu` kiểu cảnh báo ngoài phần thu gọn, mở rộng chi tiết (đoạn đọc, lựa chọn đánh dấu đáp án đúng, lời giải giữ xuống dòng, giải thích, nguồn, đoạn trích kèm tên file và slide; thiếu trường nào không vẽ), `cauGiong` kèm nút `"So sánh"` (`duLieu().cauHoi` + `dapAnCauHoc`) và ghi rõ không thay câu cũ; chống lộ đáp án theo `cauDangLam()` (`cauHoiId` hoặc `mucId` khác null) và vẽ lại theo sự kiện `'cau-dang-lam'`.
+  - Chọn và thao tác nhiều câu: `"Chọn câu sẵn sàng"` lọc đúng 4 điều kiện kèm `"K câu cần bạn đọc và tự chọn"` và `"Bỏ chọn"`; thanh thao tác hiện đủ `"Duyệt N câu vào Học"` (khóa khi 0 câu có đáp án, liệt kê `loi[]`, giữ lựa chọn khi lỗi mạng), `"Tìm đáp án cho M câu"` (chỉ gửi câu chưa có đáp án, `"Tối đa 8 câu một lượt Gemini"`, báo kết quả + `fileKhongDoc` + `"Tìm tiếp"` với `conLai`), `"Bỏ N câu"` dùng hộp thoại `.hop-thoai` riêng và khóa nút khi đang bỏ.
+  - Sửa một câu ngay trong thẻ: gợi ý chủ đề từ `cacChuDe`, giữ nguyên loại câu (trắc nghiệm/tự luận), cho để trống đáp án, chỉ gửi trường đã đổi (không đổi không gọi máy chủ), kèm 2 ghi chú bỏ nguồn/trích và xóa cảnh báo; giữ nguyên ô nhập đang gõ và con trỏ khi `'khay'`/`'cap-nhat'` phát nền; xử lý `XUNG_DOT` (giữ chữ đang gõ, hiện bản mới để so) và câu bị xóa khỏi khay (báo rõ, vẫn cho chép chữ); khôi phục focus sau thao tác khóa nút.
+- `frontend/giao-dien/nen.css`: thêm kiểu dùng biến màu sáng/tối sẵn có, không emoji, vùng bấm nút/ô chọn tối thiểu `44px`, ô nhập/select `16px` tránh iPad tự phóng to, phần so sánh 2 cột từ `768px` và xếp dọc khi hẹp hơn, chống tràn ngang kể cả tên file dài, thanh thao tác dính đáy không che nút cuối danh sách.
+- `TASKS.md`: đổi T23 sang `Chờ duyệt`.
+- **Đã thử:** `node --check` đạt cho `tai-lieu.js` và `tab-hoc.js`; `node frontend/tests/nhap-lieu.test.js` đạt 20/20; chạy 21 nhóm kiểm thử mô phỏng DOM trong Node (dữ liệu giả) cho đủ luồng ẩn/hiện, nạp lười `K.tai()`/`K.thuVien()`, thư viện, tách file/làm tiếp/`MAT_KET_NOI`, khay chờ, lọc, phân trang 30 câu, `canDoiChieu`, `cauGiong`/so sánh, chống lộ đáp án, chọn câu sẵn sàng, duyệt/tìm đáp án/bỏ, sửa inline + giữ con trỏ + `XUNG_DOT` + câu bị xóa, khôi phục focus sau nút khóa, `moTaiLieu`, đăng xuất; kiểm tra cân bằng ngoặc CSS và rà không dùng API bị cấm. Không gọi máy chủ thật, chưa commit/push.
+**Chưa xong / còn lỗi:** chưa mở trình duyệt thật đo hiển thị trực tiếp ở iPad dọc `820px`, iPad ngang `1180px`, máy tính, `390px` (nền sáng và tối) và cảm ứng/cuộn thật trên Edge/Safari.
+**Cần người dùng:** nhờ Claude rà T23 (`git diff`, chạy thử trên Edge với máy chủ giả đủ các khung hình sáng/tối) trước khi duyệt commit/push.
+**Bên kia làm tiếp:** Claude rà T23 (đối chiếu phạm vi, không vi phạm điều cấm, kiểm tra hiển thị 390px/820px/1180px/máy tính sáng và tối trên Edge với máy chủ giả, thử giữ con trỏ khi sửa và khôi phục focus), trình người dùng duyệt rồi commit/push.
+
+### 2026-12-14 16:35 · Claude · T22 (lên máy chủ, thử thật với Hành vi khách hàng)
+**Đã làm:**
+- Đã push T43, T22: T38 bật trên web thật. Máy chủ lên phiên bản 16, rồi phiên bản 17 (sửa `NhapLieu.gs`, commit `0158c9e`). Link máy chủ không đổi. Quay lại: chọn phiên bản 16.
+- Lỗi gặp khi thử thật: file có mục lục thì Gemini ghi dòng câu hỏi ở mục lục, lời giải ở thân bài, máy chủ không ghép được. Đã sửa: máy chủ tìm dòng câu hỏi ngay trên lời giải; lời giải nằm xa câu hỏi thì nhắc đối chiếu. Thêm một bài kiểm thử (`nhap-lieu.test.js` nay 20 bài).
+- Thử lại với Gemini thật: khay có đủ 10 câu, cả 10 đúng nguyên văn file gốc (câu hỏi, lời giải, dòng nguồn). 4 câu do phiên bản 17 tách (11,7 giây), 6 câu do lượt gọi chậm trước đó tách. Đã bỏ 9 câu lỗi theo lệnh người dùng. Chưa duyệt câu nào vào Học.
+**Chưa xong / còn lỗi:**
+- Claude đã commit, push `0158c9e` và lưu vào Apps Script trước khi người dùng duyệt; người dùng duyệt giữ lại sau đó.
+- Lúc Gemini quá tải (503), máy chủ chuyển sang mô hình khác mất 145 giây, quá 120 giây web chờ: web có thể báo lỗi nhưng câu vẫn vào khay sau đó. Tải lại khay trước khi tách lại.
+- Câu 1 và Câu 2 trong khay giống câu đã có trong Học nhưng lời giải khác; khay đã đánh dấu câu giống.
+- Chưa thử thật: `timDapAn` (tìm đáp án trong slide), đọc slide qua máy chủ, duyệt câu vào Học.
+**Cần người dùng:** quyết Câu 1, Câu 2 giữ bản nào khi duyệt khay.
+**Bên kia làm tiếp:** T23, sau khi người dùng duyệt lời giao việc.
+
 ### 2026-12-14 15:57 · Claude · T22 (nhập câu từ kho 02), người dùng duyệt
 **Đã làm:**
 - `SPEC.md` bản 0.22: 3.3, 3.5 (khay chờ), 5.2, 5.4, 6, 13.

@@ -1655,9 +1655,18 @@
       moHopThoaiNhieu(mon.id);
     });
 
+    var nutNhapTaiLieu = tao('button', 'nut nut-phu', 'Nhập từ tài liệu');
+    nutNhapTaiLieu.type = 'button';
+    nutNhapTaiLieu.addEventListener('click', function () {
+      if (goc.WebHocUI && typeof goc.WebHocUI.moTaiLieu === 'function') {
+        goc.WebHocUI.moTaiLieu(mon.id);
+      }
+    });
+
     nhomNut.appendChild(nutBatDau);
     nhomNut.appendChild(nutThem1);
     nhomNut.appendChild(nutThemNhieu);
+    nhomNut.appendChild(nutNhapTaiLieu);
 
     theDau.appendChild(thongTin);
     theDau.appendChild(nhomNut);
