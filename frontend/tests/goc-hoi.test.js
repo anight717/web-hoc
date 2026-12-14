@@ -226,6 +226,23 @@ async function kt(ten, fn) {
     assert.equal(cuoiTin().traLoi, 'lộ');
   });
 
+  await kt('"Chưa hiểu vì sao sai" theo mã câu: làm câu khác ở tab kia thì tab này không hỏi nhầm', async () => {
+    tra.moBan = () => ban(); tra.xemBan = banXong('ba phần');
+    const SAI = { phanTram: 40, saiBanChat: false };
+    const L = DL.batDauLuotHoc('mon'); L.cauHienTai();
+    const maHoc = DL.cauDangLam().ma;
+    L.traLoi({ traLoi: 'x', chacChan: 'chac', cham: SAI });
+    la([G.coTheHoiViSaoSai(maHoc), G.coTheHoiViSaoSai('khác'), G.coTheHoiViSaoSai(null), G.coTheHoiViSaoSai()], [true, false, false, true]);
+    const LL = DL.batDauLamLai('l1'); await LL.cauHienTai();
+    const maLL = DL.cauDangLam().ma;
+    await LL.traLoi({ traLoi: 'y', cham: SAI });
+    la([G.coTheHoiViSaoSai(maHoc), G.coTheHoiViSaoSai(maLL)], [false, true]);
+    assert.throws(() => G.hoiViSaoSai(maHoc), /Chỉ dùng/); await yen();
+    la([dem('moBan'), G.tin().length], [0, 0], 'không tốn lần bàn');
+    G.hoiViSaoSai(maLL); await tua(5);
+    la([dem('moBan'), cuoi('moBan').baiSai.traLoi, cuoiTin().mucId], [1, 'y', 'm1']);
+  });
+
   await kt('Tải lại trang: lượt dở vẫn tính và vẫn nhận Đỏ được; "Làm lại" thì không', async () => {
     let L = DL.batDauLuotHoc('mon'); L.cauHienTai();
     const ma = DL.cauDangLam().ma;

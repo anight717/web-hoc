@@ -201,6 +201,7 @@
                 <path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5 7.8 7.8 0 0 1-3.4-.8L4 20l1.4-4.5a7.5 7.5 0 1 1 14.6-4Z"></path>
               </svg>
               <span>Góc hỏi</span>
+              <span id="soThuMoiTab" class="so-thu-moi-tab" hidden></span>
             </button>
           </div>
         </div>
@@ -378,19 +379,9 @@
           <header class="dau-tab">
             <span class="nhan-muc-nho">Trao đổi &amp; hộp thư</span>
             <h2 class="tieu-de-tab">Góc hỏi</h2>
-            <p class="mo-ta-tab">Hỏi nhanh với Gemini trong bối cảnh bài học hoặc gửi câu hỏi sâu sang hộp thư Claude.</p>
+            <p class="mo-ta-tab">Hỏi đáp với Gemini và Claude trong bối cảnh bài học, cho hai bên bàn câu khó hoặc xem hộp thư Claude.</p>
           </header>
-          <div data-vung-tab="goc-hoi">
-            <div class="khung-cho">
-              <span class="bieu-tuong-cho" aria-hidden="true">
-                <svg class="bieu-tuong" viewBox="0 0 24 24">
-                  <path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5 7.8 7.8 0 0 1-3.4-.8L4 20l1.4-4.5a7.5 7.5 0 1 1 14.6-4Z"></path>
-                </svg>
-              </span>
-              <h3 class="tieu-de-cho">Khung Góc hỏi đã sẵn sàng</h3>
-              <p class="chu-cho">Khung hỏi đáp Gemini và hộp thư phản hồi từ Claude sẽ được dựng ở bước tiếp theo.</p>
-            </div>
-          </div>
+          <div data-vung-tab="goc-hoi"></div>
         </section>
 
       </div>
@@ -427,11 +418,12 @@
   <!-- ===================== Vùng thông báo nổi ===================== -->
   <div id="vungThongBao" class="vung-thong-bao" aria-live="polite" aria-atomic="true"></div>
 
-  <!-- Nạp đúng thứ tự bắt buộc: config.js → thuat-toan.js → api.js → du-lieu.js → khung.js → các tab -->
+  <!-- Nạp đúng thứ tự bắt buộc: config.js → thuat-toan.js → api.js → du-lieu.js → goc-hoi.js → khung.js → các tab -->
   <script src="config.js"></script>
   <script src="thuat-toan.js"></script>
   <script src="api.js"></script>
   <script src="du-lieu.js"></script>
+  <script src="goc-hoi.js"></script>
   <script src="giao-dien/khung.js"></script>
   <script src="giao-dien/tab-tong-quat.js"></script>
   <script src="giao-dien/tab-hoc.js"></script>
@@ -439,5 +431,6 @@
   <script src="giao-dien/tab-so-loi.js"></script>
   <script src="giao-dien/tab-rep.js"></script>
   <script src="giao-dien/tab-mon-hoc.js"></script>
+  <script src="giao-dien/tab-goc-hoi.js"></script>
 </body>
 </html>

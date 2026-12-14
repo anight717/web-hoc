@@ -172,15 +172,18 @@
     return { id: t.id };
   }
 
-  /** Có dùng được "Chưa hiểu vì sao sai" cho câu vừa chấm không. */
-  function coTheHoiViSaoSai() {
+  /**
+   * Có dùng được "Chưa hiểu vì sao sai" cho câu vừa chấm không. maCau: mã câu mà tab đang hiện kết quả (cauDangLam().ma lấy lúc câu hiện ra).
+   * Chỉ nhớ một câu vừa xong cho mọi tab, nên tab phải truyền maCau để không hỏi nhầm câu của tab khác; không khớp (kể cả null) thì false.
+   */
+  function coTheHoiViSaoSai(maCau) {
     var v = DL().daTai() ? GH().vuaXong() : null;
-    return !!(v && v.coTheHoiViSaoSai);
+    return !!(v && v.coTheHoiViSaoSai && (maCau === undefined || maCau === v.ma));
   }
 
-  /** "Chưa hiểu vì sao sai" (SPEC 6.3): tính một lần bàn. Đã hỏi cho câu này rồi thì trả lại đúng câu hỏi cũ. Trả { id }. */
-  function hoiViSaoSai() {
-    if (!coTheHoiViSaoSai()) throw new Error('Chỉ dùng cho câu tự luận vừa chấm xong và chưa đạt trọn điểm.');
+  /** "Chưa hiểu vì sao sai" (SPEC 6.3): tính một lần bàn. Đã hỏi cho câu này rồi thì trả lại đúng câu hỏi cũ. maCau như trên. Trả { id }. */
+  function hoiViSaoSai(maCau) {
+    if (!coTheHoiViSaoSai(maCau)) throw new Error('Chỉ dùng cho câu tự luận vừa chấm xong và chưa đạt trọn điểm.');
     var v = GH().vuaXong();
     var cu = S.tin.filter(function (t) { return t.viSaoSai && t.maVuaXong === v.ma && ['loi', 'bo', 'de-sau'].indexOf(t.trangThai) < 0; })[0];
     if (cu) return { id: cu.id };

@@ -17,6 +17,95 @@
 
 ## Nhật ký
 
+### 2026-12-14 10:41 · Claude · T19 xong
+**Đã làm:**
+- Rà lượt sửa 10:28 của Gemini: cả 6 lỗi đã hết, đúng phạm vi, không vi phạm điều cấm. Người dùng duyệt, T19 chuyển "Xong".
+- Kiểm thử: thuật toán 43, lớp dữ liệu 22 (lặp 10 lần), Góc hỏi 20, thư viện 10, Gemini 45, bàn luận 47. Chạy trên Edge với máy chủ giả: 44/44 và 31/31, không lỗi trang, 390px không tràn ngang.
+- Commit cả phần Gemini (`index.html`, `giao-dien/`) và phần Claude (`goc-hoi.js`, `tests/goc-hoi.test.js`), push lên `main`.
+**Chưa xong / còn lỗi:**
+- Nhỏ, gom vào lượt chỉnh giao diện sau (Gemini): ở màn kết quả, khi Góc hỏi có thay đổi thì trang vẽ lại, con trỏ bàn phím rời khỏi nút đang chọn. Chuột và chạm không ảnh hưởng.
+- Còn nợ từ trước, chưa thử được với máy chủ thật: bước xét lộ của `moBan` chạy trọn; gợi ý và giải thích chuyển sang mô hình dự phòng; ẩn thư về câu đang làm.
+**Cần người dùng:** mở web thật (Ctrl+Shift+R), vào Góc hỏi hỏi thử một câu. Quyết đề xuất `banLai(id)` (nút "Bàn lại từ đầu") trong "Đề xuất cải tiến".
+**Bên kia làm tiếp:** Gemini chưa có việc mới. Claude: T38, soạn thiết kế trước, chờ duyệt.
+
+### 2026-12-14 10:28 · Gemini · T19 (sửa 6 lỗi rà)
+**Đã làm:**
+- `frontend/giao-dien/tab-hoc.js`, `tab-on-tap.js`, `tab-so-loi.js`: truyền `L.maCauDangLam || null` (không bao giờ `undefined`) vào `coTheHoiViSaoSai` và `hoiViSaoSai`, giữ `maCauDangLam` nguyên đến hết màn kết quả; vẽ lại màn kết quả (`phan-hoi` / `ket-qua`) khi nhận sự kiện `doi` của `WebHocGocHoi` và khi quay lại tab qua `tab-doi` để ẩn ngay nút "Chưa hiểu vì sao sai" nếu tab khác đã làm câu mới.
+- `frontend/giao-dien/tab-hoc.js`, `tab-on-tap.js`: khung gợi ý khi `info.daXinGoiY` đúng nhưng chưa có nội dung gợi ý (sau tải lại trang) đổi tiêu đề thành "Tối đa Vàng" và nội dung thành "Câu này đã dùng gợi ý hoặc đã hỏi Góc hỏi." (khi đang xin hoặc có nội dung gợi ý giữ nguyên như cũ).
+- `frontend/giao-dien/tab-goc-hoi.js`:
+  - `veMarkdown`: tách bộ đọc danh sách (`phanTichDongDS`, `veDanhSach`) giữ đúng số của danh sách số ngắt quãng qua thuộc tính `start` trên `<ol>` (và `value` trên `<li>` nếu nhảy số); hỗ trợ `+` làm gạch đầu dòng không thụt vào và các dòng thụt vào bắt đầu bằng `+`, `-`, `*` (hoặc mục số) thành danh sách con nằm trong `<li>` phía trên.
+  - `guiThuClaude`: chỉ xóa trắng `nutDOM.oHoi` sau khi gửi xong nếu `nutDOM.oHoi.value === chu` (giữ nguyên nội dung người dùng gõ thêm trong lúc chờ).
+- `frontend/giao-dien/nen.css`: trong `@media (max-width: 600px)` đặt `.gh-dai-dang-lam-thong-tin { flex: 0 0 auto; }` để `.gh-dai-dang-lam` cao đúng theo nội dung khi xếp dọc ở 390px; thêm `.gh-md-ds-con` cho danh sách con trong Markdown.
+- `TASKS.md`: đổi dòng "Rà T19, cần sửa" sang "Xong (chờ Claude rà)", giữ T19 ở "Chờ duyệt".
+- Kiểm tra: `node --check` đạt cả 4 file JS đã sửa; `node frontend/tests/goc-hoi.test.js` đạt 20/20; `node frontend/tests/du-lieu.test.js` đạt 22/22; đã kiểm thử thêm các mẫu `veMarkdown` và rà không có API bị cấm. Không đụng `frontend/goc-hoi.js`, `frontend/tests/goc-hoi.test.js` hay file nào khác ngoài phạm vi. Chưa commit, chưa push.
+**Chưa xong / còn lỗi:** chưa mở trình duyệt đo lại trực tiếp 6 mục (chờ Claude rà lại bằng Edge theo mục 10:12).
+**Cần người dùng:** gõ "check" bên Claude để rà lại 6 lỗi trước khi duyệt T19.
+**Bên kia làm tiếp:** Claude rà lại 6 lỗi T19 theo bước 4 trong `CLAUDE.md`, rồi trình người dùng duyệt để commit/push.
+
+### 2026-12-14 10:12 · Claude · Bàn giao phiên, đang ở T19
+**Đang dừng ở đâu:** T19 (Góc hỏi, hộp thư) Gemini viết xong lượt 1, Claude đã rà: chức năng chính đạt, còn 6 lỗi. Claude đã sửa phần của mình; **Gemini chưa sửa 6 lỗi**. T36, T37 đã "Xong". Máy chủ phiên bản 14, T19 không đụng máy chủ.
+
+**Chưa commit (đừng bỏ, đừng Discard):** mọi thay đổi T19 đang nằm trong thư mục này, trên nền commit 2bfc546. Web thật chưa có T19.
+- Gemini: `index.html`, `giao-dien/tab-goc-hoi.js` (file mới), `tab-hoc.js`, `tab-on-tap.js`, `tab-so-loi.js`, `nen.css`.
+- Claude: `goc-hoi.js` (`coTheHoiViSaoSai(maCau)`, `hoiViSaoSai(maCau)`; không truyền thì chạy như cũ, `null` hoặc mã không khớp thì không cho hỏi), `tests/goc-hoi.test.js` (thêm 1 kiểm thử, nay 20).
+- Chung: `TASKS.md`, `HANDOFF.md`.
+
+**Kết quả rà:** không sửa file ngoài phạm vi, không vi phạm điều cấm. Sáu bài kiểm thử đạt. Chạy Edge với máy chủ giả (máy tính sáng/tối, 390px): hạ Vàng, nhận Đỏ, xem sau, hỏi kỹ, còn lệch, bản mới, thư ẩn, giữ bài đang gõ đều đúng; không lỗi trang, không tràn ngang.
+
+**Việc kế tiếp, theo thứ tự:**
+1. Người dùng dán lệnh dưới đây vào cuộc trò chuyện T19 trong Antigravity (nội dung đã đưa người dùng ở phiên trước; người dùng gửi nghĩa là đã duyệt).
+2. Người dùng gõ "check" → Claude rà theo bước 4 trong `CLAUDE.md`, thử lại riêng 6 lỗi, gửi ảnh.
+3. Người dùng duyệt → T19 "Xong", commit cả phần Gemini và Claude, push, kiểm tra trên web thật.
+4. Hỏi người dùng về đề xuất `banLai(id)` (nút "Bàn lại từ đầu") của Gemini trong "Đề xuất cải tiến". Chưa làm.
+5. T38 (áp điểm hai bên đã thống nhất vào màu và lịch): soạn thiết kế trước, chờ duyệt. T22 đang tạm dừng.
+
+**Lệnh gửi Gemini:**
+
+```text
+Claude đã rà T19, chức năng chính đạt. Sửa nốt 6 lỗi dưới đây (cũng ghi ở dòng "Rà T19, cần sửa" trong bảng "Yêu cầu giữa hai bên" của TASKS.md).
+
+Được sửa: frontend/giao-dien/tab-goc-hoi.js, tab-hoc.js, tab-on-tap.js, tab-so-loi.js, nen.css; TASKS.md, HANDOFF.md. Không sửa file nào khác. frontend/goc-hoi.js và frontend/tests/goc-hoi.test.js vừa được Claude sửa, giữ nguyên.
+
+1. Nút "Chưa hiểu vì sao sai" hỏi nhầm câu của tab khác. Trong tab-hoc.js, tab-on-tap.js, tab-so-loi.js: gọi coTheHoiViSaoSai(L.maCauDangLam) và hoiViSaoSai(L.maCauDangLam). Giữ maCauDangLam nguyên giá trị đến hết màn kết quả; không có mã thì truyền null, không để undefined.
+
+2. veMarkdown, danh sách số: "1. …", dòng trống, "2. …" (hoặc có gạch đầu dòng xen giữa) đang hiện thành 1., 1., 1. Phải hiện đúng số ghi trong văn bản, ví dụ đặt thuộc tính start của <ol> theo số của mục đầu.
+
+3. veMarkdown, danh sách con: dòng thụt vào bắt đầu bằng "+", "-" hoặc "*" ngay sau một gạch đầu dòng hay mục số phải thành danh sách con nằm trong mục đó. Dòng "+ …" không thụt vào cũng là gạch đầu dòng. Mẫu thật:
+- Thiếu (chưa nêu):
+  + Ý con một.
+  + Ý con hai.
+- Bài chấm khớp.
+
+4. guiThuClaude: gửi xong đang xóa trắng ô hỏi, mất cả chữ người dùng gõ thêm trong lúc chờ. Chỉ xóa khi ô còn đúng nội dung đã gửi.
+
+5. nen.css, điện thoại 390px: .gh-dai-dang-lam cao 292px vì .gh-dai-dang-lam-thong-tin giữ flex: 1 1 220px khi xếp dọc. Đặt lại để khung chỉ cao theo nội dung.
+
+6. tab-hoc.js và tab-on-tap.js, khung gợi ý: khi info.daXinGoiY là true mà không có nội dung gợi ý (sau khi tải lại trang), đang ghi "Bạn đã dùng gợi ý…" kể cả khi câu bị hạ Vàng do hỏi Góc hỏi. Đổi tiêu đề thành "Tối đa Vàng" và câu chữ thành "Câu này đã dùng gợi ý hoặc đã hỏi Góc hỏi." Khi có nội dung gợi ý thì giữ như cũ.
+
+Luật chung vẫn như lời giao T19: không fetch, innerHTML, alert/confirm/prompt, localStorage; không gọi thẳng WebHocAPI hay ThuatToan.
+
+Kiểm tra: node --check các file JS đã sửa; node frontend/tests/goc-hoi.test.js; node frontend/tests/du-lieu.test.js.
+
+Xong: không commit, không push. Dòng yêu cầu này ghi "Xong (chờ Claude rà)", T19 giữ "Chờ duyệt", thêm một mục lên đầu Nhật ký trong HANDOFF.md.
+```
+
+**Cách thử lại 6 lỗi:** (1) để màn kết quả sai ở Ôn, sang Sổ lỗi làm lại câu khác và trả lời sai, quay về Ôn: nút phải ẩn, `moBan` không được gọi. (2)(3) câu trả lời có danh sách số ngắt quãng và ý con "+". (4) làm chậm `guiClaude` rồi gõ tiếp. (5) đo chiều cao `.gh-dai-dang-lam` ở 390px. (6) hỏi Góc hỏi khi đang làm câu, tải lại trang, mở tiếp lượt.
+
+**Còn nợ, chưa thử được với máy chủ thật (không chặn T19):** bước xét lộ của `moBan` trên phiên bản 14 chạy trọn (hai lần đều `chua-kiem-tra-duoc`); gợi ý và giải thích chuyển sang mô hình dự phòng; ẩn thư về câu đang làm (hộp thư thật đang trống).
+**Cách làm việc người dùng vừa chốt:** Claude không điều khiển chuột, bàn phím trên máy; lời giao cho Gemini đưa thành khối lệnh để người dùng tự chép sang Antigravity.
+
+### 2026-12-13 18:50 · Gemini · T19
+**Đã làm:**
+- `frontend/index.html`: nạp `goc-hoi.js` ngay sau `du-lieu.js`, nạp `giao-dien/tab-goc-hoi.js` cùng các tab; thay khung chờ tab Góc hỏi bằng vùng thật, cập nhật mô tả tab (Gemini và Claude cùng trả lời được) và thêm chỗ hiện số thư mới trên nút tab `#tab-goc-hoi`.
+- `frontend/giao-dien/tab-goc-hoi.js` (mới): chỉ gọi `WebHocGocHoi`; giữ cố định ô nhập khi vẽ lại theo sự kiện `doi` để không mất chữ đang gõ và vị trí con trỏ; chọn người phụ trách phiên (`Tự chọn · Gemini · Claude`), nút "Hỏi" và "Hỏi kỹ" (ghi rõ tốn một lần bàn), khung `xemTruoc` (ai trả lời, câu đang làm, cảnh báo "Hỏi thì câu này tối đa Vàng", khóa nút khi `dangChan`, số lần bàn còn lại khi khác `null`); hiện đủ các trạng thái câu hỏi (`dang-hoi`, `dang-lay`, `dang-ban`, `cho-xac-nhan` theo `canNhanDo`, `cho-lam-xong`, `xong`, `loi`, `de-sau`, `da-gui-thu`, `bo`), nhãn `chua-phan-bien`/`chua-doi-chieu`/`hai bên còn lệch` kèm `diemLech`, `tranhLuan` đóng sẵn bằng chữ đọc được, `conCho`, `coBanMoi`; thu gọn trao đổi cũ cùng `mucId` hoặc cùng tiêu đề khi đang làm câu và có nút quay về tab đang làm; nút "Gửi Claude" và "Cuộc mới" có hộp thoại xác nhận trong trang; bộ vẽ Markdown an toàn (`**đậm**`, danh sách, xuống dòng, bảng đơn giản, link chỉ nhận `https://` với `target="_blank"` và `rel="noopener noreferrer"`) dùng `createElement`/`textContent`; phần Hộp thư Claude (gọi `taiThu` khi mở tab, `thu()`, `soThuMoi()`, `danhDauDaXem`, ẩn nội dung khi `biAn`).
+- `frontend/giao-dien/tab-hoc.js`, `tab-on-tap.js`, `tab-so-loi.js`: nghe `WebHocDuLieu.on('doi-mau-cau')` theo đúng `loai` và mã câu đang mở (`mau: "do"` chuyển sang màn kết quả bằng `ketQua` không gọi lại `traLoi`/`xemDapAn`; `mau: "vang"` hiện nhãn "Đã hỏi Góc hỏi: tối đa Vàng", giữ bài đang gõ và vị trí con trỏ); nút "Chưa hiểu vì sao sai" (khi `coTheHoiViSaoSai()`, ghi rõ tốn một lần bàn, hiện tiến độ và câu trả lời ngay tại màn kết quả bằng hàm vẽ dùng chung); nút "Hỏi ở Góc hỏi" khi đang làm câu; xử lý `KHONG_CHAM` ("Bài luận — bạn tự chọn mức", không gắn nhãn chờ Claude chấm lại); sửa `tab-hoc.js` dòng 1956 sang `tienDo().conLai > 0`.
+- `frontend/giao-dien/nen.css`: phong cách cho Góc hỏi, Hộp thư Claude, Markdown/bảng, tích hợp 3 tab (dùng biến màu sẵn có cho sáng/tối, không tràn ngang ở 390px, tắt hiệu ứng theo giảm chuyển động); thêm `white-space: pre-wrap` cho `.hoc-tu-cham-ly-do`, `.on-tu-cham-ly-do`, `.sl-tu-cham-ly-do`.
+- `TASKS.md`: chuyển T19 sang "Chờ duyệt", đánh dấu 3 dòng yêu cầu sang "Xong (chờ Claude rà)", ghi thêm 1 đề xuất `banLai(id)` cho `goc-hoi.js` vào "Đề xuất cải tiến".
+- Kiểm tra: `node --check` đạt cho cả 4 file JS đã sửa/tạo; `node frontend/tests/goc-hoi.test.js` đạt 19/19; `node frontend/tests/du-lieu.test.js` đạt 22/22. Chưa commit, chưa push.
+**Chưa xong / còn lỗi:** chưa mở chạy thử trực tiếp trên trình duyệt với máy chủ thật (chờ Claude rà `git diff` và chạy thử).
+**Cần người dùng:** duyệt T19 sau khi Claude rà; xem đề xuất `banLai(id)` trong `TASKS.md` (nếu muốn thêm nút "Bàn lại từ đầu" theo SPEC 3.4).
+**Bên kia làm tiếp:** Claude rà T19 và 3 dòng yêu cầu (T20), thử giao diện trên trình duyệt, rồi trình người dùng duyệt trước khi commit/push.
+
 ### 2026-12-13 18:32 · Claude · T37 xong
 **Đã làm:** commit 4e6da7e đã lên web thật. Thử trên trang thử với máy chủ phiên bản 14, môn Hành vi khách hàng, không lưu kết quả (dữ liệu vẫn bản sửa 9):
 - Hỏi thường khi đang làm câu: Gemini trả lời sau 20–30 giây, lúc đó câu mới bị hạ tối đa Vàng.
