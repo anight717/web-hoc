@@ -17,6 +17,14 @@
 
 ## Nhật ký
 
+### 2026-12-14 12:38 · Claude · T38 thiết kế
+**Đã làm:** người dùng duyệt thiết kế T38.
+- `SPEC.md` bản 0.20: 6.3 (gom tối đa 5 câu, cách áp kết quả), 3.4 (`banCham`), 5.2 (`xemBan` nhận `loai`).
+- `TASKS.md`: T38 "Đang làm", chia hai bước; thêm T43 (Gemini).
+**Chưa xong / còn lỗi:** chưa có code. Lưu ý cho bước 2: `taoThaoTacLuot` cộng số đếm vào ngày hôm nay, không dùng lại được khi áp điểm.
+**Cần người dùng:** duyệt bước 1 (máy chủ) trước khi commit và cập nhật Apps Script.
+**Bên kia làm tiếp:** Gemini chưa có việc; T43 chờ T38 bước 2.
+
 ### 2026-12-14 12:19 · Claude · T42 xong
 **Đã làm:** người dùng duyệt trước, kiểm thử đạt thì commit và push.
 - `frontend/du-lieu.js` (`_gocHoi.boiCanhCuaMuc`, `boiCanhCuaCauHoc`) trả `{ monId, mucId, cauHoiId, boiCanh }`; `frontend/goc-hoi.js` (`chonBoiCanh`) nhận nguyên. Gọi `hoi()` hoặc `guiClaude()` kèm `mucId` hay `cauHoiId` nay gửi đủ môn, tiêu đề, đáp án gốc.

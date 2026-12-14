@@ -63,7 +63,8 @@
 | T40 | Lớp dữ liệu nút "Bàn lại từ đầu" (SPEC 3.4 bản 0.19): `banLai(id)`, cờ `coTheBanLai`, `banLaiTu` trong `tin()` + kiểm thử. Người dùng cho làm trước T38 (14/12) | Claude | Xong | T19 |
 | T41 | Nút "Bàn lại từ đầu" trong tab Góc hỏi: hiện theo `coTheBanLai`, ghi rõ tốn một lần bàn, gọi `banLai(id)`; thẻ có `banLaiTu` ghi là bàn lại | Gemini | Xong | T40 |
 | T42 | Sửa lỗi của T37: `hoi()`, `guiClaude()` kèm `mucId` hoặc `cauHoiId` phải gửi đủ môn và nội dung mục (`du-lieu.js`, `goc-hoi.js`) + kiểm thử. Người dùng cho làm trước T38 (14/12) | Claude | Xong | T37 |
-| T38 | Áp điểm hai bên đã thống nhất vào màu và lịch (SPEC 6.3): gom câu cần bàn theo lượt, tính lại lượt mới nhất, mục đã có lượt mới hơn thì chỉ ghi nhận xét + kiểm thử. Trước T38 web chỉ hiện điểm và nhận xét | Claude | Chờ | T19 |
+| T38 | Áp điểm hai bên đã thống nhất vào màu và lịch (SPEC 6.3 bản 0.20; người dùng duyệt thiết kế 14/12). Bước 1: máy chủ giữ kết quả chấm quá 6 giờ (`banCham`, SPEC 3.4) + kiểm thử, lên phiên bản 15. Bước 2: `thuat-toan.js`, `du-lieu.js`, `goc-hoi.js`, `api.js` + kiểm thử, chưa bật. Trước khi bật, web chỉ dùng điểm tạm và gửi thư | Claude | Đang làm | T19 |
+| T43 | Giao diện chấm lại: chỗ xem mục nào đổi màu, hai điểm và căn cứ khi còn lệch, nút chọn điểm; bật T38 | Gemini | Chờ | T38 |
 
 ## Giai đoạn 2 (chưa mở)
 

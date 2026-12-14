@@ -1,6 +1,6 @@
 # SPEC — Web học
 
-> Bản 0.19 · 14/12/2026 · Claude soạn, chờ người dùng duyệt. (0.3: luật chia phiên lịch [Ôn] mục 7; nguyên tắc rà chéo mục 2. 0.4: lượt Học 4.11–4.13, sửa/xóa câu Học, `giaiThichAI`. 0.5: đề xuất cải tiến chéo mục 2. 0.6: nguồn dữ liệu mục 3.3; đề xuất trong mọi lần trao đổi mục 2. 0.7: lượt Ôn 4.11, 4.12, 6.5, sổ lỗi `hoiLai`. 0.8: Sổ lỗi 4.10 — đóng lỗi, làm lại, `saiGi`, `loaiLoi`. 0.9: Rep 4.15, trường `rep`. 0.10: Góc hỏi 6.2; Claude và Gemini bàn với nhau 6.6, kho câu đã thống nhất 3.4, phiếu một lần 5.1. 0.11: chấm theo ý và theo dạng bài 6.3, hỗ trợ ngữ pháp tiếng Anh 6.2, soát câu tính toán 6.5. 0.12: người dùng chỉ định người trả lời 6.2, 6.6; gợi ý trắc nghiệm 6.1; gửi kèm đoạn đọc 6.3, 6.5. 0.13: chi tiết một lần bàn 6.6, kho 3.4, lệnh `moBan`/`xemBan`/`banLuan` 5.2. 0.14: nhật ký gọi Gemini kèm lý do lỗi 5.2, 5.4; ghi rõ khi giải thích chưa tra cứu nguồn 6.4; không tra Google, giải thích dùng mô hình nhẹ trước 6, 6.4. 0.15: Claude tìm web khi bàn 6.6; giờ có lại lượt Gemini 6. 0.16: "Chưa hiểu vì sao sai" 6.3, 6.6. 0.17: mô hình dự phòng cho gợi ý, Góc hỏi, giải thích 6. 0.18: lớp dữ liệu Góc hỏi `goc-hoi.js` mục 2, cách tính câu đang làm và "Xem sau khi trả lời xong" 6.2. 0.19: chi tiết nút "Bàn lại từ đầu" 3.4.)
+> Bản 0.20 · 14/12/2026 · Claude soạn, chờ người dùng duyệt. (0.3: luật chia phiên lịch [Ôn] mục 7; nguyên tắc rà chéo mục 2. 0.4: lượt Học 4.11–4.13, sửa/xóa câu Học, `giaiThichAI`. 0.5: đề xuất cải tiến chéo mục 2. 0.6: nguồn dữ liệu mục 3.3; đề xuất trong mọi lần trao đổi mục 2. 0.7: lượt Ôn 4.11, 4.12, 6.5, sổ lỗi `hoiLai`. 0.8: Sổ lỗi 4.10 — đóng lỗi, làm lại, `saiGi`, `loaiLoi`. 0.9: Rep 4.15, trường `rep`. 0.10: Góc hỏi 6.2; Claude và Gemini bàn với nhau 6.6, kho câu đã thống nhất 3.4, phiếu một lần 5.1. 0.11: chấm theo ý và theo dạng bài 6.3, hỗ trợ ngữ pháp tiếng Anh 6.2, soát câu tính toán 6.5. 0.12: người dùng chỉ định người trả lời 6.2, 6.6; gợi ý trắc nghiệm 6.1; gửi kèm đoạn đọc 6.3, 6.5. 0.13: chi tiết một lần bàn 6.6, kho 3.4, lệnh `moBan`/`xemBan`/`banLuan` 5.2. 0.14: nhật ký gọi Gemini kèm lý do lỗi 5.2, 5.4; ghi rõ khi giải thích chưa tra cứu nguồn 6.4; không tra Google, giải thích dùng mô hình nhẹ trước 6, 6.4. 0.15: Claude tìm web khi bàn 6.6; giờ có lại lượt Gemini 6. 0.16: "Chưa hiểu vì sao sai" 6.3, 6.6. 0.17: mô hình dự phòng cho gợi ý, Góc hỏi, giải thích 6. 0.18: lớp dữ liệu Góc hỏi `goc-hoi.js` mục 2, cách tính câu đang làm và "Xem sau khi trả lời xong" 6.2. 0.19: chi tiết nút "Bàn lại từ đầu" 3.4. 0.20: áp điểm hai bên thống nhất vào màu và lịch 6.3; giữ kết quả chấm quá 6 giờ 3.4.)
 > Đây là luật chung của repo. Khi code, TASKS.md, HANDOFF.md hay lời dặn trong chat mâu thuẫn với file này thì **file này đúng**. Muốn đổi logic thì sửa SPEC.md trước, người dùng duyệt, rồi mới sửa code.
 
 ---
@@ -219,7 +219,8 @@ Câu Claude và Gemini đã bàn xong, giữ lại để lần sau không phải
 - Mỗi bản ghi: `{ id, loai ("hoi"·"cham"), monId, mucId, dauMuc, cauHoi, baiLam, loaiLuot, traLoi, diemLech, thongNhat (true·false), dungLaiDuoc (true·false), phienBanQuyTac, taoLuc, soLanDung }`. `dauMuc` là dấu nội dung của mục lúc bàn; `baiLam` (chỉ loại "cham") là câu trả lời của người học; `traLoi` của loại "cham" là điểm và nhận xét.
 - Dùng lại khi cùng môn và câu hỏi **cùng ý** (không cần trùng chữ). Loại "cham" chỉ dùng lại khi cùng mục và **câu trả lời của người học cũng cùng ý** *(người dùng chốt 12/12/2026)*. Phân vân thì không dùng lại. Câu chưa thống nhất được thì lưu để xem, không dùng lại.
 - `dungLaiDuoc: false` khi người dùng đã bàn lại câu đó, hoặc câu hỏi nối tiếp cuộc trò chuyện mà đọc riêng không đủ nghĩa.
-- Không lưu: câu một bên trả lời, câu trả lời đã viết dè dặt vì người học đang làm câu.
+- **`banCham`** *(người dùng chốt 14/12/2026)*: mảng thứ hai trong file, giữ nguyên kết quả từng lần bàn chấm điểm `{ maBan, luc, ketQua, dungLai }`, kể cả câu còn lệch và câu chỉ Claude chấm được. Dùng để trả lại khi bộ nhớ tạm 6 giờ đã hết, không dùng để tìm câu cùng ý. Giữ 100 lần gần nhất, tối đa 30 ngày.
+- Không lưu vào `cau`: câu một bên trả lời, câu trả lời đã viết dè dặt vì người học đang làm câu.
 - Máy chủ tự tạo file này cạnh `hop-thu-claude.json` ở lần lưu đầu tiên.
 - Bản ghi hết giá trị dùng lại khi mục liên quan bị sửa nội dung, hoặc khi phần quy tắc chung liên quan đã đổi.
 - Web ghi rõ "Dùng lại câu đã thống nhất ngày …", kèm nút "Bàn lại từ đầu".
@@ -421,7 +422,7 @@ Chạy trong lớp dữ liệu (`du-lieu.js`, `thuat-toan.js`); giao diện ch�
 | `hoiGemini` | Góc hỏi tự do (6.2); tự chọn mức xử lý (6.6); nhận `chiDinh` (`"gemini"`·`"claude"`·trống) |
 | `moBan` | Mở một lần bàn Claude – Gemini, hoặc để Claude trả lời một mình (`chiDinh: "claude"`): tìm trong kho, kiểm tra giới hạn, cấp phiếu, kích hoạt tác vụ Claude (6.6). Có `baiSai` thì là "Chưa hiểu vì sao sai" (6.3). Web tự đặt `maBan`; gửi lại cùng `maBan` không mở lần mới |
 | `banLuan` | Tác vụ Claude gửi bài và nhận bài Gemini; xác thực bằng **phiếu**, không dùng mã bí mật |
-| `xemBan` | Web hỏi tiến độ và lấy kết quả một lần bàn; trả kèm số lần bàn còn lại. `dongYLo: true` khi người dùng đồng ý xem câu trả lời có lộ đáp án |
+| `xemBan` | Web hỏi tiến độ và lấy kết quả một lần bàn; trả kèm số lần bàn còn lại. `dongYLo: true` khi người dùng đồng ý xem câu trả lời có lộ đáp án. `loai: "cham"`: bộ nhớ tạm hết hạn thì lấy từ `banCham` (3.4) |
 | `chamGemini` | Chấm tự luận (6.3) |
 | `raCauGemini` | Soạn câu theo cấp hoặc câu trắc nghiệm (6.5) |
 | `soanGiaiThich` | Soạn giải thích hai tầng (6.4) |
@@ -529,9 +530,23 @@ Gemini API **gói miễn phí**, chỉ gọi qua máy chủ. Mô hình suy nghĩ
   - `saiBanChat: true` (hiểu sai).
   - `doKho "kho"` hoặc `doTinCay < 0,6`.
   - Gemini lỗi hoặc hết lượt hoàn toàn.
-- **Gom theo lượt:** mọi câu cần bàn trong một lượt được gửi **một lần** khi kết thúc lượt, không gửi từng câu. Trước khi đo được một lần gom tốn bao nhiêu (T36), mỗi câu trong lần gom vẫn tính là một lần bàn vào giới hạn 6.6.
+- **Gom theo lượt** *(người dùng chốt 14/12/2026)*: gửi **một lần** khi kết thúc lượt Học hoặc phần Ôn, **tối đa 5 câu**, mỗi câu tính là một lần bàn vào giới hạn 6.6.
+  - Ưu tiên: "Không đồng ý điểm" → sai bản chất → khó hoặc kém chắc → Gemini không chấm được.
+  - Lần hỏi lại chỉ gửi khi đổi được kết quả (Ôn: câu Cấp 1 hỏi ngay sau Đỏ; Học: lần hai chưa đạt), hoặc khi người dùng bấm "Không đồng ý điểm".
+  - Câu dư, hết giới hạn hoặc lỗi → giữ điểm tạm, gửi thư "cham-lai".
 - Trong lúc chờ Claude: dùng điểm Gemini tạm (nếu có) để xếp lịch, gắn nhãn "Chờ Claude rà". Gemini không chấm được thì người dùng tự đối chiếu và chọn mức (`nguoiCham "tu-cham"`).
-- Claude chấm lại: nếu lượt đó vẫn là lượt mới nhất của mục → tính lại lượt theo thuật toán với kết quả của Claude (`nguoiCham "claude"`). Nếu mục đã có lượt mới hơn → chỉ ghi nhận xét vào sổ lỗi, không đổi lịch.
+- **Áp kết quả bàn** *(người dùng chốt 14/12/2026, T38)*:
+  - *Thống nhất, cùng màu:* cập nhật điểm và nhận xét, không đổi lịch.
+  - *Thống nhất, khác màu:* tính lại màu, cấp, bậc, hệ số, ngày ôn từ trạng thái của mục **trước lượt**, theo **ngày đã làm**. Gợi ý vẫn giới hạn tối đa Vàng (4.1).
+  - *Vẫn lệch:* giữ điểm tạm, hiện điểm và căn cứ từng bên; người dùng chọn bên nào thì áp điểm bên đó.
+  - *Chỉ Claude chấm được:* áp điểm Claude (`nguoiCham "claude"`), ghi "chưa được Gemini đối chiếu".
+  - *Mục đã có lượt mới hơn:* chỉ ghi nhận xét, không đổi màu hay lịch. Mục đang nằm trong lượt làm dở: chờ xong lượt mới xét.
+  - *Xuống Đỏ ở Cấp 3–4 mà trong lượt chưa hỏi câu Cấp 1:* lùi về Cấp 2, khoảng 1 ngày.
+  - *Học:* câu đã học xong mà bị hạ dưới 70% hoặc sai bản chất → giữ mục, đổi màu. Câu chưa xong mà được nâng đạt → học xong, tạo mục ôn.
+  - *Sổ lỗi (chỉ lượt Ôn):* lên Xanh → đóng lỗi đang mở của mục. Từ Xanh xuống → mở lại lỗi mà lượt đó đã đóng, hoặc thêm lỗi mới. Lỗi đã đóng bằng "Làm lại" thì giữ đóng.
+  - *Số đếm của ngày đã làm* sửa theo màu mới. Hệ số môn đã tính không tính lại.
+  - Thông tin chờ (mã lần bàn, trạng thái trước lượt) lưu trong `webhoc-data.json` để đổi thiết bị vẫn nhận được; áp xong thì xóa.
+  - Chỉ bật khi giao diện đã có chỗ xem kết quả và chọn điểm (T43).
 - **"Chưa hiểu vì sao sai"** *(người dùng chốt 13/12/2026)*: nút ở kết quả chấm tự luận. Bấm thì hai bên bàn (6.6): máy chủ gửi nguyên văn câu trả lời của người học và bài chấm cho cả hai; Claude phân tích, Gemini phản biện; trả về **một** lời giải thích ba phần: sai ở đâu, vì sao sai, hiểu đúng là thế nào.
   - Không chấm lại, không đổi điểm, màu hay lịch. Thấy bài chấm sai thì nói rõ và nhắc nút "Không đồng ý điểm".
   - Tính một lần bàn. Không tìm trong kho 3.4 và không lưu vào kho, vì chỉ đúng với một bài làm.
