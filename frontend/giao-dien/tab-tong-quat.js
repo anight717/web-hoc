@@ -181,6 +181,58 @@
     }
   }
 
+  /* ===================== Phần 0: Dải thông báo Chấm lại (T43) ===================== */
+
+  function veDaiThongBaoChamLai() {
+    if (!goc.WebHocGocHoi || typeof goc.WebHocGocHoi.dsChamLai !== 'function') return null;
+    var ds = goc.WebHocGocHoi.dsChamLai();
+    if (!Array.isArray(ds) || !ds.length) return null;
+
+    var soChoChon = 0;
+    var soXong = 0;
+    var soDoiMau = 0;
+
+    ds.forEach(function (m) {
+      if (!m) return;
+      if (m.trangThai === 'cho-chon') {
+        soChoChon += 1;
+      } else if (m.trangThai === 'xong') {
+        soXong += 1;
+        if (m.doiMau) soDoiMau += 1;
+      }
+    });
+
+    if (soChoChon === 0 && soXong === 0) return null;
+
+    var cacPhan = [];
+    if (soChoChon > 0) {
+      cacPhan.push(soChoChon + ' mục chờ bạn chọn điểm');
+    }
+    if (soXong > 0) {
+      cacPhan.push(soXong + ' mục đã chấm lại, ' + soDoiMau + ' mục đổi màu');
+    }
+
+    var dai = tao('div', 'tq-dai-cham-lai' + (soChoChon > 0 ? ' cho-chon' : ''));
+    dai.setAttribute('role', 'status');
+
+    var noiDung = tao('div', 'tq-dai-cham-lai-noi-dung');
+    noiDung.appendChild(tao('span', 'tq-dai-cham-lai-nhan', 'Chấm lại'));
+    noiDung.appendChild(tao('span', 'tq-dai-cham-lai-chu', cacPhan.join(' · ')));
+
+    var nutXem = tao('button', 'nut nut-chinh tq-nut-xem-cham-lai', 'Xem');
+    nutXem.type = 'button';
+    nutXem.addEventListener('click', function () {
+      chuyenTab('goc-hoi');
+      if (goc.WebHocUI && typeof goc.WebHocUI.cuonToiChamLai === 'function') {
+        goc.WebHocUI.cuonToiChamLai();
+      }
+    });
+
+    dai.appendChild(noiDung);
+    dai.appendChild(nutXem);
+    return dai;
+  }
+
   /* ===================== Phần 1: Lịch thi ===================== */
 
   function vePhanLichThi() {
@@ -859,6 +911,12 @@
     dsMon.forEach(function (m) { monTheoId[m.id] = m; });
     var nhip14 = goc.WebHocDuLieu.nhipOn(14);
     var ngayHomNay = layNgayHomNay(nhip14);
+
+    // 0. Dải thông báo Chấm lại (nếu có mục chờ chọn điểm hoặc đã có kết quả)
+    var daiChamLai = veDaiThongBaoChamLai();
+    if (daiChamLai) {
+      boCuc.appendChild(daiChamLai);
+    }
 
     // Thứ tự chuẩn từ trên xuống (T14, SPEC 10.1):
     // 1. Lịch thi

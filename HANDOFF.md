@@ -17,6 +17,34 @@
 
 ## Nhật ký
 
+### 2026-12-14 15:45 · Claude · T43 xong (commit trên máy, chưa push)
+**Đã làm:** rà T43 của Gemini: đúng phạm vi, không vi phạm điều cấm. Bảy bài kiểm thử node đạt. Edge với máy chủ giả: phần mới 46/47 (iPad dọc 820px, iPad ngang 1180px, máy tính, 390px, sáng và tối), phần cũ 44/44, 31/31, 64/64. Người dùng duyệt.
+**Chưa xong / còn lỗi:**
+- Nhỏ, của Gemini, gom vào lượt chỉnh giao diện sau: lưu điểm bị lỗi thì con trỏ bàn phím rời nút "Chọn điểm" (nút bị khóa lúc lưu nên mất focus). Cùng loại với lỗi con trỏ ở màn kết quả đã ghi trước đó.
+- Chưa có lần bàn chấm thật nào.
+**Cần người dùng:** **chưa push** theo ý người dùng: làm phần nhập tài liệu trước. Push commit này là T38 bật trên web thật.
+**Bên kia làm tiếp:** Claude soạn thiết kế nhập tài liệu (T22, T25), chờ người dùng duyệt.
+
+### 2026-12-14 15:30 · Gemini · T43
+**Đã làm:**
+- `frontend/giao-dien/tab-goc-hoi.js`:
+  - Thêm khối "Chấm lại" (`#khungChamLai`) nằm giữa khung soạn câu hỏi và khối "Trao đổi" trong vùng DOM riêng (vẽ lại không đụng ô nhập `#oHoiGocHoi`; danh sách trống thì ẩn cả khối).
+  - Xếp thứ tự `cho-chon` → `xong` → `dang-ban`; đầu thẻ đủ tiêu đề, tên môn, Học/Ôn tập, ngày làm, nhãn trạng thái ("Hai bên đang chấm", "Chờ bạn chọn điểm", "Đã có kết quả").
+  - Dòng kết quả (`role="status"`): hiện chuyển màu bằng `.nhan-mau` (chỉ hiện màu mới khi `mauCu` null), kèm thay đổi cấp và ngày ôn; giữ nguyên màu và lịch khi không đổi và đã `xong`; hiện thông báo riêng cho `hocXong` và `coLuotMoi`.
+  - Từng câu: câu hỏi, câu trả lời thu gọn được, điểm cũ → điểm mới, nhãn "Sai bản chất", nhận xét, ý đúng/thiếu/sai thu gọn được; đủ nhãn `cach` và `lyDo` kèm chữ dự phòng cho giá trị lạ.
+  - Khi `canChon`: hiện lý do lệch và 2 cột Claude, Gemini kèm nút `"Chọn điểm của Claude (...%)"` / `"Chọn điểm của Gemini (...%)"` (bên nào null thì không có nút), khóa cả hai nút khi đang lưu, hiện lỗi (`e.thongBao` / `e.message`) ngay trong thẻ (`role="alert"`) và mở lại nút; khi đã `chon`: hiện `"Bạn đã chọn điểm của ..."` và phần thu gọn xem lại bài hai bên; khi `trangThai === "xong"`: nút `"Đã xem"` gọi `daXemChamLai`.
+  - Giữ trạng thái đóng/mở các phần thu gọn và giữ con trỏ bàn phím (`data-cl-focus`) khi vẽ lại theo `cap-nhat`; chống lộ đáp án theo `WebHocDuLieu.cauDangLam()` (khớp `mucId` khác null hoặc `khoa === "cauHoi/" + cauHoiId`) và vẽ lại khi có `cau-dang-lam`; chia sẻ `WebHocUI.cuonToiChamLai`; gọi `WebHocGocHoi.batChamLai()` đúng một lần cuối `khoiTao()`.
+- `frontend/giao-dien/tab-tong-quat.js`: thêm dải thông báo "Chấm lại" (`role="status"`) ở trên cùng khi có mục `cho-chon` ("N mục chờ bạn chọn điểm") hoặc `xong` ("N mục đã chấm lại, M mục đổi màu"), ẩn khi trống hoặc chỉ có `dang-ban`, kèm nút "Xem" chuyển sang tab Góc hỏi và cuộn tới khối "Chấm lại".
+- `frontend/giao-dien/tab-hoc.js`, `frontend/giao-dien/tab-on-tap.js`: đổi `"Chờ Claude rà"` → `"Chờ hai bên chấm lại"`, các câu gửi/chờ Claude chấm lại → `"hai bên chấm lại"`, giữ nguyên phần `"khi kết thúc lượt/phần"`.
+- `frontend/giao-dien/tab-so-loi.js`: bổ sung `"hai-ben"` vào `NHAN_DONG_BOI` ("Hai bên chấm lại đạt Xanh") và `NHAN_NGUOI_CHAM` ("Hai bên chấm"), thêm hàm `nhanNguoiCham` có chữ dự phòng cho giá trị lạ.
+- `frontend/giao-dien/tab-mon-hoc.js`: gắn `data-cai-dat-truong` cho các ô/nút trong form Cài đặt học tập, lưu và khôi phục con trỏ/focus khi `veTab()` vẽ lại do dữ liệu nền đổi (ô `number`/`time`/`date` chỉ gọi `focus()`, các ô khác bọc `setSelectionRange` trong `try/catch`).
+- `frontend/giao-dien/nen.css`: thêm kiểu dùng biến màu sẵn có (sáng/tối) cho dải thông báo ở Tổng quát và khối Chấm lại; hai cột Claude/Gemini nằm cạnh nhau từ `768px` trở lên và xếp dọc khi hẹp hơn; nút và đầu phần thu gọn cao tối thiểu `44px`; không dùng emoji hay thông tin chỉ hiện khi rê chuột.
+- `TASKS.md`: đổi T43 sang `Chờ duyệt`.
+- **Đã thử:** `node --check` đạt cả 6 file `.js` đã sửa; `node frontend/tests/goc-hoi.test.js` đạt 23/23; `node frontend/tests/cham-lai.test.js` đạt 28/28; chạy kiểm thử mô phỏng DOM trong Node cho đủ các luồng T43 (thứ tự, đổi màu/cấp/ngày ôn, chọn điểm khóa nút và báo lỗi trong thẻ, bên null không có nút, đã xem, chống lộ đáp án, giữ phần mở và con trỏ bàn phím, dải Tổng quát, nhãn Sổ lỗi, giữ chữ và con trỏ ở form Cài đặt tab Môn học); rà `git diff` không có API bị cấm, không gọi máy chủ thật, chưa commit/push.
+**Chưa xong / còn lỗi:** chưa kiểm tra trực tiếp được trên trình duyệt Edge thật (bài thử Edge chạy nền bị treo trong môi trường sandbox và đã dừng); chưa đo trực tiếp hiển thị 390px, iPad dọc 820px, iPad ngang 1180px, máy tính, nền sáng/tối và cuộn thật trên Edge.
+**Cần người dùng:** nhờ Claude rà T43 trên Edge (390px, 820px, 1180px, máy tính, sáng/tối) trước khi duyệt commit/push.
+**Bên kia làm tiếp:** Claude rà T43 (`git diff`, thử trên Edge với máy chủ giả đủ các khung hình sáng/tối, kiểm tra giữ con trỏ tab Môn học và khối Chấm lại), trình người dùng duyệt rồi commit/push cả T38 bước 2 và T43.
+
 ### 2026-12-14 13:07 · Claude · T38 bước 2: lớp dữ liệu áp điểm hai bên (chưa bật)
 **Đã làm:**
 - `thuat-toan.js`: `chonCauBan` (chọn tối đa 5 câu), `ganChoBan` (ghi thông tin chờ), `apKetQuaBan` (tính lại màu, lịch, sổ lỗi, số đếm ngày).

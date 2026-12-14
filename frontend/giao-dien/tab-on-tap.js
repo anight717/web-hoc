@@ -1525,7 +1525,7 @@
           hangDiem.appendChild(tao('span', 'on-nhan-canh-bao-do', 'Sai bản chất'));
         }
         if (cham.nenChuyenClaude) {
-          hangDiem.appendChild(tao('span', 'on-nhan-cho-claude', 'Chờ Claude rà'));
+          hangDiem.appendChild(tao('span', 'on-nhan-cho-claude', 'Chờ hai bên chấm lại'));
         }
         hopChamKQ.appendChild(hangDiem);
 
@@ -1543,14 +1543,14 @@
         // Nút "Không đồng ý điểm" + "Chưa hiểu vì sao sai"
         var hangKDY = tao('div', 'on-hang-khong-dong-y');
         if (L.daKhongDongY) {
-          hangKDY.appendChild(tao('span', 'on-da-gui-claude', 'Đã đánh dấu gửi Claude chấm lại khi kết thúc phần'));
+          hangKDY.appendChild(tao('span', 'on-da-gui-claude', 'Đã đánh dấu gửi hai bên chấm lại khi kết thúc phần'));
         } else {
           var nutKDY = tao('button', 'nut nut-phu nut-nho', 'Không đồng ý điểm');
           nutKDY.type = 'button';
           nutKDY.addEventListener('click', function () {
             if (L.dk.khongDongY(muc.id)) {
               L.daKhongDongY = true;
-              thongBao('Đã đánh dấu gửi Claude chấm lại khi kết thúc phần.', 'thuong');
+              thongBao('Đã đánh dấu gửi hai bên chấm lại khi kết thúc phần.', 'thuong');
               veTab(true);
             }
           });
@@ -1569,7 +1569,7 @@
           hangTC.appendChild(tao('span', 'on-nhan-canh-bao-do', 'Sai bản chất'));
         }
         if (!L.laKhongCham) {
-          hangTC.appendChild(tao('span', 'on-nhan-cho-claude', 'Chờ Claude chấm lại khi kết thúc phần'));
+          hangTC.appendChild(tao('span', 'on-nhan-cho-claude', 'Chờ hai bên chấm lại khi kết thúc phần'));
         }
         hopTCKQ.appendChild(hangTC);
         var nutVSSTC = taoNutViSaoSai(L);

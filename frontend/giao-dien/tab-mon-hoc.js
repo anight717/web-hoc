@@ -1025,6 +1025,7 @@
       var oVao = tao('input', 'o-nhap o-nhap-nho');
       oVao.type = 'time';
       oVao.value = ca[0] || '';
+      oVao.setAttribute('data-cai-dat-truong', 'lop-' + maThu + '-' + chiSo + '-vao');
       oVao.setAttribute('aria-label', tenThu + ', ca ' + (chiSo + 1) + ', giờ vào');
       oVao.addEventListener('input', function () {
         dsCa[chiSo][0] = oVao.value;
@@ -1038,6 +1039,7 @@
       var oRa = tao('input', 'o-nhap o-nhap-nho');
       oRa.type = 'time';
       oRa.value = ca[1] || '';
+      oRa.setAttribute('data-cai-dat-truong', 'lop-' + maThu + '-' + chiSo + '-ra');
       oRa.setAttribute('aria-label', tenThu + ', ca ' + (chiSo + 1) + ', giờ ra');
       oRa.addEventListener('input', function () {
         dsCa[chiSo][1] = oRa.value;
@@ -1048,6 +1050,7 @@
 
       var nutXoa = tao('button', 'nut-xoa-ca', '×');
       nutXoa.type = 'button';
+      nutXoa.setAttribute('data-cai-dat-truong', 'lop-' + maThu + '-' + chiSo + '-xoa');
       nutXoa.title = 'Xóa ca này';
       nutXoa.setAttribute('aria-label', 'Xóa ca ' + (chiSo + 1) + ' của ' + tenThu);
       nutXoa.addEventListener('click', function () {
@@ -1171,6 +1174,7 @@
     oNS.min = '1';
     oNS.step = '5';
     oNS.value = nhap.nganSach;
+    oNS.setAttribute('data-cai-dat-truong', 'ngan-sach');
     oNS.addEventListener('input', function () {
       nhap.nganSach = oNS.value;
       trangThai.daSuaCauHinh = true;
@@ -1191,6 +1195,7 @@
     oTran.min = '1';
     oTran.step = '15';
     oTran.value = nhap.tran;
+    oTran.setAttribute('data-cai-dat-truong', 'tran');
     oTran.addEventListener('input', function () {
       nhap.tran = oTran.value;
       trangThai.daSuaCauHinh = true;
@@ -1209,6 +1214,7 @@
     oGio.id = 'oGioNgung';
     oGio.type = 'time';
     oGio.value = nhap.gioNgung;
+    oGio.setAttribute('data-cai-dat-truong', 'gio-ngung');
     oGio.addEventListener('input', function () {
       nhap.gioNgung = oGio.value;
       trangThai.daSuaCauHinh = true;
@@ -1243,6 +1249,7 @@
 
       var nutThemCa = tao('button', 'nut nut-phu nut-nho', '+ Thêm ca');
       nutThemCa.type = 'button';
+      nutThemCa.setAttribute('data-cai-dat-truong', 'lop-' + thu.ma + '-them');
       nutThemCa.setAttribute('aria-label', 'Thêm ca học cho ' + thu.ten);
       nutThemCa.addEventListener('click', function () {
         if (!nhap.lop[thu.ma]) nhap.lop[thu.ma] = [];
@@ -1274,6 +1281,7 @@
     var nutHuy = tao('button', 'nut nut-phu', 'Hủy thay đổi');
     nutHuy.type = 'button';
     nutHuy.setAttribute('data-nut-huy-cau-hinh', '1');
+    nutHuy.setAttribute('data-cai-dat-truong', 'huy');
     nutHuy.hidden = !trangThai.daSuaCauHinh;
     nutHuy.addEventListener('click', function () {
       trangThai.daSuaCauHinh = false;
@@ -1285,6 +1293,7 @@
     var nutLuu = tao('button', 'nut nut-chinh', 'Lưu cài đặt');
     nutLuu.type = 'submit';
     nutLuu.setAttribute('data-nut-luu-cau-hinh', '1');
+    nutLuu.setAttribute('data-cai-dat-truong', 'luu');
 
     chan.appendChild(nutHuy);
     chan.appendChild(nutLuu);
@@ -1349,11 +1358,72 @@
     return khung;
   }
 
+  function luuViTriConTroCaiDat(vung) {
+    if (!vung) return null;
+    var form = vung.querySelector('#formCaiDatHocTap');
+    var dangDung = taiLieu.activeElement;
+    if (!form || !dangDung || !form.contains(dangDung)) return null;
+
+    var khoa = dangDung.getAttribute('data-cai-dat-truong') || '';
+    var id = dangDung.id || '';
+    if (!khoa && !id) return null;
+
+    var dau = null;
+    var cuoi = null;
+    var loai = String(dangDung.type || '').toLowerCase();
+    if (loai !== 'number' && loai !== 'time' && loai !== 'date') {
+      try {
+        if (typeof dangDung.selectionStart === 'number') dau = dangDung.selectionStart;
+        if (typeof dangDung.selectionEnd === 'number') cuoi = dangDung.selectionEnd;
+      } catch (e) { /* ô không hỗ trợ selectionStart/End */ }
+    }
+
+    return { khoa: khoa, id: id, dau: dau, cuoi: cuoi };
+  }
+
+  function khoiPhucConTroCaiDat(vung, viTri) {
+    if (!vung || !viTri) return;
+    var form = vung.querySelector('#formCaiDatHocTap');
+    if (!form) return;
+
+    var mucTieu = null;
+    if (viTri.khoa) {
+      var ds = form.querySelectorAll('[data-cai-dat-truong]');
+      for (var i = 0; i < ds.length; i += 1) {
+        if (ds[i].getAttribute('data-cai-dat-truong') === viTri.khoa) {
+          mucTieu = ds[i];
+          break;
+        }
+      }
+    }
+    if (!mucTieu && viTri.id) {
+      mucTieu = taiLieu.getElementById(viTri.id);
+      if (mucTieu && !form.contains(mucTieu)) mucTieu = null;
+    }
+    if (!mucTieu || mucTieu.hidden || mucTieu.disabled) return;
+
+    try {
+      mucTieu.focus({ preventScroll: true });
+    } catch (e) {
+      try { mucTieu.focus(); } catch (e2) { /* bỏ qua */ }
+    }
+
+    var loai = String(mucTieu.type || '').toLowerCase();
+    if (loai !== 'number' && loai !== 'time' && loai !== 'date' &&
+        viTri.dau !== null && viTri.cuoi !== null &&
+        typeof mucTieu.setSelectionRange === 'function') {
+      try {
+        mucTieu.setSelectionRange(viTri.dau, viTri.cuoi);
+      } catch (e) { /* bỏ qua nếu trình duyệt không hỗ trợ */ }
+    }
+  }
+
   function veTab() {
     if (!trangThai.daGanDOM) return;
     var vung = vungTab();
     if (!vung || !goc.WebHocDuLieu) return;
 
+    var viTriConTro = luuViTriConTroCaiDat(vung);
     var daTai = goc.WebHocDuLieu.daTai();
     var dangTai = goc.WebHocDuLieu.dangTai() || trangThai.dangTai;
 
@@ -1442,6 +1512,7 @@
     boCuc.appendChild(vePhanCaiDatHocTap());
 
     vung.appendChild(boCuc);
+    khoiPhucConTroCaiDat(vung, viTriConTro);
   }
 
   /* ===================== Gắn sự kiện dữ liệu & khởi chạy ===================== */

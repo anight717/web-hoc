@@ -16,13 +16,15 @@
 
   var NHAN_DONG_BOI = {
     'on': 'Ôn lại đạt Xanh',
-    'lam-lai': 'Làm lại đạt Xanh'
+    'lam-lai': 'Làm lại đạt Xanh',
+    'hai-ben': 'Hai bên chấm lại đạt Xanh'
   };
 
   var NHAN_NGUOI_CHAM = {
     'gemini': 'Gemini chấm',
     'gemini-nhanh': 'Gemini chấm nhanh',
     'claude': 'Claude chấm',
+    'hai-ben': 'Hai bên chấm',
     'tu-cham': 'Tự chấm'
   };
 
@@ -92,6 +94,11 @@
 
   function nhanDongBoi(ma) {
     return ma && NHAN_DONG_BOI[ma] ? NHAN_DONG_BOI[ma] : 'Đã đóng';
+  }
+
+  function nhanNguoiCham(ma) {
+    if (!ma) return '';
+    return NHAN_NGUOI_CHAM[ma] || 'Chấm điểm';
   }
 
   function giaiThichLoi(loi) {
@@ -578,8 +585,8 @@
           if (ll.saiBanChat) {
             dau.appendChild(tao('span', 'sl-nhan-loai-loi loai-sai-ban-chat', 'Sai bản chất'));
           }
-          if (ll.nguoiCham && NHAN_NGUOI_CHAM[ll.nguoiCham]) {
-            dau.appendChild(tao('span', 'sl-nhan-phu', NHAN_NGUOI_CHAM[ll.nguoiCham]));
+          if (ll.nguoiCham) {
+            dau.appendChild(tao('span', 'sl-nhan-phu', nhanNguoiCham(ll.nguoiCham)));
           }
           li.appendChild(dau);
 

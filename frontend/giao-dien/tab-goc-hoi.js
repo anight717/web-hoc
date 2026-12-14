@@ -1,6 +1,6 @@
 /**
- * Web học — Tab Góc hỏi và hộp thư Claude (T19, T41; SPEC.md mục 3.2, 3.4, 6.2, 6.3, 6.6, 10).
- * Chỉ gọi WebHocGocHoi (và tiện ích giao diện chung trong WebHocUI).
+ * Web học — Tab Góc hỏi, chấm lại và hộp thư Claude (T19, T41, T43; SPEC.md mục 3.2, 3.4, 6.2, 6.3, 6.6, 10).
+ * Chỉ gọi WebHocGocHoi, WebHocDuLieu (cauDangLam, sự kiện cap-nhat/cau-dang-lam) và tiện ích trong WebHocUI.
  * Không gọi fetch, không innerHTML, không alert/confirm/prompt, không thêm localStorage,
  * không gọi thẳng WebHocAPI hay ThuatToan, không dùng hàm bắt đầu bằng dấu gạch dưới.
  */
@@ -27,9 +27,56 @@
     'lam-lai': { id: 'so-loi', ten: 'Sổ lỗi' }
   };
 
+  var THU_TU_CHAM_LAI = {
+    'cho-chon': 0,
+    'xong': 1,
+    'dang-ban': 2
+  };
+
+  var NHAN_TRANG_THAI_CL = {
+    'dang-ban': { chu: 'Hai bên đang chấm', lop: 'nhan-dang-cho' },
+    'cho-chon': { chu: 'Chờ bạn chọn điểm', lop: 'nhan-canh-bao' },
+    'xong': { chu: 'Đã có kết quả', lop: 'nhan-ok' }
+  };
+
+  var NHAN_LOAI_CL = {
+    'hoc': 'Học',
+    'on': 'Ôn tập'
+  };
+
+  var NHAN_CACH_CL = {
+    'dang-ban': 'Đang bàn',
+    'thong-nhat': 'Hai bên thống nhất',
+    'dung-lai': 'Dùng lại kết quả đã thống nhất',
+    'chi-claude': 'Claude chấm, chưa được Gemini đối chiếu',
+    'lech': 'Hai bên còn lệch',
+    'khong-co': 'Chưa bàn được, đã gửi thư cho Claude'
+  };
+
+  var NHAN_LY_DO_CL = {
+    'khong-dong-y': 'Bạn không đồng ý điểm',
+    'sai-ban-chat': 'Sai bản chất',
+    'kho': 'Câu khó hoặc chấm chưa chắc',
+    'het-luot-gemini': 'Gemini chưa chấm được'
+  };
+
+  var NHAN_NGUOI_CHAM_CL = {
+    'gemini': 'Gemini',
+    'gemini-nhanh': 'Gemini chấm nhanh',
+    'claude': 'Claude',
+    'hai-ben': 'Hai bên',
+    'tu-cham': 'Tự chấm'
+  };
+
+  var NHAN_BEN_CL = {
+    'claude': 'Claude',
+    'gemini': 'Gemini'
+  };
+
   var trangThai = {
     daGanDOM: false,
     daDungKhung: false,
+    daBatChamLai: false,
     dangGuiThu: false,
     dangTaiThu: false,
     loiTaiThu: '',
@@ -39,6 +86,10 @@
     moThuGon: {},    // tin.id -> true nếu người dùng mở trao đổi cũ bị thu gọn
     dangXuLyTin: {}, // tin.id -> true khi đang gọi dongYDo
     dangDanhDauThu: {}, // thu.id -> true khi đang gọi danhDauDaXem
+    moChamLai: {},        // khoa -> boolean trạng thái đóng/mở phần thu gọn trong Chấm lại
+    dangChonDiem: {},     // khoa|ma -> "claude" | "gemini" khi đang lưu chonDiem
+    dangDaXemChamLai: {}, // khoa -> true khi đang gọi daXemChamLai
+    loiChamLai: {},       // khoa -> chuỗi lỗi hiển thị ngay trong thẻ
 
     hopThoaiCuocMoi: {
       dangMo: false,
@@ -56,6 +107,7 @@
     nutHoiKy: null,
     nutGuiClaude: null,
     nutCuocMoi: null,
+    vungChamLai: null,
     vungTin: null,
     vungHopThu: null
   };
@@ -884,7 +936,7 @@
         var hangLua = tao('div', 'gh-hang-nut');
         t.luaChon.forEach(function (lua, idx) {
           var lopNut = idx === 0 && lua !== 'de-sau' ? 'nut nut-chinh nut-nho' : 'nut nut-phu nut-nho';
-          var nutLua = tao('button', lopNut, NHAN_LUA_CHON[lua] || lua);
+          var nutLua = tao('button', lopNut, NHAN_LUA_CHON[lua] || 'Chọn tiếp');
           nutLua.type = 'button';
           nutLua.addEventListener('click', function () { xuLyChonTiep(t.id, lua); });
           hangLua.appendChild(nutLua);
@@ -1569,6 +1621,14 @@
 
     boCuc.appendChild(theSoan);
 
+    // 2b. Khối Chấm lại (vùng riêng giữa khung soạn và Trao đổi; trống thì ẩn cả khối)
+    var phanChamLai = tao('section', 'phan-muc gh-phan-cham-lai');
+    phanChamLai.id = 'khungChamLai';
+    phanChamLai.setAttribute('aria-label', 'Chấm lại');
+    phanChamLai.hidden = true;
+    nutDOM.vungChamLai = phanChamLai;
+    boCuc.appendChild(phanChamLai);
+
     // 3. Danh sách trao đổi
     var phanTin = tao('section', 'phan-muc gh-phan-tin');
     phanTin.setAttribute('aria-label', 'Danh sách trao đổi');
@@ -1591,6 +1651,684 @@
     vung.appendChild(boCuc);
   }
 
+  /* ===================== Khối "Chấm lại" (T43 / T38, SPEC 6.3) ===================== */
+
+  function coSo(v) {
+    return v !== null && v !== undefined && v !== '' && isFinite(Number(v));
+  }
+
+  function layCauDangLam() {
+    if (goc.WebHocDuLieu && typeof goc.WebHocDuLieu.cauDangLam === 'function') {
+      try { return goc.WebHocDuLieu.cauDangLam(); } catch (e) { return null; }
+    }
+    return null;
+  }
+
+  function chamLaiBiAn(muc, dangLam) {
+    if (!dangLam || !muc) return false;
+    if (dangLam.mucId && muc.mucId && dangLam.mucId === muc.mucId) return true;
+    if (dangLam.cauHoiId && muc.khoa === 'cauHoi/' + dangLam.cauHoiId) return true;
+    return false;
+  }
+
+  function thongTinMauCL(mau) {
+    if (mau === 'xanh') return { chu: 'Xanh', lop: 'mau-xanh' };
+    if (mau === 'vang') return { chu: 'Vàng', lop: 'mau-vang' };
+    if (mau === 'do') return { chu: 'Đỏ', lop: 'mau-do' };
+    if (mau === null || mau === undefined || mau === '') return null;
+    return { chu: 'Chưa rõ màu', lop: 'mau-moi' };
+  }
+
+  function nhanTrangThaiCL(ma) {
+    return (ma && NHAN_TRANG_THAI_CL[ma]) ? NHAN_TRANG_THAI_CL[ma] : { chu: 'Đang cập nhật', lop: 'nhan-phu' };
+  }
+
+  function nhanLoaiCL(ma) {
+    return (ma && NHAN_LOAI_CL[ma]) ? NHAN_LOAI_CL[ma] : 'Lượt làm';
+  }
+
+  function nhanCachCL(ma) {
+    if (!ma) return '';
+    return NHAN_CACH_CL[ma] || 'Đang cập nhật';
+  }
+
+  function nhanLyDoCL(ma) {
+    if (!ma) return '';
+    return NHAN_LY_DO_CL[ma] || 'Cần chấm lại';
+  }
+
+  function nhanNguoiChamCL(ma) {
+    if (!ma) return '';
+    return NHAN_NGUOI_CHAM_CL[ma] || 'Chấm điểm';
+  }
+
+  function nhanBenCL(ma) {
+    return (ma && NHAN_BEN_CL[ma]) ? NHAN_BEN_CL[ma] : 'bên đã chọn';
+  }
+
+  function locMangChu(ds) {
+    if (!Array.isArray(ds)) return [];
+    return ds.map(function (x) { return String(x === null || x === undefined ? '' : x).trim(); })
+      .filter(function (s) { return s.length > 0; });
+  }
+
+  function laVanBanDai(chu) {
+    var s = String(chu || '').trim();
+    if (!s) return false;
+    return s.length > 160 || s.split('\n').length > 3;
+  }
+
+  function laCanCuDai(nhanXet, dung, thieu, sai) {
+    var tongMuc = dung.length + thieu.length + sai.length;
+    var tongChu = String(nhanXet || '').trim().length;
+    dung.concat(thieu, sai).forEach(function (s) { tongChu += s.length; });
+    return tongMuc > 4 || tongChu > 240;
+  }
+
+  function taoThuGonChamLai(khoaMo, tieuDe, macDinhMo, taoNoiDung) {
+    var coSan = Object.prototype.hasOwnProperty.call(trangThai.moChamLai, khoaMo);
+    var dangMo = coSan ? !!trangThai.moChamLai[khoaMo] : !!macDinhMo;
+
+    var det = tao('details', 'gh-cl-thu-gon');
+    det.open = dangMo;
+    det.addEventListener('toggle', function () {
+      trangThai.moChamLai[khoaMo] = det.open;
+    });
+
+    var sum = tao('summary', 'gh-cl-thu-gon-dau');
+    sum.setAttribute('data-cl-focus', khoaMo);
+    sum.appendChild(tao('span', 'gh-cl-thu-gon-td', tieuDe));
+    det.appendChild(sum);
+
+    var than = tao('div', 'gh-cl-thu-gon-than');
+    taoNoiDung(than);
+    det.appendChild(than);
+    return det;
+  }
+
+  function veNhomYChamLai(cha, tieuDe, ds, lop) {
+    if (!ds.length) return;
+    var nhom = tao('div', 'gh-cl-nhom-y ' + lop);
+    nhom.appendChild(tao('span', 'gh-nhan-khoi', tieuDe));
+    var ul = tao('ul', 'gh-md-ds');
+    ds.forEach(function (y) {
+      var li = tao('li');
+      veNoiTuyen(li, y);
+      ul.appendChild(li);
+    });
+    nhom.appendChild(ul);
+    cha.appendChild(nhom);
+  }
+
+  function tomTatSoY(dung, thieu, sai) {
+    var phan = [];
+    if (dung.length) phan.push(dung.length + ' đúng');
+    if (thieu.length) phan.push(thieu.length + ' thiếu');
+    if (sai.length) phan.push(sai.length + ' sai');
+    return phan.join(' · ');
+  }
+
+  function veCanCuBaiCham(cha, khoaMo, bai, gomNhanXet) {
+    if (!bai || typeof bai !== 'object') return;
+    var nx = String(bai.nhanXet || '').trim();
+    var dung = locMangChu(bai.dung);
+    var thieu = locMangChu(bai.thieu);
+    var sai = locMangChu(bai.sai);
+    var coY = dung.length + thieu.length + sai.length > 0;
+
+    if (!nx && !coY) return;
+
+    if (gomNhanXet) {
+      var tom = tomTatSoY(dung, thieu, sai);
+      var td = tom ? ('Căn cứ chấm (' + tom + ')') : 'Nhận xét và căn cứ';
+      var dai = laCanCuDai(nx, dung, thieu, sai);
+      cha.appendChild(taoThuGonChamLai(khoaMo, td, !dai, function (than) {
+        if (nx) {
+          var khungNX = tao('div', 'gh-md-khung gh-cl-nhan-xet');
+          veMarkdown(khungNX, nx);
+          than.appendChild(khungNX);
+        }
+        veNhomYChamLai(than, 'Ý đúng', dung, 'y-dung');
+        veNhomYChamLai(than, 'Ý thiếu', thieu, 'y-thieu');
+        veNhomYChamLai(than, 'Ý sai', sai, 'y-sai');
+      }));
+      return;
+    }
+
+    if (nx) {
+      if (laVanBanDai(nx)) {
+        cha.appendChild(taoThuGonChamLai(khoaMo + '|nx', 'Nhận xét chi tiết', false, function (than) {
+          var khungNX = tao('div', 'gh-md-khung gh-cl-nhan-xet');
+          veMarkdown(khungNX, nx);
+          than.appendChild(khungNX);
+        }));
+      } else {
+        var hopNX = tao('div', 'gh-md-khung gh-cl-nhan-xet');
+        veMarkdown(hopNX, nx);
+        cha.appendChild(hopNX);
+      }
+    }
+
+    if (coY) {
+      var tomY = tomTatSoY(dung, thieu, sai);
+      var daiY = laCanCuDai('', dung, thieu, sai);
+      cha.appendChild(taoThuGonChamLai(khoaMo + '|y', 'Căn cứ (' + tomY + ')', !daiY, function (than) {
+        veNhomYChamLai(than, 'Ý đúng', dung, 'y-dung');
+        veNhomYChamLai(than, 'Ý thiếu', thieu, 'y-thieu');
+        veNhomYChamLai(than, 'Ý sai', sai, 'y-sai');
+      }));
+    }
+  }
+
+  function xuLyChonDiemChamLai(khoa, ma, ben) {
+    if (!goc.WebHocGocHoi || typeof goc.WebHocGocHoi.chonDiem !== 'function') return;
+    var khoaCau = khoa + '|' + ma;
+    if (trangThai.dangChonDiem[khoaCau]) return;
+
+    trangThai.dangChonDiem[khoaCau] = ben;
+    delete trangThai.loiChamLai[khoa];
+    veChamLai();
+
+    var hua;
+    try {
+      hua = Promise.resolve(goc.WebHocGocHoi.chonDiem(khoa, ma, ben));
+    } catch (e) {
+      hua = Promise.reject(e);
+    }
+    hua.then(function () {
+      delete trangThai.dangChonDiem[khoaCau];
+      delete trangThai.loiChamLai[khoa];
+      veChamLai();
+    }, function (e) {
+      delete trangThai.dangChonDiem[khoaCau];
+      trangThai.loiChamLai[khoa] = giaiThichLoi(e);
+      veChamLai();
+    });
+  }
+
+  function xuLyDaXemChamLai(khoa) {
+    if (!goc.WebHocGocHoi || typeof goc.WebHocGocHoi.daXemChamLai !== 'function') return;
+    if (trangThai.dangDaXemChamLai[khoa]) return;
+
+    trangThai.dangDaXemChamLai[khoa] = true;
+    delete trangThai.loiChamLai[khoa];
+    veChamLai();
+
+    var hua;
+    try {
+      hua = Promise.resolve(goc.WebHocGocHoi.daXemChamLai(khoa));
+    } catch (e) {
+      hua = Promise.reject(e);
+    }
+    hua.then(function () {
+      delete trangThai.dangDaXemChamLai[khoa];
+      delete trangThai.loiChamLai[khoa];
+      veChamLai();
+    }, function (e) {
+      delete trangThai.dangDaXemChamLai[khoa];
+      trangThai.loiChamLai[khoa] = giaiThichLoi(e);
+      veChamLai();
+    });
+  }
+
+  function veHaiCotChamLai(muc, c, choChon) {
+    var luoi = tao('div', 'gh-cl-hai-cot');
+    var khoaCau = muc.khoa + '|' + c.ma;
+    var dangLuu = trangThai.dangChonDiem[khoaCau] || null;
+
+    var cacBen = [
+      { ma: 'claude', ten: 'Claude', bai: c.claude || null },
+      { ma: 'gemini', ten: 'Gemini', bai: c.gemini || null }
+    ];
+
+    cacBen.forEach(function (item) {
+      var cot = tao('div', 'gh-cl-cot' + (!choChon && c.chon === item.ma ? ' da-chon' : ''));
+
+      var dauCot = tao('div', 'gh-cl-cot-dau');
+      var traiDau = tao('div', 'gh-hang-nhan-nho');
+      traiDau.appendChild(tao('strong', 'gh-cl-ten-ben', item.ten));
+      if (!choChon && c.chon === item.ma) {
+        traiDau.appendChild(tao('span', 'gh-nhan nhan-ok', 'Đã chọn'));
+      }
+      if (item.bai && item.bai.saiBanChat) {
+        traiDau.appendChild(tao('span', 'gh-nhan nhan-loi', 'Sai bản chất'));
+      }
+      dauCot.appendChild(traiDau);
+
+      if (item.bai && coSo(item.bai.phanTram)) {
+        dauCot.appendChild(tao('strong', 'gh-cl-diem-ben', item.bai.phanTram + '%'));
+      }
+      cot.appendChild(dauCot);
+
+      if (!item.bai) {
+        cot.appendChild(tao('p', 'gh-chu-mo', 'Chưa có bài chấm của ' + item.ten + '.'));
+      } else {
+        veCanCuBaiCham(cot, 'cc-' + item.ma + '|' + muc.khoa + '|' + c.ma, item.bai, true);
+
+        if (choChon) {
+          var chuNut = dangLuu === item.ma
+            ? 'Đang lưu…'
+            : ('Chọn điểm của ' + item.ten + (coSo(item.bai.phanTram) ? ' (' + item.bai.phanTram + '%)' : ''));
+          var nutChon = tao('button', 'nut nut-chinh gh-cl-nut gh-cl-nut-chon', chuNut);
+          nutChon.type = 'button';
+          nutChon.disabled = !!dangLuu;
+          nutChon.setAttribute('data-cl-focus', 'chon|' + muc.khoa + '|' + c.ma + '|' + item.ma);
+          nutChon.addEventListener('click', function () {
+            xuLyChonDiemChamLai(muc.khoa, c.ma, item.ma);
+          });
+          cot.appendChild(nutChon);
+        }
+      }
+
+      luoi.appendChild(cot);
+    });
+
+    return luoi;
+  }
+
+  function veDongKetQuaChamLai(muc) {
+    var khung = tao('div', 'gh-cl-ket-qua');
+    khung.setAttribute('role', 'status');
+    var coNoiDung = false;
+
+    var doiCap = muc.capCu !== muc.capMoi && coSo(muc.capMoi);
+    var doiNgay = muc.ngayOnCu !== muc.ngayOnMoi && !!(muc.ngayOnCu || muc.ngayOnMoi);
+
+    if (muc.doiMau) {
+      var hangMau = tao('div', 'gh-cl-hang-ket-qua');
+      var mCu = thongTinMauCL(muc.mauCu);
+      var mMoi = thongTinMauCL(muc.mauMoi);
+
+      if (mCu && mMoi) {
+        hangMau.appendChild(tao('span', 'nhan-mau ' + mCu.lop, mCu.chu));
+        hangMau.appendChild(tao('span', 'gh-cl-mui-ten', '→'));
+        hangMau.appendChild(tao('span', 'nhan-mau ' + mMoi.lop, mMoi.chu));
+      } else if (mMoi) {
+        hangMau.appendChild(tao('span', 'nhan-mau ' + mMoi.lop, mMoi.chu));
+      }
+
+      if (doiCap) {
+        var chuCap = coSo(muc.capCu)
+          ? ('Cấp ' + muc.capCu + ' → Cấp ' + muc.capMoi)
+          : ('Cấp ' + muc.capMoi);
+        hangMau.appendChild(tao('span', 'gh-cl-thay-doi', chuCap));
+      }
+
+      if (doiNgay) {
+        var chuNgay = muc.ngayOnCu && muc.ngayOnMoi
+          ? ('Ngày ôn: ' + dinhDangNgay(muc.ngayOnCu) + ' → ' + dinhDangNgay(muc.ngayOnMoi))
+          : muc.ngayOnMoi
+            ? ('Ngày ôn: ' + dinhDangNgay(muc.ngayOnMoi))
+            : ('Ngày ôn: ' + dinhDangNgay(muc.ngayOnCu) + ' → Chưa xếp');
+        hangMau.appendChild(tao('span', 'gh-cl-thay-doi', chuNgay));
+      }
+
+      if (hangMau.childNodes.length) {
+        khung.appendChild(hangMau);
+        coNoiDung = true;
+      }
+    } else if (muc.trangThai === 'xong' && !muc.coLuotMoi) {
+      var hangGiu = tao('div', 'gh-cl-hang-ket-qua');
+      if (doiCap || doiNgay) {
+        hangGiu.appendChild(tao('span', 'gh-cl-giu-nguyen', 'Giữ nguyên màu'));
+        if (doiCap) {
+          hangGiu.appendChild(tao('span', 'gh-cl-thay-doi',
+            coSo(muc.capCu) ? ('Cấp ' + muc.capCu + ' → Cấp ' + muc.capMoi) : ('Cấp ' + muc.capMoi)
+          ));
+        }
+        if (doiNgay) {
+          hangGiu.appendChild(tao('span', 'gh-cl-thay-doi',
+            muc.ngayOnCu && muc.ngayOnMoi
+              ? ('Ngày ôn: ' + dinhDangNgay(muc.ngayOnCu) + ' → ' + dinhDangNgay(muc.ngayOnMoi))
+              : muc.ngayOnMoi
+                ? ('Ngày ôn: ' + dinhDangNgay(muc.ngayOnMoi))
+                : ('Ngày ôn: ' + dinhDangNgay(muc.ngayOnCu) + ' → Chưa xếp')
+          ));
+        }
+      } else {
+        hangGiu.appendChild(tao('span', 'gh-cl-giu-nguyen', 'Giữ nguyên màu và lịch'));
+      }
+      khung.appendChild(hangGiu);
+      coNoiDung = true;
+    }
+
+    if (muc.hocXong) {
+      khung.appendChild(tao('p', 'gh-cl-ghi-chu ok', 'Câu này nay tính là học xong, đã thêm mục ôn'));
+      coNoiDung = true;
+    }
+
+    if (muc.coLuotMoi) {
+      khung.appendChild(tao('p', 'gh-cl-ghi-chu canh-bao', 'Mục đã có lượt mới hơn, kết quả này chỉ để tham khảo'));
+      coNoiDung = true;
+    }
+
+    if (muc.trangThai === 'dang-ban') {
+      var dongCho = tao('div', 'gh-cl-dang-ban-dong');
+      dongCho.appendChild(taoSvg([
+        'M20 12a8 8 0 1 1-2.34-5.66',
+        'M20 4v4.5h-4.5'
+      ], 'dang-xoay'));
+      dongCho.appendChild(tao('span', '', 'Hai bên đang chấm lại, kết quả sẽ tự cập nhật khi xong.'));
+      khung.appendChild(dongCho);
+      coNoiDung = true;
+    }
+
+    return coNoiDung ? khung : null;
+  }
+
+  function veCauChamLai(muc, c, tongCau) {
+    var khoi = tao('div', 'gh-cl-cau');
+
+    // Hàng nhãn từng câu: lần (nếu nhiều câu), cách chấm, lý do chấm lại
+    var hangNhan = tao('div', 'gh-hang-nhan-nho');
+    if (tongCau > 1 && coSo(c.lan)) {
+      hangNhan.appendChild(tao('span', 'gh-nhan nhan-phu', 'Lần ' + c.lan));
+    }
+    var chuCach = nhanCachCL(c.cach);
+    if (chuCach) {
+      var lopCach = c.cach === 'thong-nhat' || c.cach === 'dung-lai'
+        ? 'nhan-ok'
+        : c.cach === 'lech' || c.cach === 'chi-claude'
+          ? 'nhan-canh-bao'
+          : c.cach === 'dang-ban'
+            ? 'nhan-dang-cho'
+            : 'nhan-phu';
+      hangNhan.appendChild(tao('span', 'gh-nhan ' + lopCach, chuCach));
+    }
+    var chuLyDo = nhanLyDoCL(c.lyDo);
+    if (chuLyDo) {
+      hangNhan.appendChild(tao('span', 'gh-nhan nhan-phu', chuLyDo));
+    }
+    if (hangNhan.childNodes.length) {
+      khoi.appendChild(hangNhan);
+    }
+
+    // Câu hỏi
+    if (c.cauHoi && String(c.cauHoi).trim()) {
+      var hopCH = tao('div', 'gh-cl-cau-hoi');
+      hopCH.appendChild(tao('span', 'gh-nhan-khoi', 'Câu hỏi'));
+      hopCH.appendChild(tao('p', 'gh-chu-hoi', c.cauHoi));
+      khoi.appendChild(hopCH);
+    }
+
+    // Câu trả lời của người học (thu gọn được)
+    if (c.traLoi && String(c.traLoi).trim()) {
+      var traLoiSach = String(c.traLoi);
+      khoi.appendChild(taoThuGonChamLai(
+        'tl|' + muc.khoa + '|' + c.ma,
+        'Câu trả lời của bạn',
+        !laVanBanDai(traLoiSach),
+        function (than) {
+          than.appendChild(tao('p', 'gh-chu-hoi', traLoiSach));
+        }
+      ));
+    }
+
+    // Điểm cũ → điểm mới + nhãn Sai bản chất
+    var coCu = coSo(c.phanTramCu);
+    var coMoi = coSo(c.phanTram);
+    if (coCu || coMoi || c.saiBanChat) {
+      var hangDiem = tao('div', 'gh-cl-hang-diem');
+      if (coCu && coMoi) {
+        var nguoiCu = nhanNguoiChamCL(c.nguoiChamCu);
+        var nguoiMoi = nhanNguoiChamCL(c.nguoiCham);
+        hangDiem.appendChild(tao('span', 'gh-cl-diem-cu',
+          c.phanTramCu + '%' + (nguoiCu ? ' (' + nguoiCu + ')' : '')
+        ));
+        hangDiem.appendChild(tao('span', 'gh-cl-mui-ten', '→'));
+        hangDiem.appendChild(tao('strong', 'gh-cl-diem-moi',
+          c.phanTram + '%' + (nguoiMoi ? ' (' + nguoiMoi + ')' : '')
+        ));
+      } else if (coCu) {
+        var ngTam = nhanNguoiChamCL(c.nguoiChamCu);
+        hangDiem.appendChild(tao('span', 'gh-cl-diem-cu',
+          'Điểm tạm: ' + c.phanTramCu + '%' + (ngTam ? ' (' + ngTam + ')' : '')
+        ));
+      } else if (coMoi) {
+        var ngMoi = nhanNguoiChamCL(c.nguoiCham);
+        hangDiem.appendChild(tao('strong', 'gh-cl-diem-moi',
+          c.phanTram + '%' + (ngMoi ? ' (' + ngMoi + ')' : '')
+        ));
+      }
+      if (c.saiBanChat) {
+        hangDiem.appendChild(tao('span', 'gh-nhan nhan-loi', 'Sai bản chất'));
+      }
+      khoi.appendChild(hangDiem);
+    }
+
+    // Trường hợp chờ chọn điểm (canChon = true): hiện lý do lệch và 2 cột Claude, Gemini kèm nút chọn
+    if (c.canChon) {
+      if (c.lech && String(c.lech).trim()) {
+        var hopLech = tao('div', 'gh-cl-ly-do-lech');
+        hopLech.appendChild(tao('span', 'gh-nhan-khoi', 'Lý do hai bên còn lệch'));
+        var ndLech = tao('div', 'gh-md-khung');
+        veMarkdown(ndLech, c.lech);
+        hopLech.appendChild(ndLech);
+        khoi.appendChild(hopLech);
+      }
+      if (c.claude || c.gemini) {
+        khoi.appendChild(veHaiCotChamLai(muc, c, true));
+      }
+      return khoi;
+    }
+
+    // Trường hợp đã chọn điểm: hiện câu xác nhận + căn cứ kết quả đã chọn + thu gọn xem lại bài hai bên
+    if (c.chon) {
+      var hopDaChon = tao('p', 'gh-cl-da-chon', 'Bạn đã chọn điểm của ' + nhanBenCL(c.chon) + '.');
+      hopDaChon.setAttribute('role', 'status');
+      khoi.appendChild(hopDaChon);
+    }
+
+    // Nhận xét, ý đúng / thiếu / sai của kết quả cuối
+    veCanCuBaiCham(khoi, 'cc|' + muc.khoa + '|' + c.ma, c, false);
+
+    // Nếu đã chọn điểm, vẫn cho xem lại lý do lệch và bài chấm của hai bên
+    if (c.chon && (c.claude || c.gemini)) {
+      khoi.appendChild(taoThuGonChamLai(
+        'haiben|' + muc.khoa + '|' + c.ma,
+        'Xem lại bài chấm của Claude và Gemini',
+        false,
+        function (than) {
+          if (c.lech && String(c.lech).trim()) {
+            var hopLechCu = tao('div', 'gh-cl-ly-do-lech');
+            hopLechCu.appendChild(tao('span', 'gh-nhan-khoi', 'Lý do hai bên lệch'));
+            var ndLechCu = tao('div', 'gh-md-khung');
+            veMarkdown(ndLechCu, c.lech);
+            hopLechCu.appendChild(ndLechCu);
+            than.appendChild(hopLechCu);
+          }
+          than.appendChild(veHaiCotChamLai(muc, c, false));
+        }
+      ));
+    }
+
+    return khoi;
+  }
+
+  function veTheChamLai(muc, dangLam) {
+    var biAn = chamLaiBiAn(muc, dangLam);
+    var the = tao('article', 'the gh-the-cham-lai trang-thai-' + (muc.trangThai || 'khac') + (biAn ? ' bi-an' : ''));
+    the.setAttribute('data-cham-lai-khoa', muc.khoa);
+
+    if (biAn) {
+      var hopAn = tao('div', 'gh-hop-canh-bao');
+      hopAn.setAttribute('role', 'status');
+      hopAn.appendChild(tao('p', '', 'Kết quả chấm lại của câu đang làm, trả lời xong mới xem được'));
+      the.appendChild(hopAn);
+      return the;
+    }
+
+    // Đầu thẻ: tiêu đề mục, tên môn, Học/Ôn tập, ngày làm, nhãn trạng thái
+    var dau = tao('div', 'gh-cl-the-dau');
+    var nhomNhan = tao('div', 'gh-hang-nhan-nho');
+    var ttNhan = nhanTrangThaiCL(muc.trangThai);
+    nhomNhan.appendChild(tao('span', 'gh-nhan ' + ttNhan.lop, ttNhan.chu));
+    nhomNhan.appendChild(tao('span', 'gh-nhan nhan-phu', nhanLoaiCL(muc.loai)));
+    if (muc.tenMon) {
+      nhomNhan.appendChild(tao('span', 'gh-nhan nhan-phu', muc.tenMon));
+    }
+    dau.appendChild(nhomNhan);
+
+    if (muc.ngay) {
+      dau.appendChild(tao('span', 'gh-thoi-gian', dinhDangNgay(muc.ngay)));
+    }
+    the.appendChild(dau);
+
+    if (muc.tieuDe && String(muc.tieuDe).trim()) {
+      the.appendChild(tao('h4', 'gh-cl-tieu-de', muc.tieuDe));
+    }
+
+    // Dòng kết quả (đổi màu, cấp, ngày ôn, học xong, có lượt mới, đang bàn)
+    var dongKQ = veDongKetQuaChamLai(muc);
+    if (dongKQ) {
+      the.appendChild(dongKQ);
+    }
+
+    // Thông báo lỗi lưu (nếu có khi gọi chonDiem hoặc daXemChamLai)
+    if (trangThai.loiChamLai[muc.khoa]) {
+      var hopLoi = tao('div', 'gh-hop-loi');
+      hopLoi.setAttribute('role', 'alert');
+      hopLoi.appendChild(tao('p', '', trangThai.loiChamLai[muc.khoa]));
+      the.appendChild(hopLoi);
+    }
+
+    // Từng câu trong muc.cau[]
+    var dsCau = Array.isArray(muc.cau) ? muc.cau : [];
+    if (dsCau.length) {
+      var bocCau = tao('div', 'gh-cl-ds-cau');
+      dsCau.forEach(function (c) {
+        if (c && typeof c === 'object') {
+          bocCau.appendChild(veCauChamLai(muc, c, dsCau.length));
+        }
+      });
+      if (bocCau.childNodes.length) {
+        the.appendChild(bocCau);
+      }
+    }
+
+    // Nút "Đã xem" khi trangThai === "xong"
+    if (muc.trangThai === 'xong') {
+      var dangLuuXem = !!trangThai.dangDaXemChamLai[muc.khoa];
+      var chan = tao('div', 'gh-cl-chan');
+      var nutXem = tao('button', 'nut nut-phu gh-cl-nut', dangLuuXem ? 'Đang lưu…' : 'Đã xem');
+      nutXem.type = 'button';
+      nutXem.disabled = dangLuuXem;
+      nutXem.setAttribute('data-cl-focus', 'daxem|' + muc.khoa);
+      nutXem.addEventListener('click', function () {
+        xuLyDaXemChamLai(muc.khoa);
+      });
+      chan.appendChild(nutXem);
+      the.appendChild(chan);
+    }
+
+    return the;
+  }
+
+  function sapXepChamLai(ds) {
+    return ds.map(function (muc, idx) {
+      return { muc: muc, idx: idx };
+    }).sort(function (a, b) {
+      var ta = Object.prototype.hasOwnProperty.call(THU_TU_CHAM_LAI, a.muc.trangThai) ? THU_TU_CHAM_LAI[a.muc.trangThai] : 3;
+      var tb = Object.prototype.hasOwnProperty.call(THU_TU_CHAM_LAI, b.muc.trangThai) ? THU_TU_CHAM_LAI[b.muc.trangThai] : 3;
+      if (ta !== tb) return ta - tb;
+      return a.idx - b.idx;
+    }).map(function (x) {
+      return x.muc;
+    });
+  }
+
+  function veChamLai() {
+    if (!trangThai.daGanDOM) return;
+    if (!trangThai.daDungKhung) dungKhung();
+    var vung = nutDOM.vungChamLai;
+    if (!vung || !goc.WebHocGocHoi || typeof goc.WebHocGocHoi.dsChamLai !== 'function') return;
+
+    // Ghi nhớ nút/summary đang có con trỏ bàn phím bên trong vùng Chấm lại
+    var dangDung = taiLieu.activeElement;
+    var khoaFocus = (dangDung && vung.contains(dangDung)) ? dangDung.getAttribute('data-cl-focus') : null;
+
+    var ds = goc.WebHocGocHoi.dsChamLai();
+    vung.textContent = '';
+
+    if (!Array.isArray(ds) || !ds.length) {
+      vung.hidden = true;
+      return;
+    }
+
+    vung.hidden = false;
+
+    var dsSap = sapXepChamLai(ds);
+    var soChoChon = dsSap.filter(function (x) { return x.trangThai === 'cho-chon'; }).length;
+    var soXong = dsSap.filter(function (x) { return x.trangThai === 'xong'; }).length;
+    var soDangBan = dsSap.filter(function (x) { return x.trangThai === 'dang-ban'; }).length;
+
+    var dau = tao('div', 'gh-dau-muc');
+    var nhomTrai = tao('div', 'gh-dau-muc-trai');
+    nhomTrai.appendChild(tao('h3', 'tieu-de-phan', 'Chấm lại'));
+    if (soChoChon > 0) {
+      nhomTrai.appendChild(tao('span', 'gh-nhan nhan-canh-bao', soChoChon + ' chờ chọn điểm'));
+    }
+    if (soXong > 0) {
+      nhomTrai.appendChild(tao('span', 'gh-nhan nhan-ok', soXong + ' đã có kết quả'));
+    }
+    if (soDangBan > 0) {
+      nhomTrai.appendChild(tao('span', 'gh-nhan nhan-dang-cho', soDangBan + ' đang chấm'));
+    }
+    dau.appendChild(nhomTrai);
+    vung.appendChild(dau);
+
+    var dangLam = layCauDangLam();
+    var bo = tao('div', 'gh-ds-cham-lai');
+    dsSap.forEach(function (muc) {
+      bo.appendChild(veTheChamLai(muc, dangLam));
+    });
+    vung.appendChild(bo);
+
+    // Khôi phục con trỏ bàn phím đúng nút/phần thu gọn đang đứng
+    if (khoaFocus) {
+      var cacNut = vung.querySelectorAll('[data-cl-focus]');
+      for (var i = 0; i < cacNut.length; i += 1) {
+        if (cacNut[i].getAttribute('data-cl-focus') === khoaFocus) {
+          if (!cacNut[i].disabled && !cacNut[i].hidden) {
+            try {
+              cacNut[i].focus({ preventScroll: true });
+            } catch (e) {
+              try { cacNut[i].focus(); } catch (e2) { /* bỏ qua */ }
+            }
+          }
+          break;
+        }
+      }
+    }
+  }
+
+  function cuonToiChamLai() {
+    if (!trangThai.daGanDOM) return;
+    if (!trangThai.daDungKhung) dungKhung();
+    veChamLai();
+    setTimeout(function () {
+      var mucTieu = (nutDOM.vungChamLai && !nutDOM.vungChamLai.hidden)
+        ? nutDOM.vungChamLai
+        : taiLieu.getElementById('bang-goc-hoi');
+      if (!mucTieu) return;
+      var dau = taiLieu.querySelector('.khung-dau');
+      if (dau && typeof dau.getBoundingClientRect === 'function') {
+        var caoDau = Math.ceil(dau.getBoundingClientRect().height);
+        if (caoDau > 0) {
+          mucTieu.style.scrollMarginTop = (caoDau + 16) + 'px';
+        }
+      }
+      var hanhVi = coGiamChuyenDong() ? 'auto' : 'smooth';
+      if (typeof mucTieu.scrollIntoView === 'function') {
+        try {
+          mucTieu.scrollIntoView({ behavior: hanhVi, block: 'start' });
+        } catch (e) {
+          mucTieu.scrollIntoView();
+        }
+      }
+    }, 30);
+  }
+
   function veLaiKhiDoi() {
     if (!trangThai.daGanDOM) return;
     if (!trangThai.daDungKhung) dungKhung();
@@ -1600,11 +2338,12 @@
     veDanhSachTin();
   }
 
-  /* ===================== Chia sẻ hàm vẽ dùng chung cho Học / Ôn / Sổ lỗi ===================== */
+  /* ===================== Chia sẻ hàm vẽ dùng chung cho Học / Ôn / Sổ lỗi / Tổng quát ===================== */
 
   if (goc.WebHocUI) {
     goc.WebHocUI.veMarkdown = veMarkdown;
     goc.WebHocUI.veTheTraLoiGocHoi = veTheTin;
+    goc.WebHocUI.cuonToiChamLai = cuonToiChamLai;
   }
 
   /* ===================== Gắn sự kiện & khởi chạy ===================== */
@@ -1619,15 +2358,26 @@
     });
   }
 
+  if (goc.WebHocDuLieu && typeof goc.WebHocDuLieu.on === 'function') {
+    goc.WebHocDuLieu.on('cap-nhat', function () {
+      veChamLai();
+    });
+    goc.WebHocDuLieu.on('cau-dang-lam', function () {
+      veChamLai();
+    });
+  }
+
   function khoiTao() {
     trangThai.daGanDOM = true;
     if (goc.WebHocUI) {
       goc.WebHocUI.veMarkdown = veMarkdown;
       goc.WebHocUI.veTheTraLoiGocHoi = veTheTin;
+      goc.WebHocUI.cuonToiChamLai = cuonToiChamLai;
     }
 
     dungKhung();
     veLaiKhiDoi();
+    veChamLai();
     capNhatSoThuTrenTab();
     veHopThu();
 
@@ -1635,6 +2385,7 @@
       goc.WebHocUI.on('tab-doi', function (sk) {
         if (sk && sk.tabId === 'goc-hoi') {
           veLaiKhiDoi();
+          veChamLai();
           taiHopThu(true);
         }
       });
@@ -1648,11 +2399,16 @@
         trangThai.moThuGon = {};
         trangThai.dangXuLyTin = {};
         trangThai.dangDanhDauThu = {};
+        trangThai.moChamLai = {};
+        trangThai.dangChonDiem = {};
+        trangThai.dangDaXemChamLai = {};
+        trangThai.loiChamLai = {};
         trangThai.maCauDangLamCuoi = null;
         if (nutDOM.oHoi) nutDOM.oHoi.value = '';
         dongHopThoaiCuocMoi();
         capNhatSoThuTrenTab();
         veLaiKhiDoi();
+        veChamLai();
         veHopThu();
       });
     }
@@ -1667,6 +2423,12 @@
         dongHopThoaiCuocMoi();
       }
     });
+
+    // Bật T38 đúng một lần sau khi giao diện Chấm lại đã sẵn sàng
+    if (!trangThai.daBatChamLai && goc.WebHocGocHoi && typeof goc.WebHocGocHoi.batChamLai === 'function') {
+      trangThai.daBatChamLai = true;
+      goc.WebHocGocHoi.batChamLai();
+    }
   }
 
   if (taiLieu.readyState === 'loading') {
