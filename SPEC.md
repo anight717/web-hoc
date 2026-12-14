@@ -1,6 +1,6 @@
 # SPEC — Web học
 
-> Bản 0.20 · 14/12/2026 · Claude soạn, chờ người dùng duyệt. (0.3: luật chia phiên lịch [Ôn] mục 7; nguyên tắc rà chéo mục 2. 0.4: lượt Học 4.11–4.13, sửa/xóa câu Học, `giaiThichAI`. 0.5: đề xuất cải tiến chéo mục 2. 0.6: nguồn dữ liệu mục 3.3; đề xuất trong mọi lần trao đổi mục 2. 0.7: lượt Ôn 4.11, 4.12, 6.5, sổ lỗi `hoiLai`. 0.8: Sổ lỗi 4.10 — đóng lỗi, làm lại, `saiGi`, `loaiLoi`. 0.9: Rep 4.15, trường `rep`. 0.10: Góc hỏi 6.2; Claude và Gemini bàn với nhau 6.6, kho câu đã thống nhất 3.4, phiếu một lần 5.1. 0.11: chấm theo ý và theo dạng bài 6.3, hỗ trợ ngữ pháp tiếng Anh 6.2, soát câu tính toán 6.5. 0.12: người dùng chỉ định người trả lời 6.2, 6.6; gợi ý trắc nghiệm 6.1; gửi kèm đoạn đọc 6.3, 6.5. 0.13: chi tiết một lần bàn 6.6, kho 3.4, lệnh `moBan`/`xemBan`/`banLuan` 5.2. 0.14: nhật ký gọi Gemini kèm lý do lỗi 5.2, 5.4; ghi rõ khi giải thích chưa tra cứu nguồn 6.4; không tra Google, giải thích dùng mô hình nhẹ trước 6, 6.4. 0.15: Claude tìm web khi bàn 6.6; giờ có lại lượt Gemini 6. 0.16: "Chưa hiểu vì sao sai" 6.3, 6.6. 0.17: mô hình dự phòng cho gợi ý, Góc hỏi, giải thích 6. 0.18: lớp dữ liệu Góc hỏi `goc-hoi.js` mục 2, cách tính câu đang làm và "Xem sau khi trả lời xong" 6.2. 0.19: chi tiết nút "Bàn lại từ đầu" 3.4. 0.20: áp điểm hai bên thống nhất vào màu và lịch 6.3; giữ kết quả chấm quá 6 giờ 3.4.)
+> Bản 0.21 · 14/12/2026 · Claude soạn, chờ người dùng duyệt. (0.3: luật chia phiên lịch [Ôn] mục 7; nguyên tắc rà chéo mục 2. 0.4: lượt Học 4.11–4.13, sửa/xóa câu Học, `giaiThichAI`. 0.5: đề xuất cải tiến chéo mục 2. 0.6: nguồn dữ liệu mục 3.3; đề xuất trong mọi lần trao đổi mục 2. 0.7: lượt Ôn 4.11, 4.12, 6.5, sổ lỗi `hoiLai`. 0.8: Sổ lỗi 4.10 — đóng lỗi, làm lại, `saiGi`, `loaiLoi`. 0.9: Rep 4.15, trường `rep`. 0.10: Góc hỏi 6.2; Claude và Gemini bàn với nhau 6.6, kho câu đã thống nhất 3.4, phiếu một lần 5.1. 0.11: chấm theo ý và theo dạng bài 6.3, hỗ trợ ngữ pháp tiếng Anh 6.2, soát câu tính toán 6.5. 0.12: người dùng chỉ định người trả lời 6.2, 6.6; gợi ý trắc nghiệm 6.1; gửi kèm đoạn đọc 6.3, 6.5. 0.13: chi tiết một lần bàn 6.6, kho 3.4, lệnh `moBan`/`xemBan`/`banLuan` 5.2. 0.14: nhật ký gọi Gemini kèm lý do lỗi 5.2, 5.4; ghi rõ khi giải thích chưa tra cứu nguồn 6.4; không tra Google, giải thích dùng mô hình nhẹ trước 6, 6.4. 0.15: Claude tìm web khi bàn 6.6; giờ có lại lượt Gemini 6. 0.16: "Chưa hiểu vì sao sai" 6.3, 6.6. 0.17: mô hình dự phòng cho gợi ý, Góc hỏi, giải thích 6. 0.18: lớp dữ liệu Góc hỏi `goc-hoi.js` mục 2, cách tính câu đang làm và "Xem sau khi trả lời xong" 6.2. 0.19: chi tiết nút "Bàn lại từ đầu" 3.4. 0.20: áp điểm hai bên thống nhất vào màu và lịch 6.3; giữ kết quả chấm quá 6 giờ 3.4. 0.21: các trường dữ liệu của T38 mục 3.1.)
 > Đây là luật chung của repo. Khi code, TASKS.md, HANDOFF.md hay lời dặn trong chat mâu thuẫn với file này thì **file này đúng**. Muốn đổi logic thì sửa SPEC.md trước, người dùng duyệt, rồi mới sửa code.
 
 ---
@@ -131,9 +131,14 @@ Ngày `YYYY-MM-DD`, giờ `HH:MM`, giờ Việt Nam (`Asia/Ho_Chi_Minh`). Thời
 | `trangThai` | "moi" · "dang-on" · "chac" · "roi-vong" |
 | `luotTN, khoaNhoLai, tgTB` | |
 | `cauHoiId, nguonHoc` | Nếu mục sinh từ câu Học; nguồn "de-thi" · "topic" · "tu-them" · "claude" · "nhanh-phu" |
-| `lichSu` | **Giữ toàn bộ**: `{ngay, gio, cap, loai ("moi"·"on"), hinhThuc ("nho-lai"·"trac-nghiem"·"hoc"), cauHoi, traLoi, chacChan, phanTram, saiBanChat, mau, giay, dungGoiY, nguoiCham ("gemini"·"gemini-nhanh"·"claude"·"tu-cham"), choClaude}` |
+| `lichSu` | **Giữ toàn bộ**: `{ngay, gio, cap, loai ("moi"·"on"), hinhThuc ("nho-lai"·"trac-nghiem"·"hoc"), cauHoi, traLoi, chacChan, phanTram, saiBanChat, mau, giay, dungGoiY, nguoiCham ("gemini"·"gemini-nhanh"·"claude"·"hai-ben"·"tu-cham"), choClaude, raLai}` |
 
 Mục mới: `cap 1, bac 0, khoang null, heSo 1, mau null, ngayOnKe null, lanCuoi null, gioHen null, soXanh [], trangThai "moi", luotTN 0, khoaNhoLai false, tgTB null, lichSu [], giaiThich null`.
+
+**Thông tin hai bên bàn chấm (6.3)**, nằm ở mục (lượt Ôn) hoặc câu Học (lượt Học):
+- `choBan`: lần bàn đang chờ: mã lần bàn, các lần trả lời trong lượt, trạng thái lịch trước lượt, lỗi mà lượt đó đã tạo hoặc đã đóng; câu còn lệch thì kèm điểm hai bên. Áp xong thì null.
+- `ketQuaBan`: kết quả để hiện (màu, cấp, ngày ôn trước và sau; điểm và nhận xét từng câu). Người dùng bấm đã xem thì null.
+- `raLai` trong `lichSu` và `lanLam`: `{cach, chon, phanTramCu, phanTram, saiBanChat, nhanXet, apDung}`; `apDung: false` khi mục đã có lượt mới hơn nên chỉ ghi nhận xét.
 
 **`cauHoi`** (kho Học, chỉ câu người dùng cung cấp): `monId, chuDe, nhom, thuTuNhom, cauHoi, luaChon, dapAn, giaiThich, boiCanh, nguonGoc, nguon, lanLam (toàn bộ), soLam, soDung, lanCuoi, dungLanCuoi, taoLuc, daHoc, ngayHoc, mucId, giaiThichAI, nguonNhap`.
 - `luaChon`: trắc nghiệm có từ 2 lựa chọn; `dapAn` là chỉ số lựa chọn đúng. Tự luận: `luaChon` rỗng, `dapAn` là chữ.
@@ -147,7 +152,7 @@ Mục mới: `cap 1, bac 0, khoang null, heSo 1, mau null, ngayOnKe null, lanCuo
 - `saiGi`, `loaiLoi`: tự điền theo 4.10.
 - `soLanSai`, `lanSai`: số lần và các lần sai thêm khi mục vẫn còn lỗi đang mở `[{ ngay, cauHoi, traLoi, saiGi, loaiLoi, mau }]` (4.10).
 - `lamLai`: các lần làm lại trong tab Sổ lỗi `[{ ngay, cauHoi, traLoi, phanTram, saiBanChat, mau, nguoiCham }]`.
-- `dongLuc` (ngày), `dongBoi` ("on" · "lam-lai"): khi lỗi được đóng (`daLamLai: true`).
+- `dongLuc` (ngày), `dongBoi` ("on" · "lam-lai" · "hai-ben": đóng vì hai bên chấm lại lên Xanh): khi lỗi được đóng (`daLamLai: true`).
 - `hoiLai` (lượt Ôn): kết quả lần hỏi thứ hai trong cùng lượt `{ kieu ("hoi-lai" · "cap1"), mau, phanTram, traLoi, cauHoi }`; không có nếu chưa kịp hỏi.
 
 **`ngay`**: `{ngay, luot, xanh, vang, do}`.

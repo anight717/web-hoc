@@ -17,6 +17,24 @@
 
 ## Nhật ký
 
+### 2026-12-14 13:07 · Claude · T38 bước 2: lớp dữ liệu áp điểm hai bên (chưa bật)
+**Đã làm:**
+- `thuat-toan.js`: `chonCauBan` (chọn tối đa 5 câu), `ganChoBan` (ghi thông tin chờ), `apKetQuaBan` (tính lại màu, lịch, sổ lỗi, số đếm ngày).
+- `du-lieu.js`: ghi thông tin chờ cùng lượt, áp kết quả ngầm, chọn điểm, danh sách cho giao diện (`dsChamLai`).
+- `goc-hoi.js`: gửi một lần cho cả lượt, theo dõi lần bàn, áp khi có kết quả. Hàm cho giao diện: `batChamLai`, `dsChamLai`, `chonDiem`, `daXemChamLai`.
+- `api.js`: `xemBan` nhận `loai`; `luuLuot` có cách ghi không dùng hàng chờ.
+- `tests/cham-lai.test.js`: 28 kiểm thử. SPEC 0.21: các trường dữ liệu mới ở mục 3.1.
+**Chưa xong / còn lỗi:** chưa bật: giao diện chưa gọi `batChamLai()` thì web chạy như cũ, câu cần chấm lại vẫn gửi thư. Chưa có lần bàn chấm thật nào.
+**Cần người dùng:** không.
+**Bên kia làm tiếp:** T43. Lưu ý: `dongBoi` và `nguoiCham` có giá trị mới `"hai-ben"`, giao diện chưa có nhãn; ô số trong cài đặt của tab Môn học mất con trỏ khi dữ liệu nền đổi (chữ vẫn còn).
+
+### 2026-12-14 12:44 · Claude · T38 bước 1: máy chủ phiên bản 15
+**Đã làm:** đưa `BanLuan.gs` (commit 4802e7b) lên Apps Script, triển khai phiên bản 15 lúc 12:41. Bản cũ trên Apps Script khớp GitHub trước khi thay; tải lại trang soạn thì bản mới khớp; link không đổi; không có bảng xin quyền. Quay lại bản cũ: chọn phiên bản 14.
+- Gọi thử từ web thật lúc 12:44: `ping`, `taiDuLieu` chạy được; `xemBan` mã lạ báo `HET_HAN`; `moBan` loại "cham" đề trống báo `THIEU_DU_LIEU`. Không tốn lần bàn.
+**Chưa xong / còn lỗi:** chưa có lần bàn chấm nào chạy thật, nên `banCham` chưa được ghi trên Drive lần nào. Thử ở lượt thật sau bước 2 và T43.
+**Cần người dùng:** không.
+**Bên kia làm tiếp:** Claude làm T38 bước 2 (lớp dữ liệu, chưa bật). Gemini chờ T43.
+
 ### 2026-12-14 12:40 · Claude · T38 bước 1 (code)
 **Đã làm:** người dùng duyệt; commit và push, sau đó đưa lên Apps Script.
 - `apps-script/BanLuan.gs`: `luuKho_` ghi thêm `banCham` vào `kho-thong-nhat.json` (100 lần gần nhất, tối đa 30 ngày); `xemBan` và `moBan` kèm `loai: "cham"` lấy từ đó khi bộ nhớ tạm hết hạn. Không đọc được kho thì `xemBan` báo `LOI_MAY_CHU`, không báo `HET_HAN`.

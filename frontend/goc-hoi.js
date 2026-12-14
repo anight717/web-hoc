@@ -31,6 +31,7 @@
   var khoaDo = {};     // id → true khi đang ghi Đỏ
   var hopThu = null;   // thư đã tải, mới nhất trước; null = chưa tải
   var conLai = null;   // { namGio, bayNgay }: số lần bàn còn lại theo lần gọi gần nhất
+  var conLaiLuc = 0;
   var daTiepTuc = false;
   var S = docLuu();
 
@@ -277,6 +278,8 @@
 
   /* ===================== Lần bàn ===================== */
 
+  function nhoConLai(k) { conLai = k; conLaiLuc = Date.now(); }
+
   function thoiHoi(t) { clearTimeout(hen[t.id]); delete hen[t.id]; }
   function henHoi(t) {
     var luot = t.luot;
@@ -337,7 +340,7 @@
   }
 
   function nhanBan(t, kq) {
-    if (kq.conLai) conLai = kq.conLai;
+    if (kq.conLai) nhoConLai(kq.conLai);
     if (!conTheoDoi(t)) return;
     if (kq.canXacNhan && kq.chuaMo) {
       // Đã có câu Gemini không lộ đáp án thì đưa câu đó, không bắt người học chọn Đỏ chỉ để bàn thêm.
@@ -512,6 +515,7 @@
   /** Đăng xuất mã (api.js gọi). */
   function xoaHet() {
     S.tin.forEach(thoiHoi);
+    Object.keys(ban).forEach(function (k) { boBan(ban[k]); });
     S = moi(); hopThu = null; conLai = null;
     phat('doi'); phat('thu');
   }
@@ -577,6 +581,113 @@
     return API().danhDauDaXem(id).then(function () { x.daXem = true; phat('thu'); });
   }
 
+  /* ===================== Hai bên bàn chấm sau mỗi lượt (SPEC 6.3, T38) ===================== */
+
+  var NHIP_CHAM = 10000;                  // hỏi tiến độ lần bàn chấm
+  var NHIP_CHAM_CHAM = 60 * 1000;         // khi mất mạng hoặc chưa ghi được kết quả
+  var HAN_GUI_CHAM = 5.5 * 3600 * 1000;   // quá mức này máy chủ đã quên lần bàn hỏng: không gửi lại, vì có thể trừ lượt lần hai
+  var GUI_TOI_DA = 3;
+  var HAN_CON_LAI = 30 * 60 * 1000;       // số lượt còn lại cũ hơn mức này thì coi như chưa biết
+
+  var batCham = false;
+  var ban = {};   // maBan → { maBan, moLuc, soGui, dangMo, ketQua, dangAp }: các lần bàn chấm đang theo dõi
+
+  /** Giao diện gọi một lần khi đã có chỗ xem kết quả và chọn điểm. Chưa gọi thì câu cần chấm lại gửi thư như trước. */
+  function batChamLai() {
+    if (batCham) return;
+    batCham = true;
+    GH().datBanCham(function () {
+      return conLai && Date.now() - conLaiLuc < HAN_CON_LAI ? Math.min(conLai.namGio, conLai.bayNgay) : undefined;
+    });
+    duyetBanCham();
+  }
+
+  function conBan(b) { return ban[b.maBan] === b; }
+  function boBan(b) { clearTimeout(b.hen); if (conBan(b)) delete ban[b.maBan]; }
+  function henBan(b, sau) {
+    clearTimeout(b.hen);
+    b.hen = setTimeout(function () { if (conBan(b)) tiepBanCham(b); }, sau || NHIP_CHAM);
+  }
+  function tiepBanCham(b) { if (b.ketQua) apBanCham(b); else xemBanCham(b); }
+
+  /** Dữ liệu vừa đổi hoặc vừa rời một câu: theo dõi lần bàn mới (kể cả mở từ máy khác), thử áp kết quả đang giữ. */
+  function duyetBanCham() {
+    if (!batCham || !DL().daTai() || !API().coMaBiMat()) return;
+    var con = {};
+    GH().cacBanCho().forEach(function (o) {
+      con[o.maBan] = true;
+      var b = ban[o.maBan];
+      if (b) { if (b.ketQua) apBanCham(b); return; }
+      xemBanCham(ban[o.maBan] = { maBan: o.maBan, moLuc: o.moLuc, soGui: 0 });
+    });
+    Object.keys(ban).forEach(function (k) { if (!con[k]) boBan(ban[k]); });
+  }
+
+  /** Luôn hỏi trước: máy chủ chưa có lần bàn này thì mới gửi đề. */
+  function xemBanCham(b) {
+    API().xemBan(b.maBan, false, 'cham').then(function (kq) { if (conBan(b)) nhanBanCham(b, kq); }, function (e) {
+      if (!conBan(b) || b.ketQua) return;
+      if (e.ma !== 'HET_HAN') return henBan(b, NHIP_CHAM_CHAM);
+      if (b.dangMo) return henBan(b);
+      if (b.soGui >= GUI_TOI_DA || Date.now() - b.moLuc > HAN_GUI_CHAM) return xongBanCham(b, {});
+      guiBanCham(b);
+    });
+  }
+
+  function guiBanCham(b) {
+    var yc = GH().deCham(b.maBan);
+    if (!yc) return boBan(b);
+    b.soGui++; b.dangMo = true;
+    henBan(b);
+    API().moBan(yc).then(function (kq) {
+      b.dangMo = false;
+      if (conBan(b)) nhanBanCham(b, kq);
+    }, function (e) {
+      b.dangMo = false;
+      // Không rõ máy chủ đã nhận chưa thì hỏi tiến độ; sai mã thì chờ. Lỗi khác là đề không dùng được.
+      if (conBan(b) && !khongRo(e) && e.ma !== 'SAI_MA') xongBanCham(b, {});
+    });
+  }
+
+  function nhanBanCham(b, kq) {
+    if (kq.conLai) nhoConLai(kq.conLai);
+    if (b.ketQua) return;
+    if (kq.trangThai !== 'xong' && kq.trangThai !== 'loi') return henBan(b);
+    xongBanCham(b, docKetQuaCham(kq));
+  }
+
+  /** Đổi kết quả máy chủ thành { <mã câu>: { cach, diem, lech, claude, gemini } }. Câu không có điểm thì bỏ, lúc áp sẽ gửi thư. */
+  function docKetQuaCham(kq) {
+    var ra = {};
+    function coDiem(x) { return !!x && x.phanTram !== null && x.phanTram !== undefined && isFinite(x.phanTram); }
+    function diem(c, nguoi) {
+      return { phanTram: c.phanTram, saiBanChat: !!c.saiBanChat, dung: c.dung || [], thieu: c.thieu || [], sai: c.sai || [], nhanXet: c.nhanXet || '', nguoiCham: nguoi };
+    }
+    (kq.dungLai || []).forEach(function (c) { if (coDiem(c)) ra[c.ma] = { cach: 'dung-lai', diem: diem(c, 'hai-ben') }; });
+    ((kq.ketQua && kq.ketQua.cau) || []).forEach(function (c) {
+      if (c.cach === 'lech') {
+        if (coDiem(c.claude) && coDiem(c.gemini)) ra[c.ma] = { cach: 'lech', diem: null, lech: c.lech || '', claude: diem(c.claude, 'claude'), gemini: diem(c.gemini, 'gemini') };
+      } else if (coDiem(c)) {
+        ra[c.ma] = { cach: c.cach, diem: diem(c, c.cach === 'chi-claude' ? 'claude' : 'hai-ben'), claude: c.claude || null, gemini: c.gemini || null };
+      }
+    });
+    return ra;
+  }
+
+  function xongBanCham(b, ketQua) { clearTimeout(b.hen); b.ketQua = ketQua; apBanCham(b); }
+
+  /** Áp vào màu và lịch. Mục đang trong lượt làm dở thì chờ; mất mạng thì thử lại sau. */
+  function apBanCham(b) {
+    if (b.dangAp) return;
+    b.dangAp = true;
+    function xong() {
+      b.dangAp = false;
+      if (!conBan(b)) return;
+      if (GH().cacBanCho().some(function (o) { return o.maBan === b.maBan; })) henBan(b, NHIP_CHAM_CHAM); else boBan(b);
+    }
+    GH().apBan(b.maBan, b.ketQua).then(xong, xong);
+  }
+
   /* ===================== Cho giao diện đọc ===================== */
 
   /**
@@ -624,15 +735,23 @@
     /** { namGio, bayNgay } theo lần bàn gần nhất; null khi chưa biết. */
     conLaiBan: function () { return conLai; },
     taiThu: taiThu, thu: thu, soThuMoi: soThuMoi, danhDauDaXem: danhDauDaXem, guiClaude: guiClaude,
+    // Hai bên bàn chấm (T38). Danh sách đổi thì WebHocDuLieu phát 'cap-nhat'; các trường ghi ở dsChamLai trong du-lieu.js.
+    batChamLai: batChamLai,
+    dsChamLai: function () { return DL().daTai() ? GH().dsChamLai() : []; },
+    /** ben: "claude"·"gemini". Promise; lỗi có thongBao hoặc message để hiện. */
+    chonDiem: function (khoa, ma, ben) { return GH().chonDiem(khoa, ma, ben); },
+    daXemChamLai: function (khoa) { return GH().daXemChamLai(khoa); },
     tenNguoi: function (ma) { return TEN[ma] || (ma === 'hai-ben' || ma === 'ca-hai' ? 'Claude và Gemini' : 'Tự chọn'); },
     _xoaHet: xoaHet
   };
 
   DL().on('cap-nhat', tiepTuc);
+  DL().on('cap-nhat', duyetBanCham);
   DL().on('cau-dang-lam', function () {
     nhaCauGiu();
     phat('doi');
     if (hopThu) phat('thu');
+    duyetBanCham();
   });
   tiepTuc();
 })(window);

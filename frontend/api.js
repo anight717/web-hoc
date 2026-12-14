@@ -121,8 +121,9 @@
    * 1. Cất lượt vào hàng chờ trong trình duyệt.
    * 2. Gửi. Chỉ khi máy chủ trả ok mới xóa khỏi hàng chờ.
    * duLieu: dữ liệu hiện có (để tính lịch [Ôn]). thaoTac: mảng ThaoTac.
+   * khongCho: bỏ hàng chờ, dùng khi áp kết quả bàn chấm (tính lại được), để không ghi đè lượt học đang chờ gửi.
    */
-  function luuLuot(duLieu, thaoTac) {
+  function luuLuot(duLieu, thaoTac, khongCho) {
     var ThuatToan = goc.ThuatToan;
     var sau = apCucBo(duLieu, thaoTac);
     var goi_ = {
@@ -130,6 +131,7 @@
       thaoTac: thaoTac,
       lichMongMuon: ThuatToan ? ThuatToan.tinhLichMongMuon(sau) : undefined
     };
+    if (khongCho) return goi('luuLuot', goi_);
     ghi(KHOA_CHO_GUI, goi_);
     return goi('luuLuot', goi_).then(function (kq) {
       xoa(KHOA_CHO_GUI);
@@ -176,8 +178,8 @@
     });
 
     (kq.cacLoi || []).forEach(function (loi) {
-      var id = (loi.monId || 'mon') + '-loi-' + Math.random().toString(36).slice(2, 10);
-      tt.push(ThaoTac.set('soLoi/' + id, loi));
+      var id = loi.id || (loi.monId || 'mon') + '-loi-' + Math.random().toString(36).slice(2, 10);
+      tt.push(ThaoTac.set('soLoi/' + id, boTruongNoi(loi)));
     });
 
     // Sổ lỗi 4.10: gộp lần sai vào lỗi đang mở, hoặc đóng lỗi khi mục Xanh.
@@ -231,6 +233,7 @@
     luuLuot: luuLuot,
     coLuotChoGui: coLuotChoGui, guiLaiLuotCho: guiLaiLuotCho, boLuotCho: boLuotCho,
     luuBanTam: luuBanTam, docBanTam: docBanTam, xoaBanTam: xoaBanTam,
+    _apCucBo: apCucBo,
     _luuGocHoi: luuGocHoi, _docGocHoi: docGocHoi, _xoaGocHoi: xoaGocHoi,
 
     // Rep
@@ -250,7 +253,8 @@
     // cách vài giây; chưa thấy lần bàn (HET_HAN) khi moBan chưa trả lời thì chờ, không mở lại bằng mã khác.
     taoMaBan: taoMaBan,
     moBan: function (o) { return goi('moBan', o); },
-    xemBan: function (maBan, dongYLo) { return goi('xemBan', { maBan: maBan, dongYLo: !!dongYLo }); },
+    // loai "cham": máy chủ tìm cả kết quả chấm đã cất quá 6 giờ (SPEC 3.4).
+    xemBan: function (maBan, dongYLo, loai) { return goi('xemBan', Object.assign({ maBan: maBan, dongYLo: !!dongYLo }, loai ? { loai: loai } : {})); },
 
     // Hộp thư Claude
     guiClaude: function (o) { return goi('guiClaude', o); },
