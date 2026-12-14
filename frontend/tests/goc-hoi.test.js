@@ -427,6 +427,19 @@ async function kt(ten, fn) {
     L.cauHienTai(); await tua(5); la([cuoiTin().traLoi, mauDoi], ['bản mới', []]);
   });
 
+  await kt('Hỏi hoặc gửi thư kèm mục, câu cụ thể: gửi đúng môn và nội dung mục; đang làm câu thì câu đó vẫn được ưu tiên', async () => {
+    tra.hoiGemini = thuong(); tra.guiClaude = () => ({ id: 't' });
+    const gui = (l) => { const g = cuoi(l), b = l === 'guiClaude' ? g.boiCanh.cauDangXem : g.boiCanh; return [g.monId, g.mucId, b.tieuDe, b.dapAnGoc, b.monTen]; };
+    G.hoi('?', { mucId: 'm1' }); await yen();
+    la(gui('hoiGemini'), ['on', 'm1', 'Mục 1', 'đáp án mục', 'Ôn thử']); la([cuoiTin().tieuDe, cuoiTin().monId], ['Mục 1', 'on']);
+    G.hoi('?', { cauHoiId: 'cA' }); await yen(); la(gui('hoiGemini'), ['mon', null, 'A là gì?', 'Đáp án A', 'Vĩ mô']);
+    await G.guiClaude('thư', { mucId: 'm2' }); la(gui('guiClaude'), ['on', 'm2', 'Mục 2', 'đáp án mục', 'Ôn thử']);
+    await G.guiClaude('thư', { cauHoiId: 'cB' }); la([gui('guiClaude')[2], cuoi('guiClaude').boiCanh.cauHoiId], ['B là gì?', 'cB']);
+    G.hoi('?', { mucId: 'không có' }); await yen(); la([cuoi('hoiGemini').mucId, cuoi('hoiGemini').boiCanh], [null, {}]);
+    const L = DL.batDauLuotHoc('mon'), c = L.cauHienTai(); G.hoi('?', { mucId: 'm1' }); await yen();
+    la([cuoi('hoiGemini').boiCanh.tieuDe, cuoi('hoiGemini').dangLamCau, mauDoi], [c.cau.cauHoi, true, ['vang']]);
+  });
+
   await kt('Cuộc mới, bỏ qua, đăng xuất: câu trả lời tới sau không hiện lại; vẫn nhớ câu đã xem để xét lộ', async () => {
     const L = DL.batDauLuotHoc('mon'); L.cauHienTai();
     tra.hoiGemini = thuong('lộ một phần'); G.hoi('a'); await yen();

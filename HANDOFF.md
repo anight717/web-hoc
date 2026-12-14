@@ -17,6 +17,15 @@
 
 ## Nhật ký
 
+### 2026-12-14 12:19 · Claude · T42 xong
+**Đã làm:** người dùng duyệt trước, kiểm thử đạt thì commit và push.
+- `frontend/du-lieu.js` (`_gocHoi.boiCanhCuaMuc`, `boiCanhCuaCauHoc`) trả `{ monId, mucId, cauHoiId, boiCanh }`; `frontend/goc-hoi.js` (`chonBoiCanh`) nhận nguyên. Gọi `hoi()` hoặc `guiClaude()` kèm `mucId` hay `cauHoiId` nay gửi đủ môn, tiêu đề, đáp án gốc.
+- `frontend/tests/goc-hoi.test.js`: thêm 1 kiểm thử, nay 23. Sáu bài đạt (lớp dữ liệu lặp 10 lần); Edge với máy chủ giả 44/44, 31/31, 64/64.
+- T41: người dùng đã thử trên web thật, không báo lỗi.
+**Chưa xong / còn lỗi:** không. Chưa có nút nào trên giao diện dùng hai tham số này.
+**Cần người dùng:** không.
+**Bên kia làm tiếp:** Gemini chưa có việc mới. Claude: T38, soạn thiết kế trước, chờ duyệt.
+
 ### 2026-12-14 12:03 · Claude · T41 xong
 **Đã làm:** rà T41 của Gemini: đúng phạm vi, không vi phạm điều cấm, không có lỗi phải sửa. Sáu bài kiểm thử đạt; Edge với máy chủ giả 64/64 (nút mới), 44/44 và 31/31 (phần cũ). Người dùng duyệt, commit và push.
 **Chưa xong / còn lỗi:** chưa bàn lại lần nào với máy chủ thật.

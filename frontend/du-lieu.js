@@ -1585,8 +1585,15 @@
     _gocHoi: {
       cauDangLam: cauDangLamDayDu, haVang: haVang, nhanDo: nhanDo,
       vuaXong: function () { return vuaXong; },
-      boiCanhCuaCauHoc: function (id) { var c = canDuLieu().cauHoi[id]; return c ? boiCanhCauHoc(Object.assign({ id: id }, c)) : null; },
-      boiCanhCuaMuc: function (id) { var m = canDuLieu().muc[id]; return m ? boiCanhMuc(Object.assign({ id: id }, m), null) : null; }
+      // Trả { monId, mucId, cauHoiId, boiCanh }, null khi không còn mục hoặc câu đó.
+      boiCanhCuaCauHoc: function (id) {
+        var c = canDuLieu().cauHoi[id];
+        return c ? { monId: c.monId, mucId: c.mucId || null, cauHoiId: id, boiCanh: boiCanhCauHoc(Object.assign({ id: id }, c)) } : null;
+      },
+      boiCanhCuaMuc: function (id) {
+        var m = canDuLieu().muc[id];
+        return m ? { monId: m.monId, mucId: id, cauHoiId: m.cauHoiId || null, boiCanh: boiCanhMuc(Object.assign({ id: id }, m), null) } : null;
+      }
     }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

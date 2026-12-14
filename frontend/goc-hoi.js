@@ -139,7 +139,7 @@
     var c = GH().cauDangLam();
     if (c) return { maCau: c.ma, monId: c.monId, mucId: c.mucId, cauHoiId: c.cauHoiId, boiCanh: c.boiCanh };
     var b = o.mucId ? GH().boiCanhCuaMuc(o.mucId) : o.cauHoiId ? GH().boiCanhCuaCauHoc(o.cauHoiId) : null;
-    if (b) return { maCau: null, monId: b.monId, mucId: o.mucId || null, cauHoiId: o.cauHoiId || null, boiCanh: b.boiCanh };
+    if (b) return Object.assign({ maCau: null }, b);
     var v = GH().vuaXong();
     if (v) return { maCau: null, monId: v.monId, mucId: v.mucId, cauHoiId: v.cauHoiId, boiCanh: v.boiCanh };
     return { maCau: null, monId: null, mucId: null, cauHoiId: null, boiCanh: null };
