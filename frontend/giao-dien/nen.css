@@ -7683,6 +7683,11 @@ select.o-nhap {
   min-width: 0;
 }
 
+.gh-the-tin,
+.gh-the-ket-qua {
+  scroll-margin-top: 132px;
+}
+
 .gh-the-dau {
   display: flex;
   flex-wrap: wrap;
@@ -7807,6 +7812,20 @@ select.o-nhap {
   border-radius: 6px;
   background-color: var(--nen-phu);
   border: 1px solid var(--vien-nhe);
+}
+
+.gh-hang-ban-lai {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-width: 0;
+}
+
+.gh-ghi-chu-ban-lai {
+  font-size: 0.8125rem;
+  color: var(--chu-mo);
+  overflow-wrap: anywhere;
 }
 
 .gh-chu-mo {
@@ -8271,6 +8290,11 @@ ul.gh-md-ds-con {
 
   .gh-hang-nut .nut {
     flex: 1 1 auto;
+    white-space: normal;
+  }
+
+  .gh-hang-ban-lai .nut {
+    max-width: 100%;
     white-space: normal;
   }
 }

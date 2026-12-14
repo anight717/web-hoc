@@ -1,5 +1,5 @@
 /**
- * Web học — Tab Góc hỏi và hộp thư Claude (T19; SPEC.md mục 3.2, 6.2, 6.3, 6.6, 10).
+ * Web học — Tab Góc hỏi và hộp thư Claude (T19, T41; SPEC.md mục 3.2, 3.4, 6.2, 6.3, 6.6, 10).
  * Chỉ gọi WebHocGocHoi (và tiện ích giao diện chung trong WebHocUI).
  * Không gọi fetch, không innerHTML, không alert/confirm/prompt, không thêm localStorage,
  * không gọi thẳng WebHocAPI hay ThuatToan, không dùng hàm bắt đầu bằng dấu gạch dưới.
@@ -142,6 +142,10 @@
 
   function laLinkHttps(url) {
     return typeof url === 'string' && /^https:\/\/[^\s<>"]+$/i.test(url.trim());
+  }
+
+  function coGiamChuyenDong() {
+    return !!(goc.matchMedia && goc.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
 
   function layBaiDangGo() {
@@ -629,6 +633,55 @@
     }
   }
 
+  function cuonToiTheTin(id) {
+    if (!id) return;
+    var gocTim = nutDOM.vungTin || taiLieu;
+    var danhSach = gocTim.querySelectorAll('[data-tin-id]');
+    var the = null;
+    for (var i = 0; i < danhSach.length; i += 1) {
+      if (danhSach[i].getAttribute('data-tin-id') === id) {
+        the = danhSach[i];
+        break;
+      }
+    }
+    if (!the && gocTim !== taiLieu) {
+      var tatCa = taiLieu.querySelectorAll('[data-tin-id]');
+      for (var j = 0; j < tatCa.length; j += 1) {
+        if (tatCa[j].getAttribute('data-tin-id') === id) {
+          the = tatCa[j];
+          break;
+        }
+      }
+    }
+    if (!the) return;
+    var dau = taiLieu.querySelector('.khung-dau');
+    if (dau && typeof dau.getBoundingClientRect === 'function') {
+      var caoDau = Math.ceil(dau.getBoundingClientRect().height);
+      if (caoDau > 0) {
+        the.style.scrollMarginTop = (caoDau + 16) + 'px';
+      }
+    }
+    var hanhVi = coGiamChuyenDong() ? 'auto' : 'smooth';
+    if (typeof the.scrollIntoView === 'function') {
+      try {
+        the.scrollIntoView({ behavior: hanhVi, block: 'start' });
+      } catch (e) {
+        the.scrollIntoView();
+      }
+    }
+  }
+
+  function xuLyBanLai(id) {
+    try {
+      var kq = goc.WebHocGocHoi.banLai(id);
+      if (kq && kq.id) {
+        cuonToiTheTin(kq.id);
+      }
+    } catch (e) {
+      thongBao(giaiThichLoi(e), 'loi');
+    }
+  }
+
   function xuLyDongYDo(id) {
     if (trangThai.dangXuLyTin[id]) return;
     trangThai.dangXuLyTin[id] = true;
@@ -663,6 +716,9 @@
 
     if (t.viSaoSai) {
       nhomNhan.appendChild(tao('span', 'gh-nhan nhan-phu', 'Chưa hiểu vì sao sai'));
+    }
+    if (t.banLaiTu) {
+      nhomNhan.appendChild(tao('span', 'gh-nhan nhan-phu', 'Bàn lại từ đầu'));
     }
     if (t.nhan === 'chua-phan-bien') {
       nhomNhan.appendChild(tao('span', 'gh-nhan nhan-canh-bao', 'chưa được Claude phản biện'));
@@ -787,6 +843,15 @@
     else if (t.trangThai === 'xong') {
       if (t.dungLai && t.dungLai.taoLuc) {
         the.appendChild(tao('p', 'gh-ghi-chu-dung-lai', 'Dùng lại câu đã thống nhất ngày ' + dinhDangNgay(t.dungLai.taoLuc) + '.'));
+      }
+      if (t.coTheBanLai) {
+        var hangBanLai = tao('div', 'gh-hang-ban-lai');
+        var nutBanLai = tao('button', 'nut nut-phu nut-nho', 'Bàn lại từ đầu');
+        nutBanLai.type = 'button';
+        nutBanLai.addEventListener('click', function () { xuLyBanLai(t.id); });
+        hangBanLai.appendChild(nutBanLai);
+        hangBanLai.appendChild(tao('span', 'gh-ghi-chu-ban-lai', 'Hai bên bàn, tốn một lần bàn'));
+        the.appendChild(hangBanLai);
       }
       if (t.thongBao) {
         the.appendChild(tao('p', 'gh-ghi-chu-thong-bao', t.thongBao));

@@ -17,6 +17,25 @@
 
 ## Nhật ký
 
+### 2026-12-14 12:03 · Claude · T41 xong
+**Đã làm:** rà T41 của Gemini: đúng phạm vi, không vi phạm điều cấm, không có lỗi phải sửa. Sáu bài kiểm thử đạt; Edge với máy chủ giả 64/64 (nút mới), 44/44 và 31/31 (phần cũ). Người dùng duyệt, commit và push.
+**Chưa xong / còn lỗi:** chưa bàn lại lần nào với máy chủ thật.
+**Cần người dùng:** thử trên web thật: "Hỏi kỹ" một câu, hỏi lại đúng câu đó, bấm "Bàn lại từ đầu" (tốn 2 lần bàn). Quyết đề xuất sửa lỗi cũ của T37 (`chonBoiCanh`) trong "Đề xuất cải tiến".
+**Bên kia làm tiếp:** Gemini chưa có việc mới. Claude: T38, soạn thiết kế trước, chờ duyệt.
+
+### 2026-12-14 11:13 · Gemini · T41
+**Đã làm:**
+- `frontend/giao-dien/tab-goc-hoi.js`:
+  - `veTheTin` (trạng thái `xong`): khi `t.coTheBanLai` là `true`, ngay dưới dòng "Dùng lại câu đã thống nhất ngày …" thêm hàng `.gh-hang-ban-lai` gồm nút phụ cỡ nhỏ (`nut nut-phu nut-nho`) "Bàn lại từ đầu" và ghi chú "Hai bên bàn, tốn một lần bàn"; chỉ dựa vào `t.coTheBanLai`, không thêm hộp thoại xác nhận, giữ nguyên thẻ cũ và chữ đang gõ trong ô hỏi.
+  - Bấm nút gọi `WebHocGocHoi.banLai(t.id)`: lỗi thì báo qua `thongBao(giaiThichLoi(e), 'loi')`; thành công thì cuộn tới thẻ mới theo `data-tin-id` bằng `id` vừa nhận (`behavior: 'auto'` khi máy bật giảm chuyển động, ngược lại `'smooth'`), đặt `scrollMarginTop` theo chiều cao `.khung-dau` cộng `16px` để thanh menu dính không che đầu thẻ.
+  - Hàng nhãn đầu thẻ: khi có `t.banLaiTu`, thêm nhãn nhỏ `gh-nhan nhan-phu` "Bàn lại từ đầu" (không dùng nhãn cảnh báo) ở mọi trạng thái.
+- `frontend/giao-dien/nen.css`: thêm `scroll-margin-top: 132px` cho `.gh-the-tin` và `.gh-the-ket-qua`; thêm `.gh-hang-ban-lai` và `.gh-ghi-chu-ban-lai` dùng biến màu sẵn có (`--chu-mo`), xuống dòng gọn ở 390px không tràn ngang.
+- `TASKS.md`: đổi T41 sang `Chờ duyệt`.
+- Kiểm tra: `node --check frontend/giao-dien/tab-goc-hoi.js` đạt; `node frontend/tests/goc-hoi.test.js` đạt 22/22; kiểm tra mô phỏng DOM cho đủ luồng T41 và rà không dùng API bị cấm; rà `frontend/goc-hoi.js` phần T40 không thấy lỗi. Không sửa file ngoài phạm vi, chưa commit/push.
+**Chưa xong / còn lỗi:** chưa mở trình duyệt thật đo giao diện và cuộn trực tiếp (chờ Claude rà trên Edge).
+**Cần người dùng:** nhờ Claude rà T41 trước khi duyệt commit/push.
+**Bên kia làm tiếp:** Claude rà T41 (`git diff`, chạy thử Edge sáng/tối và 390px, thử cuộn dưới thanh menu dính và chế độ giảm chuyển động), trình người dùng duyệt rồi commit/push; sau đó làm T38.
+
 ### 2026-12-14 10:49 · Claude · T40 xong
 **Đã làm:**
 - `frontend/goc-hoi.js`: thêm `banLai(id)`; `tin()` trả thêm `coTheBanLai` (hiện nút) và `banLaiTu` (id câu cũ, khi thẻ này là lần bàn lại). Câu trả lời lấy từ kho nay giữ lại nội dung đã gửi để bàn lại được.
