@@ -17,6 +17,21 @@
 
 ## Nhật ký
 
+### 2026-12-14 18:57 · Claude · T25: máy chủ phiên bản 18, thử thật đạt
+**Đã làm:**
+- Commit `57eb8b6`. Đưa `Code.gs`, `Gemini.gs`, `ThuVien.gs`, `NhapLieu.gs` lên Apps Script, triển khai phiên bản 18 lúc 18:47. Bản cũ khớp GitHub trước khi thay, tải lại trang soạn thì bản mới khớp; link không đổi; không có bảng xin quyền. Quay lại: chọn phiên bản 17.
+- Thử với Drive và Gemini thật bằng file tự tạo, chế độ "Chỉ nhập vào web", hết 14 lượt mô hình dự phòng:
+  - Ảnh trắc nghiệm: 3/3 câu, có cảnh báo đáp án khoanh trên giấy. 38 giây.
+  - 7 ảnh giả bản quét gộp thành PDF: 8/8 câu và lời giải đúng nguyên văn, kể cả lời giải chạy qua trang sau. 50 giây.
+  - PDF 30 trang, số in lệch 2 so với thứ tự trang: 28/28 câu đúng, đúng số trang. 101 giây.
+  - PDF 14,9 MB: tải lên khoảng 110 giây, chép và tách được.
+- Dọn xong: bỏ 39 câu thử, 4 file tạm vào thùng rác; khay còn đúng 10 câu như trước.
+**Chưa xong / còn lỗi:**
+- Bảng số liệu nằm giữa câu hỏi và lời giải không được đưa vào câu; web chỉ nhắc "Lời giải nằm cách xa câu hỏi".
+- Chưa thử trên Safari của iPad: ảnh HEIC, chọn thư mục, kéo thả. Chưa thử ảnh chụp thật, chữ viết tay.
+**Cần người dùng:** tách thử một PDF trong 02 bằng iPad, so vài câu với bản gốc; xác nhận T25.
+**Bên kia làm tiếp:** T26, sau khi người dùng duyệt lời giao việc.
+
 ### 2026-12-14 18:39 · Claude · T25 (tải file lên, chép chữ ảnh và PDF; chưa commit)
 **Đã làm:**
 - `SPEC.md` bản 0.23: mục 3.6 mới, ba lệnh mới ở 5.2.
