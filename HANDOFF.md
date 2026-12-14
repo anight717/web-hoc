@@ -17,6 +17,16 @@
 
 ## Nhật ký
 
+### 2026-12-14 10:49 · Claude · T40 xong
+**Đã làm:**
+- `frontend/goc-hoi.js`: thêm `banLai(id)`; `tin()` trả thêm `coTheBanLai` (hiện nút) và `banLaiTu` (id câu cũ, khi thẻ này là lần bàn lại). Câu trả lời lấy từ kho nay giữ lại nội dung đã gửi để bàn lại được.
+- `frontend/tests/goc-hoi.test.js`: thêm 2 kiểm thử, nay 22.
+- `SPEC.md` bản 0.19 (mục 3.4). `TASKS.md`: thêm T40, T41; ghi một lỗi cũ của T37 vào "Đề xuất cải tiến" (chưa sửa).
+- Không đổi máy chủ: `BanLuan.gs` phiên bản 14 đã nhận `banLai`, `thayKhoId`.
+**Chưa xong / còn lỗi:** câu từ kho đã nhận trước bản này không có nút, vì lúc đó web chưa giữ nội dung đã gửi.
+**Cần người dùng:** đã duyệt T40, commit và push. Còn duyệt lời giao T41.
+**Bên kia làm tiếp:** Gemini làm T41 sau khi người dùng duyệt lời giao. Sau T41 là T38 (soạn thiết kế trước).
+
 ### 2026-12-14 10:41 · Claude · T19 xong
 **Đã làm:**
 - Rà lượt sửa 10:28 của Gemini: cả 6 lỗi đã hết, đúng phạm vi, không vi phạm điều cấm. Người dùng duyệt, T19 chuyển "Xong".

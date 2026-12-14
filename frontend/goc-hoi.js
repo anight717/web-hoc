@@ -194,6 +194,38 @@
     return { id: t.id };
   }
 
+  /** Lần bàn lại của câu này đang chạy, hoặc đã có bản hai bên bàn. Lần lỗi, bị bỏ hay chỉ có câu Gemini thì không tính, được bàn lại nữa. */
+  function daBanLai(t) {
+    return S.tin.filter(function (x) {
+      return x.thayKhoId === t.dungLai.id && (DANG_CHAY[x.trangThai] || x.conCho || x.banMoi || (x.trangThai === 'xong' && x.nguoiTraLoi === 'hai-ben'));
+    })[0] || null;
+  }
+
+  /** Câu trả lời lấy từ kho, còn giữ nội dung đã gửi, và không đang làm dở câu nào (hỏi lúc đó sẽ hạ Vàng câu đang làm). */
+  function coTheBanLai(t) {
+    return !!(t.trangThai === 'xong' && t.dungLai && t.yc && !DL().cauDangLam() && !daBanLai(t));
+  }
+
+  /**
+   * "Bàn lại từ đầu" (SPEC 3.4) cho câu trả lời lấy từ kho (coTheBanLai): tốn một lần bàn, hiện thành câu hỏi mới (banLaiTu là id câu cũ),
+   * câu cũ giữ nguyên. Hai bên không được đưa câu trả lời cũ. Đã bàn lại rồi thì trả lại đúng lần đó. Trả { id }.
+   */
+  function banLai(id) {
+    var cu = canTim(id);
+    if (!DL().daTai()) throw new Error('Chưa tải xong dữ liệu, chờ một chút rồi bấm lại.');
+    var roi = cu.dungLai && daBanLai(cu);
+    if (roi) return { id: roi.id };
+    if (DL().cauDangLam()) throw new Error('Đang làm dở một câu. Trả lời xong rồi hãy bàn lại.');
+    if (!coTheBanLai(cu)) throw new Error('Chỉ bàn lại được câu trả lời lấy từ kho câu đã thống nhất.');
+    var t = themTin(cu.hoi, 'ca-hai', { maCau: null, monId: cu.monId, mucId: cu.mucId, cauHoiId: cu.cauHoiId, boiCanh: cu.yc.boiCanh }, null);
+    // Trao đổi trước câu cũ, bỏ cặp hỏi đáp đã mang đúng câu trả lời này (lần bàn đầu có thể còn trong trao đổi).
+    var ls = cu.yc.lichSuHoi || [];
+    t.yc.lichSuHoi = ls.filter(function (x, i) { return (i % 2 ? x : ls[i + 1] || x).noiDung !== cu.traLoi; });
+    t.thayKhoId = cu.dungLai.id; t.banLaiTu = cu.id;
+    gui(t);
+    return { id: t.id };
+  }
+
   function gui(t) {
     thoiHoi(t);
     t.luot++;
@@ -267,6 +299,7 @@
     yc.loai = 'hoi'; yc.maBan = maBan;
     if (t.nguoi === 'claude') yc.chiDinh = 'claude';
     if (t.yc.baiSai) yc.baiSai = t.yc.baiSai;
+    if (t.thayKhoId) { yc.banLai = true; yc.thayKhoId = t.thayKhoId; }
     t.trangThai = 'dang-ban';
     dangMo[t.id] = maBan;
     doi();
@@ -352,7 +385,7 @@
       luu();
       GH().haVang(t.maCau);
     }
-    if (!t.conCho) { thoiHoi(t); t.yc = null; }
+    if (!t.conCho) { thoiHoi(t); if (!t.dungLai) t.yc = null; }   // câu từ kho: giữ nội dung đã gửi để bàn lại được
     doi();
   }
 
@@ -550,6 +583,7 @@
    * Trao đổi, cũ trước mới sau. Mỗi câu hỏi: { id, luc, hoi, nguoi, trangThai, traLoi, nguoiTraLoi ("gemini"·"claude"·"hai-ben"),
    *   nhan ("chua-phan-bien"·"chua-doi-chieu"·null), thongNhat, diemLech, tranhLuan, dungLai, lyDo, thongBao, luaChon,
    *   conCho (Claude vẫn có thể xong), coBanMoi (gọi xemBanMoi), canNhanDo (xem ngay thì bị ghi Đỏ; false thì dongYDo chỉ mở ra xem),
+   *   coTheBanLai (hiện nút "Bàn lại từ đầu", gọi banLai), banLaiTu (id câu cũ, khi câu này là lần bàn lại),
    *   tieuDe, monId, mucId, trongCauDangLam, viSaoSai, thuId }.
    */
   function tin() {
@@ -560,6 +594,7 @@
         id: t.id, luc: t.luc, hoi: t.hoi, nguoi: t.nguoi, trangThai: t.trangThai, traLoi: t.traLoi || null, nguoiTraLoi: t.nguoiTraLoi || null,
         nhan: t.nhan || null, thongNhat: t.thongNhat === undefined ? null : t.thongNhat, diemLech: t.diemLech || [], tranhLuan: t.tranhLuan || null,
         dungLai: t.dungLai || null, lyDo: t.lyDo || t.loiMa || null, thongBao: t.thongBao || '', luaChon: luaChon(t),
+        coTheBanLai: coTheBanLai(t), banLaiTu: t.banLaiTu || null,
         conCho: !!t.conCho, coBanMoi: !!t.banMoi, canNhanDo: t.trangThai === 'cho-xac-nhan' && trong,
         tieuDe: t.tieuDe, monId: t.monId, mucId: t.mucId, trongCauDangLam: trong, viSaoSai: !!t.viSaoSai, thuId: t.thuId || null
       };
@@ -583,7 +618,7 @@
   goc.WebHocGocHoi = {
     on: on, off: off,
     tin: tin, xemTruoc: xemTruoc, hoi: hoi, boQua: boQua, chonTiep: chonTiep, cuocMoi: cuocMoi,
-    dongYDo: dongYDo, xemSau: xemSau, xemBanMoi: xemBanMoi,
+    dongYDo: dongYDo, xemSau: xemSau, xemBanMoi: xemBanMoi, banLai: banLai,
     phien: function () { return S.phien; }, datPhien: datPhien,
     coTheHoiViSaoSai: coTheHoiViSaoSai, hoiViSaoSai: hoiViSaoSai,
     /** { namGio, bayNgay } theo lần bàn gần nhất; null khi chưa biết. */

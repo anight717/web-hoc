@@ -1,6 +1,6 @@
 # SPEC — Web học
 
-> Bản 0.18 · 13/12/2026 · Claude soạn, chờ người dùng duyệt. (0.3: luật chia phiên lịch [Ôn] mục 7; nguyên tắc rà chéo mục 2. 0.4: lượt Học 4.11–4.13, sửa/xóa câu Học, `giaiThichAI`. 0.5: đề xuất cải tiến chéo mục 2. 0.6: nguồn dữ liệu mục 3.3; đề xuất trong mọi lần trao đổi mục 2. 0.7: lượt Ôn 4.11, 4.12, 6.5, sổ lỗi `hoiLai`. 0.8: Sổ lỗi 4.10 — đóng lỗi, làm lại, `saiGi`, `loaiLoi`. 0.9: Rep 4.15, trường `rep`. 0.10: Góc hỏi 6.2; Claude và Gemini bàn với nhau 6.6, kho câu đã thống nhất 3.4, phiếu một lần 5.1. 0.11: chấm theo ý và theo dạng bài 6.3, hỗ trợ ngữ pháp tiếng Anh 6.2, soát câu tính toán 6.5. 0.12: người dùng chỉ định người trả lời 6.2, 6.6; gợi ý trắc nghiệm 6.1; gửi kèm đoạn đọc 6.3, 6.5. 0.13: chi tiết một lần bàn 6.6, kho 3.4, lệnh `moBan`/`xemBan`/`banLuan` 5.2. 0.14: nhật ký gọi Gemini kèm lý do lỗi 5.2, 5.4; ghi rõ khi giải thích chưa tra cứu nguồn 6.4; không tra Google, giải thích dùng mô hình nhẹ trước 6, 6.4. 0.15: Claude tìm web khi bàn 6.6; giờ có lại lượt Gemini 6. 0.16: "Chưa hiểu vì sao sai" 6.3, 6.6. 0.17: mô hình dự phòng cho gợi ý, Góc hỏi, giải thích 6. 0.18: lớp dữ liệu Góc hỏi `goc-hoi.js` mục 2, cách tính câu đang làm và "Xem sau khi trả lời xong" 6.2.)
+> Bản 0.19 · 14/12/2026 · Claude soạn, chờ người dùng duyệt. (0.3: luật chia phiên lịch [Ôn] mục 7; nguyên tắc rà chéo mục 2. 0.4: lượt Học 4.11–4.13, sửa/xóa câu Học, `giaiThichAI`. 0.5: đề xuất cải tiến chéo mục 2. 0.6: nguồn dữ liệu mục 3.3; đề xuất trong mọi lần trao đổi mục 2. 0.7: lượt Ôn 4.11, 4.12, 6.5, sổ lỗi `hoiLai`. 0.8: Sổ lỗi 4.10 — đóng lỗi, làm lại, `saiGi`, `loaiLoi`. 0.9: Rep 4.15, trường `rep`. 0.10: Góc hỏi 6.2; Claude và Gemini bàn với nhau 6.6, kho câu đã thống nhất 3.4, phiếu một lần 5.1. 0.11: chấm theo ý và theo dạng bài 6.3, hỗ trợ ngữ pháp tiếng Anh 6.2, soát câu tính toán 6.5. 0.12: người dùng chỉ định người trả lời 6.2, 6.6; gợi ý trắc nghiệm 6.1; gửi kèm đoạn đọc 6.3, 6.5. 0.13: chi tiết một lần bàn 6.6, kho 3.4, lệnh `moBan`/`xemBan`/`banLuan` 5.2. 0.14: nhật ký gọi Gemini kèm lý do lỗi 5.2, 5.4; ghi rõ khi giải thích chưa tra cứu nguồn 6.4; không tra Google, giải thích dùng mô hình nhẹ trước 6, 6.4. 0.15: Claude tìm web khi bàn 6.6; giờ có lại lượt Gemini 6. 0.16: "Chưa hiểu vì sao sai" 6.3, 6.6. 0.17: mô hình dự phòng cho gợi ý, Góc hỏi, giải thích 6. 0.18: lớp dữ liệu Góc hỏi `goc-hoi.js` mục 2, cách tính câu đang làm và "Xem sau khi trả lời xong" 6.2. 0.19: chi tiết nút "Bàn lại từ đầu" 3.4.)
 > Đây là luật chung của repo. Khi code, TASKS.md, HANDOFF.md hay lời dặn trong chat mâu thuẫn với file này thì **file này đúng**. Muốn đổi logic thì sửa SPEC.md trước, người dùng duyệt, rồi mới sửa code.
 
 ---
@@ -223,6 +223,9 @@ Câu Claude và Gemini đã bàn xong, giữ lại để lần sau không phải
 - Máy chủ tự tạo file này cạnh `hop-thu-claude.json` ở lần lưu đầu tiên.
 - Bản ghi hết giá trị dùng lại khi mục liên quan bị sửa nội dung, hoặc khi phần quy tắc chung liên quan đã đổi.
 - Web ghi rõ "Dùng lại câu đã thống nhất ngày …", kèm nút "Bàn lại từ đầu".
+- **"Bàn lại từ đầu"** *(người dùng chốt 14/12/2026)*: tốn một lần bàn. Câu trả lời mới hiện thành thẻ riêng, câu cũ giữ nguyên để so sánh. Hai bên không được đưa câu trả lời cũ. Đang làm dở một câu thì không bàn lại được (nút ẩn). Bấm nhiều lần trên cùng một câu chỉ mở một lần bàn.
+  - Hai bên bàn xong → bản mới vào kho, bản cũ chỉ còn để xem. Bàn lại mà vẫn lệch → không bản nào được dùng lại.
+  - Lần bàn lại bị lỗi, bị bỏ qua, hoặc chỉ có câu của Gemini → bản cũ vẫn dùng được và được bàn lại nữa.
 
 ---
 

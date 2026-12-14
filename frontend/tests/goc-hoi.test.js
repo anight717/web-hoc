@@ -384,6 +384,49 @@ async function kt(ten, fn) {
     L.cauHienTai(); L.xemDapAn(''); assert.equal(G.coTheHoiViSaoSai(), false);
   });
 
+  const tuKho = (chu) => () => ban({ trangThai: 'xong', ketQua: Object.assign(haiBen(chu), { tranhLuan: null, dungLai: { id: 'kho-1', taoLuc: '2026-12-13T10:00:00+07:00' } }) });
+  await kt('"Bàn lại từ đầu": câu hỏi mới, báo máy chủ bỏ qua kho, giữ câu cũ, không đưa câu trả lời cũ; bấm đúp chỉ một lần bàn', async () => {
+    tra.hoiGemini = thuong('mở đầu'); G.hoi('chào'); await yen();
+    tra.moBan = () => ban(); tra.xemBan = banXong('bản cũ'); G.hoi('AD là gì?', { hoiKy: true }); await tua(5);
+    la([cuoiTin().coTheBanLai, cuoi('moBan').banLai, cuoi('moBan').thayKhoId], [false, undefined, undefined], 'câu vừa bàn thì không có nút');
+    tra.moBan = tuKho('bản cũ'); const L = DL.batDauLuotHoc('mon'), c = L.cauHienTai(); L.traLoi(DUNG);   // hỏi ở màn kết quả: có bối cảnh câu vừa làm
+    const cu = G.hoi('AD nghĩa là gì?', { hoiKy: true }).id; await yen();
+    la([cuoiTin().dungLai.id, cuoiTin().coTheBanLai], ['kho-1', true]);
+    await taiTrang(); assert.equal(cuoiTin().coTheBanLai, true, 'tải lại trang vẫn bàn lại được');
+    tra.moBan = () => ban(); tra.xemBan = () => ban();
+    const n = dem('moBan'), a = G.banLai(cu), b = G.banLai(cu); await yen();
+    const g = cuoi('moBan');
+    la([a.id, dem('moBan') - n], [b.id, 1]); assert.notEqual(a.id, cu);
+    la([g.banLai, g.thayKhoId, g.cauHoiNguoiDung, g.monId, g.boiCanh.tieuDe, g.boiCanh.dapAnGoc, g.dangLamCau, g.chiDinh], [true, 'kho-1', 'AD nghĩa là gì?', 'mon', c.cau.cauHoi, c.cau.dapAn, false, undefined]);
+    la(g.lichSuHoi.map((x) => x.noiDung), ['chào', 'mở đầu'], 'bỏ cặp đã mang câu trả lời cũ');
+    const xem = () => [G.tin().find((x) => x.id === cu), cuoiTin()];
+    la([xem()[0].traLoi, xem()[0].coTheBanLai, xem()[1].trangThai, xem()[1].banLaiTu], ['bản cũ', false, 'dang-ban', cu]);
+    await taiTrang(); tra.xemBan = banXong('bản mới'); await tua(5);
+    la([xem()[0].traLoi, xem()[0].coTheBanLai, xem()[1].traLoi, xem()[1].dungLai, xem()[1].coTheBanLai], ['bản cũ', false, 'bản mới', null, false]);
+    assert.equal(G.banLai(cu).id, a.id, 'đã bàn lại rồi thì trả lại đúng lần đó'); assert.equal(dem('moBan') - n, 1);
+  });
+
+  await kt('"Bàn lại từ đầu": đang làm dở câu thì không cho; lần bàn lại lỗi thì thử lại hoặc bấm lại được, vẫn bỏ qua kho', async () => {
+    tra.hoiGemini = thuong(); G.hoi('thường'); await yen();
+    la(cuoiTin().coTheBanLai, false); assert.throws(() => G.banLai(cuoiTin().id), /lấy từ kho/); assert.throws(() => G.banLai('không có'), /Không còn/);
+    tra.moBan = tuKho('bản cũ'); const cu = G.hoi('AD?', { hoiKy: true }).id; await yen();
+    const co = () => G.tin().find((x) => x.id === cu).coTheBanLai, n = dem('moBan');
+    let soDoi = 0; G.on('doi', () => soDoi++);
+    const L = DL.batDauLuotHoc('mon'); L.cauHienTai();
+    assert.equal(co(), false); assert.ok(soDoi > 0, 'giao diện được báo để ẩn nút');
+    assert.throws(() => G.banLai(cu), /Đang làm dở/); await yen();
+    la([dem('moBan') - n, DL.cauDangLam().seHaVang, mauDoi], [0, true, []]);
+    L.traLoi(DUNG); assert.equal(co(), true);
+    tra.moBan = () => { throw { loi: 'QUA_DAI', thongBao: 'hỏng' }; };
+    const moi = G.banLai(cu).id; await yen();
+    la([cuoiTin().trangThai, co()], ['loi', true]);
+    tra.moBan = () => ban({ lyDo: 'het-gioi-han', thongBao: 'Hết lượt bàn', trangThai: 'xong', ketQua: chuaPB }); G.chonTiep(moi, 'thu-lai'); await yen();
+    la([cuoi('moBan').banLai, cuoi('moBan').thayKhoId, cuoiTin().nhan, co()], [true, 'kho-1', 'chua-phan-bien', true], 'chỉ có câu Gemini thì vẫn bàn lại được');
+    // Đang bàn lại mà sang làm câu khác: kết quả tới sau không đổi màu câu đó
+    tra.moBan = () => ban(); tra.xemBan = banXong('bản mới'); G.banLai(cu); await yen();
+    L.cauHienTai(); await tua(5); la([cuoiTin().traLoi, mauDoi], ['bản mới', []]);
+  });
+
   await kt('Cuộc mới, bỏ qua, đăng xuất: câu trả lời tới sau không hiện lại; vẫn nhớ câu đã xem để xét lộ', async () => {
     const L = DL.batDauLuotHoc('mon'); L.cauHienTai();
     tra.hoiGemini = thuong('lộ một phần'); G.hoi('a'); await yen();
