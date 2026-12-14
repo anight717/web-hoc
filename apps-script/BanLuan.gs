@@ -3,7 +3,8 @@
  *
  * Web gọi moBan (mở) rồi xemBan (hỏi tiến độ), dùng mã bí mật như mọi lệnh khác.
  * Tác vụ Claude trên đám mây chỉ gọi banLuan, bằng phiếu một lần, không có mã bí mật.
- * Trạng thái một lần bàn nằm trong bộ nhớ tạm (6 giờ). Câu đã bàn xong nằm trong kho-thong-nhat.json.
+ * Trạng thái một lần bàn nằm trong bộ nhớ tạm (6 giờ). Câu đã bàn xong nằm trong kho-thong-nhat.json,
+ * kèm nguyên kết quả từng lần bàn chấm điểm (banCham) để web lấy được khi mở lại sau 6 giờ.
  *
  * Script Properties: LINK_TAC_VU_CLAUDE, KHOA_TAC_VU_CLAUDE (người dùng tự dán);
  * LUOT_BAN (mốc giờ các lần đã tính), ID_FILE_KHO (máy chủ tự ghi).
@@ -20,6 +21,8 @@ var BAN = {
   soCauCham: 5,
   soVong: 2,
   giuTam: 21600,          // giây, mức tối đa của bộ nhớ tạm
+  giuCham: 100,           // số lần bàn chấm điểm giữ trong kho
+  giuChamLau: 30 * 24 * 60 * 60 * 1000,
   dungChamSau: 200000,    // mili giây: quá mức này thì thôi nhờ Gemini chấm thêm, để không chạm trần 6 phút
   geminiMatHoi: 120000,   // mili giây chưa thấy bài Gemini thì coi như Gemini hỏng
   geminiMatCham: 260000,
@@ -162,6 +165,9 @@ function lenhMoBan(yc) {
   var maBan = String(yc.maBan || '');
   if (!/^[\w-]{16,64}$/.test(maBan)) nem_('THIEU_DU_LIEU', 'Thiếu mã lần bàn.');
   var cu = docTam_('ban_' + maBan);
+  if (!cu && yc.loai === 'cham') {
+    try { cu = docBanCham_(maBan); } catch (err) { console.error('Không đọc được kho: ' + chuLoi_(err)); }   // kho hỏng thì vẫn bàn
+  }
   if (cu) return traBan_(cu);
 
   var de = yc.loai === 'cham' ? deCham_(yc) : deHoi_(yc);
@@ -672,7 +678,7 @@ function geminiPhanBienCham_(tt, de, lech) {
 /** duLieu = { maBan, dongYLo: bool }. dongYLo: người dùng đồng ý xem câu trả lời có lộ đáp án, nhận Đỏ. */
 function lenhXemBan(yc) {
   var maBan = String(yc.maBan || '');
-  var tt = docTam_('ban_' + maBan);
+  var tt = docTam_('ban_' + maBan) || (yc.loai === 'cham' ? docBanCham_(maBan) : null);
   if (!tt) nem_('HET_HAN', 'Không có lần bàn này, hoặc đã hết hạn.');
   if (laDung_(yc.dongYLo) && tt.dangLamCau && !tt.daDongY) {
     tt = suaBan_(maBan, function (t) { t.daDongY = true; });
@@ -743,6 +749,16 @@ function moKho_(taoMoi) {
   return { tep: tep, kho: kho };
 }
 
+/**
+ * Lần bàn chấm điểm đã xong mà bộ nhớ tạm hết hạn: dựng lại từ kho, không có thì null.
+ * Không đọc được kho thì ném lỗi, không báo "hết hạn": web sẽ thử lại thay vì tưởng đã mất kết quả.
+ */
+function docBanCham_(maBan) {
+  var mo = maBan ? moKho_(false) : null;
+  var b = mo && (mo.kho.banCham || []).filter(function (x) { return x.maBan === maBan; })[0];
+  return b ? { maBan: maBan, loai: 'cham', che: 'ban', trangThai: 'xong', lyDo: null, ketQua: b.ketQua, dungLai: b.dungLai } : null;
+}
+
 /** Dấu nội dung của mục. Mục bị sửa thì dấu đổi, câu cũ trong kho không dùng lại nữa. */
 function dauMuc_(cacMuc, mucId) {
   var m = mucId ? cacMuc[mucId] : null;
@@ -777,7 +793,7 @@ function luuKho_(tt, de) {
       });
     });
   }
-  if (!moi.length) return;
+  if (!moi.length && tt.loai !== 'cham') return;
   trongKhoa_(function () {
     var mo = moKho_(true);
     moi.forEach(function (b) {
@@ -787,6 +803,12 @@ function luuKho_(tt, de) {
       delete b.thayKhoId;
       mo.kho.cau.push(b);
     });
+    if (tt.loai === 'cham') {
+      var luc = bayGioMs_();
+      mo.kho.banCham = (mo.kho.banCham || [])
+        .filter(function (x) { return x.maBan !== tt.maBan && luc - x.luc < BAN.giuChamLau; })
+        .concat([{ maBan: tt.maBan, luc: luc, ketQua: tt.ketQua, dungLai: tt.dungLai || [] }]).slice(-BAN.giuCham);
+    }
     mo.tep.setContent(JSON.stringify(mo.kho));
   });
 }

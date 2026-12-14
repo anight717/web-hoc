@@ -17,6 +17,14 @@
 
 ## Nhật ký
 
+### 2026-12-14 12:40 · Claude · T38 bước 1 (code)
+**Đã làm:** người dùng duyệt; commit và push, sau đó đưa lên Apps Script.
+- `apps-script/BanLuan.gs`: `luuKho_` ghi thêm `banCham` vào `kho-thong-nhat.json` (100 lần gần nhất, tối đa 30 ngày); `xemBan` và `moBan` kèm `loai: "cham"` lấy từ đó khi bộ nhớ tạm hết hạn. Không đọc được kho thì `xemBan` báo `LOI_MAY_CHU`, không báo `HET_HAN`.
+- `frontend/tests/ban-luan-may-chu.test.js`: thêm 3 kiểm thử, nay 50. Sáu bài đạt; phá code 8 chỗ, kiểm thử bắt cả 8.
+**Chưa xong / còn lỗi:** web chưa dùng phần này. Bước 2: `api.js` phải gửi `loai: "cham"` khi gọi `xemBan`.
+**Cần người dùng:** không.
+**Bên kia làm tiếp:** Claude làm T38 bước 2. Gemini chờ T43.
+
 ### 2026-12-14 12:38 · Claude · T38 thiết kế
 **Đã làm:** người dùng duyệt thiết kế T38.
 - `SPEC.md` bản 0.20: 6.3 (gom tối đa 5 câu, cách áp kết quả), 3.4 (`banCham`), 5.2 (`xemBan` nhận `loai`).

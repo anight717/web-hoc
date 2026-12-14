@@ -391,6 +391,32 @@ kt('Chấm chờ tối đa 12 phút; hết lượt thì dừng, giữ điểm Ge
   const y = cham([cauC()]); web('moBan', y); gio += 11 * PHUT; assert.equal(web('xemBan', { maBan: y.maBan }).trangThai, 'dang-chay'); gio += 2 * PHUT; assert.equal(web('xemBan', { maBan: y.maBan }).trangThai, 'tre');
   thuocTinh.LUOT_BAN = JSON.stringify(Array(18).fill(gio)); const r = web('moBan', cham(['a', 'b', 'c'].map((ma) => cauC({ ma })))); giong([r.trangThai, r.lyDo], ['loi', 'het-gioi-han']); assert.equal(soLuot(), 18);
 });
+const banCham = () => JSON.parse(tep.kho || '{}').banCham || [];
+kt('Chấm: hết 6 giờ vẫn lấy được kết quả từ kho, gồm câu lệch và câu dùng lại; không tính thêm lượt', () => {
+  web('moBan', cham([cauC()])); claude('nop', { cau: [dC()] }); claude('doi-chieu', { cau: [dC()] }, 1); const id = kho()[0].id;
+  hangTra.push({ id }, { id: null }); const y = cham([cauC({ ma: 'a' }), cauC({ ma: 'b', traLoi: 'Ý khác' })]); web('moBan', y);
+  const b = { cau: [dC({ ma: 'b', phanTram: 30, saiBanChat: true })] }; claude('nop', b);
+  hangTra.push({ cau: [{ ma: 'b', dongY: false, phanTram: 80, saiBanChat: false }] }, { cau: [{ ma: 'b', dongY: false, phanTram: 80, saiBanChat: false }] });
+  claude('doi-chieu', b, 1); claude('doi-chieu', b, 2); claude('ket', b);
+  const truoc = web('xemBan', { maBan: y.maBan, loai: 'cham' }), luot = soLuot(), lanGoi = goiClaude.length; gio += 20 * GIO;
+  assert.equal(webLoi('xemBan', { maBan: y.maBan }), 'HET_HAN');
+  const sau = web('xemBan', { maBan: y.maBan, loai: 'cham' }); delete truoc.conLai; delete sau.conLai; giong(sau, sach(truoc));
+  giong([sau.ketQua.cau[0].cach, sau.ketQua.cau[0].claude.phanTram, sau.ketQua.cau[0].gemini.phanTram, sau.dungLai[0].ma, sau.dungLai[0].phanTram], ['lech', 30, 80, 'a', 80]);
+  assert.equal(web('moBan', y).trangThai, 'xong'); giong([soLuot(), goiClaude.length], [luot, lanGoi]);
+});
+kt('Chấm: câu chỉ Claude chấm cũng giữ được quá 6 giờ; lần chưa xong hoặc mã lạ thì báo hết hạn, kho hỏng thì báo lỗi máy chủ', () => {
+  hangTra.push(400, 400); const y = cham([cauC({ baiGemini: null })]); web('moBan', y); claude('nop', { cau: [dC()] }); assert.equal(kho().length, 0);
+  const lanDo = cham([cauC()]); web('moBan', lanDo); gio += 7 * GIO;
+  assert.equal(web('xemBan', { maBan: y.maBan, loai: 'cham' }).ketQua.cau[0].cach, 'chi-claude');
+  giong([lanDo.maBan, 'ban-la-khong-co-that', ''].map((maBan) => webLoi('xemBan', { maBan, loai: 'cham' })), ['HET_HAN', 'HET_HAN', 'HET_HAN']);
+  tep.kho = 'hỏng'; assert.equal(webLoi('xemBan', { maBan: y.maBan, loai: 'cham' }), 'LOI_MAY_CHU'); assert.equal(web('moBan', cham([cauC()])).trangThai, 'dang-chay');
+});
+kt('Kho giữ 100 lần bàn chấm gần nhất trong 30 ngày; bàn câu hỏi không ghi vào banCham', () => {
+  hangTra.push(gBai()); web('moBan', hoi()); claude('nop', cBai()); claude('doi-chieu', { khop: true, traLoi: 'C' }, 1); giong([kho().length, banCham().length], [1, 0]);
+  const cu = JSON.parse(tep.kho); cu.banCham = [{ maBan: 'qua-han', luc: gio - 31 * NGAY }].concat(Array.from({ length: 100 }, (_, i) => ({ maBan: 'cu-' + i, luc: gio - NGAY }))); tep.kho = JSON.stringify(cu);
+  const y = cham([cauC()]); web('moBan', y); claude('nop', { cau: [dC()] }); claude('doi-chieu', { cau: [dC()] }, 1);
+  const ds = banCham().map((x) => x.maBan); giong([ds.length, ds[0], ds[99]], [100, 'cu-1', y.maBan]); assert.equal(kho().length, 2);
+});
 kt('Chấm dùng lại từ kho: chỉ khi cùng bài làm; phần còn lại mới bàn và mới tính lượt', () => {
   web('moBan', cham([cauC()])); claude('nop', { cau: [dC()] }); claude('doi-chieu', { cau: [dC()] }, 1); const id = kho()[0].id; assert.equal(soLuot(), 1);
   hangTra.push({ id }, { id: null }); const r = web('moBan', cham([cauC({ ma: 'a' }), cauC({ ma: 'b', traLoi: 'Ý khác' })]));
