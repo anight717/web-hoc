@@ -35,7 +35,12 @@ function bangLenh_() {
     moBan: lenhMoBan,
     xemBan: lenhXemBan,
     thuVienLietKe: lenhThuVienLietKe,
-    thuVienDocFile: lenhThuVienDocFile
+    thuVienDocFile: lenhThuVienDocFile,
+    khayDoc: lenhKhayDoc,
+    khayTachCau: lenhKhayTachCau,
+    khayTimDapAn: lenhKhayTimDapAn,
+    khaySua: lenhKhaySua,
+    khayBo: lenhKhayBo
   };
 }
 

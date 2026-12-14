@@ -46,8 +46,8 @@
 | T19 | Góc hỏi và hộp thư Claude (SPEC 6.2, 6.6 bản 0.10): nút "Hỏi" và "Hỏi kỹ", nút chọn "Tự chọn · Gemini · Claude" và nhãn người trả lời, cảnh báo màu, tiến độ bàn, xem tranh luận, số lần bàn còn lại; tab Học/Ôn/Sổ lỗi vẽ lại khi câu đang làm bị đổi màu từ Góc hỏi | Gemini | Xong | T37 |
 | T20 | Rà và nối từng tab sau mỗi lượt Gemini | Claude | Chờ | mỗi tab |
 | T21 | Lịch [Ôn] trùng giờ: chia phiên nối tiếp theo luật người dùng (SPEC 7) + kiểm thử | Claude | Xong | T14 |
-| T22 | Thư viện 02 (SPEC 3.3): định dạng file có cấu trúc (theo mẫu `02-Du-lieu-web`), máy chủ liệt kê/đọc thư mục 02, lớp dữ liệu nhập câu vào Học/Ôn có `nguonNhap`, chống nhập trùng + kiểm thử. Gửi thiết kế cho người dùng duyệt trước khi viết code | Claude | Tạm dừng · xong bước 1 (máy chủ đọc 02) | T15 |
-| T23 | Giao diện thư viện 02: duyệt môn → file → câu, "Vào Học" / "Vào Ôn", hiện "Đã nhập" | Gemini | Chờ | T22 |
+| T22 | Thư viện 02 và khay chờ (SPEC 3.3, 3.5 bản 0.22; người dùng duyệt thiết kế 14/12): đọc Word, PowerPoint, file soạn sẵn; tách câu; tìm đáp án trong tài liệu cùng môn; duyệt vào Học, `nguonNhap`, chống trùng + kiểm thử | Claude | Đang làm · code đã duyệt 14/12, còn lên máy chủ phiên bản 16 và thử thật | T15 |
+| T23 | Giao diện thư viện 02 và khay chờ: chọn file, tách câu, tìm đáp án, xem đoạn trích, sửa, bỏ, duyệt nhiều câu; hiện "Đã nhập". Dùng `WebHocDuLieu.khay` | Gemini | Chờ | T22 |
 | T24 | Lớp dữ liệu tab Học: bộ điều khiển lượt Học, sửa/xóa/nhập nhiều câu, giải thích chi tiết + kiểm thử | Claude | Xong | T14 |
 | T25 | Tải file lên web (SPEC 3.3): kiểm tra file, nhập thẳng vào web hoặc máy chủ lưu vào 02 + kiểm thử. Gửi thiết kế cho người dùng duyệt trước | Claude | Chờ | T23 |
 | T26 | Giao diện tải file lên: chọn "Chỉ nhập vào web" hoặc "Lưu vào 02 rồi chọn câu" | Gemini | Chờ | T25 |
@@ -65,6 +65,8 @@
 | T42 | Sửa lỗi của T37: `hoi()`, `guiClaude()` kèm `mucId` hoặc `cauHoiId` phải gửi đủ môn và nội dung mục (`du-lieu.js`, `goc-hoi.js`) + kiểm thử. Người dùng cho làm trước T38 (14/12) | Claude | Xong | T37 |
 | T38 | Áp điểm hai bên đã thống nhất vào màu và lịch (SPEC 6.3 bản 0.20; người dùng duyệt thiết kế 14/12). Bước 1: máy chủ giữ kết quả chấm quá 6 giờ (`banCham`, SPEC 3.4) + kiểm thử, lên phiên bản 15. Bước 2: `thuat-toan.js`, `du-lieu.js`, `goc-hoi.js`, `api.js` + kiểm thử, chưa bật. Trước khi bật, web chỉ dùng điểm tạm và gửi thư | Claude | Đang làm | T19 |
 | T43 | Giao diện chấm lại: chỗ xem mục nào đổi màu, hai điểm và căn cứ khi còn lệch, nút chọn điểm; bật T38 | Gemini | Xong | T38 |
+| T44 | Câu không có đáp án trong file và trong kho: gửi câu hỏi kèm câu trả lời của người dùng cho Gemini phân tích, viết lời giải vào khay; nút "Nhờ Claude" tốn một lần bàn + kiểm thử. Làm sau T26 | Claude | Chờ | T26 |
+| T45 | Giao diện cho T44 | Gemini | Chờ | T44 |
 
 ## Giai đoạn 2 (chưa mở)
 

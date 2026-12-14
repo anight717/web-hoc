@@ -11,7 +11,7 @@
  *   WebHocDuLieu.danhSachMon();                  // đọc
  *   WebHocDuLieu.luuMon({ ten, ngayThi, ... });  // ghi → tự tải lại → phát 'cap-nhat'
  *
- * Sự kiện: 'dang-tai' (bool) · 'cap-nhat' (dữ liệu mới) · 'loi' (WebHocLoi)
+ * Sự kiện: 'dang-tai' (bool) · 'cap-nhat' (dữ liệu mới) · 'loi' (WebHocLoi) · 'khay' (khay chờ vừa đổi, SPEC 3.5)
  *   'cau-dang-lam' (cauDangLam() mới, hoặc null) · 'doi-mau-cau' ({ ma, loai, mau: 'vang'|'do', ketQua }): Góc hỏi vừa hạ màu
  *   câu đang làm (SPEC 6.2). mau 'do' thì câu đã đóng, ketQua giống kết quả của xemDapAn; tab đang mở câu đó phải vẽ lại.
  */
@@ -366,6 +366,185 @@
       tt.push(API().ThaoTac.set('cauHoi/' + id, cauHocMoi(r.cau)));
     }
     return luu(tt).then(function () { return { cauHoiIds: ids }; });
+  }
+
+  /* ===================== Thư viện 02 và khay chờ (3.3, 3.5) ===================== */
+
+  var KH = null;             // câu trong khay, theo thứ tự file nguồn; null khi chưa tải
+  var dangNhap = false;      // đang tách file hoặc tìm đáp án: mỗi lúc một việc
+  var CAU_MOI_LUOT_TIM = 8;  // khớp KHAY.cauMoiLuot trên máy chủ
+
+  /** Mã câu Học của một câu trong khay: cố định, nên duyệt hai lần vẫn chỉ có một câu. */
+  function idCauTuKhay(c) { return c.monId + '-q-' + c.id; }
+
+  function taiKhay() {
+    return API().khayDoc().then(function (r) { KH = r.cau; phat('khay', KH.length); return KH; });
+  }
+
+  function coDapAn(c) { return c.dapAn !== null && c.dapAn !== undefined && String(c.dapAn).trim() !== ''; }
+
+  /**
+   * Câu đang chờ duyệt, đã bỏ câu vừa vào Học. monId không bắt buộc. Trả mảng câu trong khay, kèm:
+   *   trangThai: "san-sang" (có đáp án) · "thieu" (chưa tìm) · "khong-thay" (đã tìm trong kho, không thấy)
+   *   cauGiong: { id, cauHoi } câu gần giống đã có trên web, hoặc null.
+   */
+  function dsKhay(monId) {
+    var web = canDuLieu().cauHoi || {};
+    return (KH || []).filter(function (c) { return (!monId || c.monId === monId) && !web[idCauTuKhay(c)]; }).map(function (c) {
+      var g = c.giong && web[c.giong];
+      return Object.assign({}, c, {
+        trangThai: coDapAn(c) ? 'san-sang' : (c.timDapAn === 'khong-thay' ? 'khong-thay' : 'thieu'),
+        cauGiong: g ? { id: c.giong, cauHoi: g.cauHoi } : null
+      });
+    });
+  }
+
+  /**
+   * Cây thư mục 02 để duyệt. Trả Promise { mucs, cat }; mỗi file thêm:
+   *   cachDoc: "soan-san" (.json, không tốn lượt Gemini) · "tach" (Gemini tách câu) · "chua-doc" (ảnh, PDF…)
+   *   soDaNhap, soTrongKhay; monGoiY: môn trên web trùng tên thư mục môn, hoặc null.
+   */
+  function thuVien() {
+    return Promise.all([API().thuVienLietKe(), KH ? KH : taiKhay()]).then(function (r) {
+      var web = canDuLieu().cauHoi || {}, daNhap = {}, trongKhay = {};
+      Object.keys(web).forEach(function (id) {
+        var n = web[id].nguonNhap;
+        if (n && n.fileId) daNhap[n.fileId] = (daNhap[n.fileId] || 0) + 1;
+      });
+      dsKhay().forEach(function (c) { trongKhay[c.nguonNhap.fileId] = (trongKhay[c.nguonNhap.fileId] || 0) + 1; });
+      return { cat: r[0].cat, mucs: r[0].mucs.map(function (m) {
+        var mon = maMon(m.duongDan[0] || m.ten), them = { monGoiY: canDuLieu().mon[mon] ? mon : null };
+        if (m.loai === 'file') {
+          them.cachDoc = /\.json$/i.test(m.ten) ? 'soan-san'
+            : /\.(docx|pptx|md|markdown|txt|csv|tsv)$/i.test(m.ten) || /^text\/|google-apps\.(document|presentation)$/.test(m.mimeType || '') ? 'tach' : 'chua-doc';
+          them.soDaNhap = daNhap[m.id] || 0;
+          them.soTrongKhay = trongKhay[m.id] || 0;
+        }
+        return Object.assign({}, m, them);
+      }) };
+    });
+  }
+
+  /** Một việc dài mỗi lúc. Xong hay lỗi đều tải lại khay, vì máy chủ có thể đã ghi trước khi mất mạng. */
+  function chayNhap(viec) {
+    if (dangNhap) return Promise.reject(new Error('Đang xử lý một file khác, chờ xong đã.'));
+    dangNhap = true;
+    function xong() { dangNhap = false; }
+    var hua = Promise.resolve().then(viec).then(function (kq) {
+      return taiKhay().then(function () { return kq; }, function () { return kq; });
+    }, function (loi) {
+      function nem() { throw loi; }
+      return taiKhay().then(nem, nem);
+    });
+    hua.then(xong, xong);
+    return hua;
+  }
+
+  /**
+   * Đưa câu hỏi của một file vào khay. File dài làm từng phần; tienDo(dongXong, tongDong) không bắt buộc.
+   * Lỗi ở phần sau: giữ các phần đã xong, trả loi và dongDo; gọi lại với tuDong = dongDo để làm tiếp.
+   * Trả Promise { them, boTrung, loi, dongDo }.
+   */
+  function tachFile(fileId, monId, tienDo, tuDong) {
+    return chayNhap(function () {
+      var kq = { them: 0, boTrung: 0, loi: null, dongDo: null }, coXong = false;
+      function buoc(tu) {
+        return API().khayTachCau({ fileId: fileId, monId: monId, tu: tu }).then(function (r) {
+          coXong = true;
+          kq.them += r.them; kq.boTrung += r.boTrung;
+          if (tienDo) tienDo(r.tiep === null ? r.tongDong : r.tiep, r.tongDong);
+          return r.tiep === null ? kq : buoc(r.tiep);
+        }, function (loi) {
+          if (!coXong) throw loi;
+          kq.loi = loi; kq.dongDo = tu;
+          return kq;
+        });
+      }
+      return buoc(tuDong || 0);
+    });
+  }
+
+  /**
+   * Tìm đáp án trong tài liệu cùng môn cho các câu chưa có đáp án (tối đa 8 câu một lượt Gemini).
+   * Lỗi giữa chừng: giữ phần đã tìm, trả loi và conLai (mã câu chưa tìm).
+   * Trả Promise { timThay, khongThay, conLai, fileKhongDoc, loi }. tienDo(daXong, tong) không bắt buộc.
+   */
+  function timDapAnKhay(ids, tienDo) {
+    return chayNhap(function () {
+      var can = dsKhay().filter(function (c) { return ids.indexOf(c.id) >= 0 && !coDapAn(c); });
+      if (!can.length) throw new Error('Các câu đã chọn đều có đáp án.');
+      var nhom = {}, luot = [];
+      can.forEach(function (c) { var k = c.monId + '|' + (c.thuMuc || ''); (nhom[k] = nhom[k] || []).push(c.id); });
+      Object.keys(nhom).forEach(function (k) {
+        for (var i = 0; i < nhom[k].length; i += CAU_MOI_LUOT_TIM) luot.push(nhom[k].slice(i, i + CAU_MOI_LUOT_TIM));
+      });
+      var kq = { timThay: [], khongThay: [], conLai: [], fileKhongDoc: [], loi: null }, daXong = 0;
+      function buoc(i) {
+        if (i >= luot.length) return kq;
+        return API().khayTimDapAn(luot[i]).then(function (r) {
+          kq.timThay = kq.timThay.concat(r.timThay); kq.khongThay = kq.khongThay.concat(r.khongThay);
+          r.fileKhongDoc.forEach(function (t) { if (kq.fileKhongDoc.indexOf(t) < 0) kq.fileKhongDoc.push(t); });
+          daXong += luot[i].length;
+          if (tienDo) tienDo(daXong, can.length);
+          return buoc(i + 1);
+        }, function (loi) {
+          if (!i) throw loi;
+          kq.loi = loi; kq.conLai = [].concat.apply([], luot.slice(i));
+          return kq;
+        });
+      }
+      return buoc(0);
+    });
+  }
+
+  /** Sửa một câu trong khay: truong = { chuDe, cauHoi, luaChon, dapAn, giaiThich } (chỉ trường cần đổi). Đáp án được để trống. */
+  function suaKhay(id, truong) {
+    var c = (KH || []).filter(function (x) { return x.id === id; })[0];
+    if (!c) return Promise.reject(new Error('Câu này không còn trong khay.'));
+    var moi = Object.assign({}, c, truong);
+    var trong = !coDapAn(moi);
+    // Đáp án trống vẫn cho lưu: kiểm phần còn lại bằng một đáp án tạm.
+    var r = chuanHoaCauHoc(trong ? Object.assign({}, moi, { dapAn: (moi.luaChon || []).length ? (moi.luaChon || []).map(function (x) { return !!String(x || '').trim(); }).indexOf(true) : '-' }) : moi);
+    if (r.loi) return Promise.reject(new Error(r.loi));
+    return API().khaySua(id, {
+      chuDe: String(moi.chuDe || '').trim(), cauHoi: r.cau.cauHoi, luaChon: r.cau.luaChon, dapAn: trong ? null : r.cau.dapAn, giaiThich: r.cau.giaiThich
+    }, c._v || 0).then(function () { return taiKhay(); }, function (loi) {
+      function nem() { throw loi; }
+      return loi && (loi.ma === 'XUNG_DOT' || loi.ma === 'KHONG_TIM_THAY') ? taiKhay().then(nem, nem) : nem();
+    });
+  }
+
+  /** Bỏ câu khỏi khay (giao diện hỏi lại trước). Không đụng câu Học; tách lại file thì câu có lại trong khay. */
+  function boKhay(ids) {
+    return API().khayBo(ids).then(function (r) { return taiKhay().then(function () { return r; }); });
+  }
+
+  /**
+   * Người dùng duyệt: đưa câu từ khay vào kho Học. Câu chưa có đáp án thì ở lại khay, không chặn câu khác.
+   * Trả Promise { cauHoiIds, loi: [{ id, cauHoi, thongBao }] }.
+   */
+  function duyetKhay(ids) {
+    if (!ids || !ids.length) return Promise.reject(new Error('Chưa chọn câu nào.'));
+    // Đọc bản mới nhất trước: câu có thể vừa được duyệt, đã học hoặc vừa sửa ở máy khác.
+    return Promise.all([taiLai(), taiKhay()]).then(function () {
+      var web = canDuLieu().cauHoi || {}, tt = [], vao = [], goKhay = [], loi = [];
+      KH.filter(function (c) { return ids.indexOf(c.id) >= 0; }).forEach(function (c) {
+        var id = idCauTuKhay(c);
+        if (web[id]) { goKhay.push(c.id); return; }
+        var r = chuanHoaCauHoc(Object.assign({}, c, { nguon: c.nguonCau || 'tu-them' }));
+        if (r.loi) { loi.push({ id: c.id, cauHoi: c.cauHoi, thongBao: r.loi }); return; }
+        r.cau.nguonNhap = Object.assign({}, c.nguonNhap, { nhapLuc: new Date().toISOString() });
+        r.cau.nguonDapAn = c.nguonDapAn || null;
+        tt.push(API().ThaoTac.set('cauHoi/' + id, cauHocMoi(r.cau)));
+        vao.push(id); goKhay.push(c.id);
+      });
+      var kq = { cauHoiIds: vao, loi: loi };
+      return (tt.length ? luu(tt) : Promise.resolve()).then(function () {
+        if (!goKhay.length) return kq;
+        // Câu đã vào Học rồi: dọn khay hỏng thì dsKhay vẫn giấu câu đó, không báo lỗi.
+        return boKhay(goKhay).then(function () { return kq; }, function () { phat('khay', KH.length); return kq; });
+      });
+    });
   }
 
   function noiDungDoi(cu, moi) {
@@ -1783,6 +1962,12 @@
     themCauHoc: themCauHoc, themNhieuCauHoc: themNhieuCauHoc, suaCauHoc: suaCauHoc,
     xoaCauHoc: xoaCauHoc, demKhiXoaCauHoc: demKhiXoaCauHoc, cacChuDe: cacChuDe, cacNhom: cacNhom,
     dapAnCauHoc: function (cau) { return TT().dapAnCauHoc(cau); },
+
+    // Thư viện 02 và khay chờ (SPEC 3.3, 3.5)
+    khay: {
+      thuVien: thuVien, tai: taiKhay, daTai: function () { return !!KH; }, danhSach: dsKhay, dangChay: function () { return dangNhap; },
+      tachFile: tachFile, timDapAn: timDapAnKhay, sua: suaKhay, bo: boKhay, duyet: duyetKhay
+    },
 
     batDauLuotHoc: batDauLuotHoc, tiepTucLuotHoc: tiepTucLuotHoc, luotDangDo: luotDangDo,
     boLuotDangDo: boLuotDangDo, giaiThichChiTiet: giaiThichChiTiet,

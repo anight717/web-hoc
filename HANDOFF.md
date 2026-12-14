@@ -17,6 +17,19 @@
 
 ## Nhật ký
 
+### 2026-12-14 15:57 · Claude · T22 (nhập câu từ kho 02), người dùng duyệt
+**Đã làm:**
+- `SPEC.md` bản 0.22: 3.3, 3.5 (khay chờ), 5.2, 5.4, 6, 13.
+- `apps-script/NhapLieu.gs` (mới): khay chờ, tách câu, tìm đáp án trong tài liệu cùng môn. `ThuVien.gs`: đọc chữ trong Word, PowerPoint ngay trên máy chủ, không gửi file đi. `Code.gs`: năm lệnh `khay…`.
+- `frontend/api.js`, `du-lieu.js`: `WebHocDuLieu.khay` (`thuVien`, `tai`, `danhSach`, `tachFile`, `timDapAn`, `sua`, `bo`, `duyet`, `dangChay`), sự kiện `'khay'`.
+- `frontend/tests/nhap-lieu.test.js` (mới): 19 bài, lớp dữ liệu gọi thẳng code máy chủ, Drive và Gemini giả. Phá thử 29 chỗ trong code, bắt đủ 29.
+**Kho 02 thực tế (xem 14/12):** môn Hành vi khách hàng có file Word đủ 10 câu kèm lời giải (người dùng tải lên lại chiều 14/12, thay file chỉ có câu hỏi) và slide 6 chương (225 slide, khoảng 93.000 chữ, gửi vừa một lượt Gemini). Vì file này, cách tách đổi sang: Gemini chỉ báo số dòng của lời giải, máy chủ cắt nguyên văn. Môn Anh chuyên ngành: `kho-tieng-anh-chuyen-nganh.json` 382 câu, 43 câu chưa có đáp án; `esp-finance-day-du.json` là cấu trúc khác, web báo không phải file soạn sẵn.
+**Chưa xong / còn lỗi:**
+- Chưa gọi Gemini thật lần nào cho phần này: chất lượng tách câu, đáp án và thời gian chờ phải đo sau khi lên phiên bản 16. Web chờ tối đa 120 giây mỗi lệnh.
+- Máy chủ chỉ chứng minh được câu trích có thật trong slide, không chứng minh được đáp án đủ ý. Người dùng phải đọc lại khi duyệt.
+**Cần người dùng:** không. Người dùng đã cho commit, push (kèm T43, bật T38) và triển khai máy chủ phiên bản 16.
+**Bên kia làm tiếp:** T23 sau khi máy chủ đã lên phiên bản 16.
+
 ### 2026-12-14 15:45 · Claude · T43 xong (commit trên máy, chưa push)
 **Đã làm:** rà T43 của Gemini: đúng phạm vi, không vi phạm điều cấm. Bảy bài kiểm thử node đạt. Edge với máy chủ giả: phần mới 46/47 (iPad dọc 820px, iPad ngang 1180px, máy tính, 390px, sáng và tối), phần cũ 44/44, 31/31, 64/64. Người dùng duyệt.
 **Chưa xong / còn lỗi:**

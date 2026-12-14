@@ -264,6 +264,13 @@
 
     // Thư viện 02 Tài liệu gốc — chỉ đọc (SPEC 3.3, 5.2)
     thuVienLietKe: function (thuMucId) { return goi('thuVienLietKe', thuMucId ? { thuMucId: thuMucId } : {}); },
-    thuVienDocFile: function (fileId) { return goi('thuVienDocFile', { fileId: fileId }); }
+    thuVienDocFile: function (fileId) { return goi('thuVienDocFile', { fileId: fileId }); },
+
+    // Khay chờ (SPEC 3.5): chỉ lớp dữ liệu dùng, giao diện gọi WebHocDuLieu.khay.
+    khayDoc: function () { return goi('khayDoc'); },
+    khayTachCau: function (o) { return goi('khayTachCau', o); },
+    khayTimDapAn: function (ids) { return goi('khayTimDapAn', { ids: ids }); },
+    khaySua: function (id, truong, vGoc) { return goi('khaySua', { id: id, truong: truong, vGoc: vGoc }); },
+    khayBo: function (ids) { return goi('khayBo', { ids: ids }); }
   };
 })(window);
